@@ -15,9 +15,9 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 
 | ライブラリ | バージョン | ライセンス |
 |---|---|---|
-| [@reduxjs/toolkit](https://redux-toolkit.js.org) | 2.12.0 | MIT |
-| [dompurify](https://github.com/cure53/DOMPurify) | 3.4.16 | (MPL-2.0 OR Apache-2.0) |
-| [marked](https://marked.js.org) | 18.0.14 | MIT |
+| [@reduxjs/toolkit](https://redux-toolkit.js.org) | 2.15.0 | MIT |
+| [dompurify](https://github.com/cure53/DOMPurify) | 3.5.0 | (MPL-2.0 OR Apache-2.0) |
+| [marked](https://marked.js.org) | 18.3.0 | MIT |
 | [react](https://react.dev/) | 19.3.0 | MIT |
 | [react-dom](https://react.dev/) | 19.3.0 | MIT |
 | [react-pdf](https://github.com/wojtekmaj/react-pdf) | 10.5.0 | MIT |
@@ -77,7 +77,7 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | [markdown](https://Python-Markdown.github.io/) | 3.10.3 | BSD-3-Clause |
 | [pillow](https://python-pillow.org) | 13.0.0 | MIT-CMU |
 | [pyasn1](https://github.com/pyasn1/pyasn1) | 0.6.5 | BSD-2-Clause |
-| [pydantic](https://github.com/pydantic/pydantic) | 2.13.5 | MIT |
+| [pydantic](https://github.com/pydantic/pydantic) | 2.14.4 | MIT |
 | [pydyf](https://www.courtbouillon.org/pydyf) | 0.12.1 | BSD License |
 | [PyGithub](https://github.com/pygithub/pygithub) | 2.10.0 | GNU Library or Lesser General Public License (LGPL) |
 | [PyJWT](https://github.com/jpadilla/pyjwt) | 2.15.1 | MIT |
@@ -104,4 +104,4 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | [mutmut](https://github.com/boxed/mutmut) | 3.8.0 | BSD-3-Clause |
 | [pytest](https://docs.pytest.org/en/latest/) | 9.1.1 | MIT |
 | [pytest-cov](https://pypi.org/project/pytest-cov/) | 7.1.0 | MIT |
-| [ruff](https://docs.astral.sh/ruff) | 0.16.10 | MIT |
+| [ruff](https://docs.astral.sh/ruff) | 0.17.6 | MIT |

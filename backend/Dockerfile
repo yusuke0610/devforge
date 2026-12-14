@@ -13,7 +13,7 @@
 # ============================================================================
 # Build stage: uv2nix で Python 依存 + WeasyPrint ライブラリの closure を構成する
 # ============================================================================
-FROM nixos/nix:2.35.2@sha256:7a007c766426c1877758ddc5cb87a965ac131fc78c582ce0083d922d51ae945c AS builder
+FROM nixos/nix:2.36.0@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470 AS builder
 
 WORKDIR /build
 
@@ -39,7 +39,7 @@ RUN mkdir -p /out/nix/store \
 # ============================================================================
 # Final stage: ランタイム closure とアプリコードのみを含む軽量イメージ
 # ============================================================================
-FROM debian:13-slim@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a
+FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
