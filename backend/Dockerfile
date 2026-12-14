@@ -13,7 +13,7 @@
 # ============================================================================
 # Build stage: uv2nix で Python 依存 + WeasyPrint ライブラリの closure を構成する
 # ============================================================================
-FROM nixos/nix:2.35.2@sha256:7a007c766426c1877758ddc5cb87a965ac131fc78c582ce0083d922d51ae945c AS builder
+FROM nixos/nix:2.36.1@sha256:c6d705b3a31501522d4492c4c136d785618a593ea0f30a6be1cbf3e5d8e0fc90 AS builder
 
 WORKDIR /build
 
