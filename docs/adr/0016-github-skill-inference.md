@@ -2,7 +2,7 @@
 
 ## ステータス
 
-Accepted
+Superseded by ADR-0027
 
 （既存の決定論パイプライン `backend/app/services/intelligence/`（`skill_extractor.py` + `skill_taxonomy/` の自前辞書）を、本基盤へ段階移行する。機械と人間の責務分離は ADR-0010 の「制約の責務分離」と同一思想を踏襲する。）
 

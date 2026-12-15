@@ -15,19 +15,14 @@
 | [ADR-0005](./0005-cloudrun-single-instance.md) | Cloud Run single instance 構成の採用 | 基盤 | コスト最優先で max-instances=1 / min-instances=0。個人開発規模を明示的な設計入力にする |
 | [ADR-0007](./0007-openapi-typescript-codegen.md) | OpenAPI → TypeScript 型コード生成の導入（完全移行） | 開発プロセス / 品質 | Pydantic スキーマを正本に TS 型を自動生成し、drift を CI（codegen-drift）で機械検知 |
 | [ADR-0009](./0009-frontend-toast-notification.md) | フロントエンドの一時通知をトースト方式に統一する | フロントエンド | 外部ライブラリを足さず自前 Toast 基盤（Context + Portal）に一時通知を統一 |
-| [ADR-0010](./0010-devforge-agent.md) | DevForge Agent 機能の導入 | LLM / Agent | 対話型 LLM を再導入。DB 非更新原則・スキーマ/プロンプトの責務分離・失敗の明示的エラー化 |
 | [ADR-0014](./0014-renovate-dependency-automation.md) | Renovate による依存更新の自動化 | 開発プロセス / 品質 | 依存の完全固定（SHA / `==` ピン）を維持したまま、追従だけを Renovate で自動化 |
-| [ADR-0016](./0016-github-skill-inference.md) | GitHub 連携によるスキル推論基盤 | LLM / Agent | スキルを 3 層に分離（機械=幅 / 人間=深さ）。推論パイプラインは決定論を維持 |
 | [ADR-0017](./0017-mutation-testing-and-slack-notifications.md) | ミューテーションテスト週次実行と Slack 通知チャンネル分割 | 開発プロセス / 品質 | テストの検出力を週次ミューテーションで可視化（warn-only）、CI 通知を用途別 Slack へ分割 |
-| [ADR-0018](./0018-github-resume-draft-generation.md) | GitHub 連携データからの経歴書ドラフト生成 | LLM / Agent | 構造はルールベース・自然文だけ LLM のハイブリッド。何も永続化せず PDF プレビューのみ返す |
 | [ADR-0019](./0019-tdd-for-logic-layer.md) | 決定論的ロジック層への TDD（テスト駆動開発）導入 | 開発プロセス / 品質 | mutation 対象と同一スコープに red→green→refactor を必須化。テスト随伴を lint-tdd で機械検証 |
-| [ADR-0020](./0020-async-resume-draft-generation.md) | 経歴書ドラフト生成の非同期化と最小永続化 | LLM / Agent | ドラフト生成を独立の非同期タスク化。payload だけを連携ドメインに最小永続化し DL 時に再レンダリング |
 | [ADR-0021](./0021-nix-managed-python-env.md) | backend Python 環境の Nix フルマネージド化（.venv 廃止） | 開発プロセス / 品質 | 依存 SSoT を pyproject + uv.lock に一本化し、devshell / CI / 本番イメージの 3 経路を uv2nix（flake）で統一 |
 | [ADR-0022](./0022-remove-blog-integration.md) | ブログ連携機能の撤去 | プロダクト / 機能整理 | 経歴書へ還流せずスコアが逆効果になり得るブログ連携（テーブル 3 つ・router / service / web 一式）を全量撤去 |
 | [ADR-0023](./0023-remove-billing-multiprovider.md) | プリペイド課金・マルチプロバイダの撤去と Haiku 無料一本化 | LLM / Agent | 課金の壁を撤去し Haiku 無料一本化 + ユーザ単位レート制限へ縮退。Anthropic は Vertex(ADC) 維持、Gemini/OpenAI/Stripe を撤去 |
 | [ADR-0024](./0024-pdf-resume-import.md) | 手持ち PDF 経歴書のフォーム流し込み（AI 抽出の再導入） | LLM / Agent | 空フォーム離脱の解消。テキスト埋め込み PDF を pypdf 抽出 + Haiku 構造化で Resume 互換 payload に。同期・DB 非更新でフォーム注入（#524）へ渡す。ADR-0004→0008 で撤去した AI 抽出を ADR-0010 の不変条件で再導入 |
-| [ADR-0025](./0025-resume-draft-form-injection.md) | 経歴書ドラフトのフォーム流し込み（payload の JSON 公開） | LLM / Agent | ドラフトの「手で転記」を解消。生成 payload を `GET /api/agent/resume-draft/result` で JSON 公開し、#524 の注入機構でフォームへ流し込む。生成設計（0018/0020）は変えず出力の返し方だけ拡張・DB 非更新 |
-| [ADR-0026](./0026-resume-draft-project-scope.md) | 経歴書ドラフトのプロジェクト明細化と候補選択制への縮小 | LLM / Agent | GitHub に無い職歴（会社・役割・工程）のプレースホルダ生成を廃止し、出力を project 明細へ縮小。リポジトリの採否を自動選定から人間の候補選択へ移し、注入は置換でなく追加にする |
+| [ADR-0027](./0027-simplify-to-resume-builder.md) | GitHub 連携・Agent チャットの撤去と経歴書ビルダーへの縮小 | プロダクト / 機能整理 | 「入力 → 出力」に絞る。GitHub 連携・ドラフト生成・チャットと、それ専用の非同期タスク・通知・Redis・トークン暗号化を全量撤去。ログイン（0002）と PDF 取り込み（0024）は存続 |
 
 ## 全 ADR 一覧
 
@@ -45,23 +40,24 @@
 | [ADR-0007](./0007-openapi-typescript-codegen.md) | OpenAPI → TypeScript 型コード生成の導入（完全移行） | Accepted | 開発プロセス / 品質 | 関連: 0010（Agent の型契約も codegen 経由） | P3 |
 | [ADR-0008](./0008-remove-llm-to-rule-based-design.md) | LLM プロバイダ抽象化の撤去とルールベース設計への統一 | Superseded by ADR-0010 | LLM / Agent | Supersedes: 0004。0010 が「将来の移行条件」の手続きに従い再導入 | P5・P6 |
 | [ADR-0009](./0009-frontend-toast-notification.md) | フロントエンドの一時通知をトースト方式に統一する | Accepted | フロントエンド | — | P6 |
-| [ADR-0010](./0010-devforge-agent.md) | DevForge Agent 機能の導入 | Accepted | LLM / Agent | Supersedes: 0008。関連: 0004（積み残しリスクを設計段階で解消）、0007 | P4・P5 |
+| [ADR-0010](./0010-devforge-agent.md) | DevForge Agent 機能の導入 | Superseded by ADR-0027 | LLM / Agent | Supersedes: 0008。関連: 0004（積み残しリスクを設計段階で解消）、0007 | P4・P5 |
 | [ADR-0011](./0011-frontend-textlint-proofread.md) | 職務経歴書のフロントエンド完結型 文章校正（textlint + kuromoji） | Deprecated | フロントエンド | 実装後に運用不要と判断し撤去。関連: 0008（PII 非送信・ルールベース志向） | P2 |
 | [ADR-0012](./0012-agent-model-switching-and-prepaid-billing.md) | Agent モデル切り替えとプリペイドクレジット課金 | Superseded by ADR-0023 | LLM / Agent | 0023 が課金を撤去。関連: 0010（チャット契約）、0005（原子的 UPDATE の前提） | P1 |
 | [ADR-0013](./0013-multi-provider-llm-selection.md) | マルチプロバイダ LLM（ユーザー選択式） | Superseded by ADR-0023 | LLM / Agent | 0023 がマルチプロバイダを撤去。関連: 0010、0012 | P3 |
 | [ADR-0014](./0014-renovate-dependency-automation.md) | Renovate による依存更新の自動化 | Accepted | 開発プロセス / 品質 | 関連: 0017（Actions の SHA ピン運用） | P7 |
 | [ADR-0015](./0015-vertex-ai-for-gemini-anthropic.md) | Gemini / Anthropic を Vertex AI（SA→ADC）経由にする | Superseded by ADR-0023 | LLM / Agent | 0023 が Gemini/OpenAI マルチプロバイダを撤去。Anthropic の Vertex(ADC) 認証は 0023 が継承 | P2 |
-| [ADR-0016](./0016-github-skill-inference.md) | GitHub 連携によるスキル推論基盤 | Accepted | LLM / Agent | 関連: 0010（責務分離の元思想）、0013、0015 | P4 |
+| [ADR-0016](./0016-github-skill-inference.md) | GitHub 連携によるスキル推論基盤 | Superseded by ADR-0027 | LLM / Agent | 関連: 0010（責務分離の元思想）、0013、0015 | P4 |
 | [ADR-0017](./0017-mutation-testing-and-slack-notifications.md) | ミューテーションテスト週次実行と Slack 通知チャンネル分割 | Accepted | 開発プロセス / 品質 | 関連: 0014 | P3 |
-| [ADR-0018](./0018-github-resume-draft-generation.md) | GitHub 連携データからの経歴書ドラフト生成 | Accepted | LLM / Agent | 関連: 0010（不変条件を継承し適用範囲を拡張）、0012（課金配線）、0013・0015（プロバイダ）、0016（データ供給源）、0020（非同期化・最小永続化で更新）、0026（出力単位を project へ / キャッシュ保存内容を拡張） | P4・P5 |
+| [ADR-0018](./0018-github-resume-draft-generation.md) | GitHub 連携データからの経歴書ドラフト生成 | Superseded by ADR-0027 | LLM / Agent | 関連: 0010（不変条件を継承し適用範囲を拡張）、0012（課金配線）、0013・0015（プロバイダ）、0016（データ供給源）、0020（非同期化・最小永続化で更新）、0026（出力単位を project へ / キャッシュ保存内容を拡張） | P4・P5 |
 | [ADR-0019](./0019-tdd-for-logic-layer.md) | 決定論的ロジック層への TDD（テスト駆動開発）導入 | Accepted | 開発プロセス / 品質 | 関連: 0017（対象スコープの正本を共有）、0007（drift の機械検知パターン） | P3・P5 |
-| [ADR-0020](./0020-async-resume-draft-generation.md) | 経歴書ドラフト生成の非同期化と最小永続化 | Accepted | LLM / Agent | 関連: 0018（同期実装を更新）、0010（不変条件を継承）、0012（課金をタスク側へ移設）、0016（データ供給源）、0026（非同期構造は維持のまま入出力の形を変更） | P1・P4・P5 |
+| [ADR-0020](./0020-async-resume-draft-generation.md) | 経歴書ドラフト生成の非同期化と最小永続化 | Superseded by ADR-0027 | LLM / Agent | 関連: 0018（同期実装を更新）、0010（不変条件を継承）、0012（課金をタスク側へ移設）、0016（データ供給源）、0026（非同期構造は維持のまま入出力の形を変更） | P1・P4・P5 |
 | [ADR-0021](./0021-nix-managed-python-env.md) | backend Python 環境の Nix フルマネージド化（.venv 廃止） | Accepted | 開発プロセス / 品質 | 関連: 0017（uv 非管理前提を更新）、0014（依存固定・Renovate manager）、0007（Nix devshell 規約） | P7・P3・P6 |
 | [ADR-0022](./0022-remove-blog-integration.md) | ブログ連携機能の撤去 | Accepted | プロダクト / 機能整理 | 手本: 0008（撤去の流儀）。関連: 0010（Agent コンテキストの入力縮小）、0016 | P6・P1 |
 | [ADR-0023](./0023-remove-billing-multiprovider.md) | プリペイド課金・マルチプロバイダの撤去と Haiku 無料一本化 | Accepted | LLM / Agent | Supersedes: 0012・0013・0015。関連: 0010（Agent 不変条件を継承）、0018・0020（課金配線を剥がす）、0005 | P1・P6・P2 |
 | [ADR-0024](./0024-pdf-resume-import.md) | 手持ち PDF 経歴書のフォーム流し込み（AI 抽出の再導入） | Accepted | LLM / Agent | 継承: 0010（不変条件）、0023（Haiku 固定）。手本: 0018。歴史: 0004→0008（AI 抽出の導入と撤去）。前提: #524 | P1・P2・P5・P6 |
-| [ADR-0025](./0025-resume-draft-form-injection.md) | 経歴書ドラフトのフォーム流し込み（payload の JSON 公開） | Accepted | LLM / Agent | 継承: 0010（DB 非更新）、0018・0020（生成設計は不変）。手本: 0024（注入機構 #524）。実装: #525。0026 が注入のマージ規則（配列の置換）を改訂 | P4・P5・P6 |
-| [ADR-0026](./0026-resume-draft-project-scope.md) | 経歴書ドラフトのプロジェクト明細化と候補選択制への縮小 | Accepted | LLM / Agent | 改訂: 0018（出力単位・キャッシュ保存内容）、0025（注入のマージ規則）。継承: 0010（DB 非更新）、0016（機械=幅/人間=深さ）、0020（非同期構造は不変）。手本: 0022（縮小/撤去の判断軸） | P4・P5・P6・P1 |
+| [ADR-0025](./0025-resume-draft-form-injection.md) | 経歴書ドラフトのフォーム流し込み（payload の JSON 公開） | Superseded by ADR-0027 | LLM / Agent | 継承: 0010（DB 非更新）、0018・0020（生成設計は不変）。手本: 0024（注入機構 #524）。実装: #525。0026 が注入のマージ規則（配列の置換）を改訂 | P4・P5・P6 |
+| [ADR-0026](./0026-resume-draft-project-scope.md) | 経歴書ドラフトのプロジェクト明細化と候補選択制への縮小 | Superseded by ADR-0027 | LLM / Agent | 改訂: 0018（出力単位・キャッシュ保存内容）、0025（注入のマージ規則）。継承: 0010（DB 非更新）、0016（機械=幅/人間=深さ）、0020（非同期構造は不変）。手本: 0022（縮小/撤去の判断軸） | P4・P5・P6・P1 |
+| [ADR-0027](./0027-simplify-to-resume-builder.md) | GitHub 連携・Agent チャットの撤去と経歴書ビルダーへの縮小 | Accepted | プロダクト / 機能整理 | Supersedes: 0010（チャット。不変条件は 0024 へ継承）・0016・0018・0020・0025・0026。存続: 0002・0024。手本: 0022・0008 | P6・P1・P5 |
 
 ## テーマ別の決定系統
 
@@ -91,9 +87,16 @@ graph LR
     A0018 -.->|"出力単位・選定を縮小"| A0026["0026<br/>ドラフトを project 明細 +<br/>候補選択制へ縮小"]
     A0025 -.->|"注入を置換→追加へ改訂"| A0026
     A0016 -.->|"機械=幅/人間=深さを選定へ延長"| A0026
+    A0010 -->|"チャット撤去（不変条件は 0024 へ継承）"| A0027["0027<br/>GitHub 連携・チャット撤去<br/>経歴書ビルダーへ縮小"]
+    A0016 -->|"撤去"| A0027
+    A0018 -->|"撤去"| A0027
+    A0020 -->|"撤去"| A0027
+    A0025 -->|"撤去"| A0027
+    A0026 -->|"撤去"| A0027
+    A0024 -.->|"存続（唯一の LLM 機能）"| A0027
 ```
 
-このプロダクトで最も判断の往復が大きい系統。「LLM 抽象の先行実装（0004）→ 利用見込み薄と判断して全撤去（0008）→ 対話型として価値が明確になった時点で、0008 自身が規定した手続きに従い再導入（0010）→ 課金・マルチプロバイダ・データガバナンスへ段階拡張（0012/0013/0015）」という流れで、**撤退条件を先に書いておく運用が実際に機能した実例**になっている。0016 は 0010 の「機械検証可能な制約はコード、不能な制約はプロンプト」という責務分離を「機械=幅 / 人間=深さ」の 3 層モデルへ一般化した。0018 は 0010 の不変条件と 0016 の決定論データを前提に、経歴書ドラフト生成へ「構造=機械 / 自然文=LLM」の分離を適用した。0024 は 0004 で導入し 0008 で撤去した「PDF 経歴書の AI 抽出」を、0010 の不変条件（DB 非更新・明示的エラー契約）と 0023 の Haiku 固定の上で再導入するもので、**空文字握りつぶしという旧敗因を契約で構造的に塞ぐ**再導入の実例になっている。0026 は 0018→0020→0025 で作り込んだドラフト導線を運用した結果、「GitHub に存在しない職歴をプレースホルダで埋めていた」ことを認めて生成範囲を縮小する判断で、**撤去（0022 の流儀）ではなく縮小を選び、機械の担当範囲を減らす方向へ引き戻した実例**になっている。
+このプロダクトで最も判断の往復が大きい系統。「LLM 抽象の先行実装（0004）→ 利用見込み薄と判断して全撤去（0008）→ 対話型として価値が明確になった時点で、0008 自身が規定した手続きに従い再導入（0010）→ 課金・マルチプロバイダ・データガバナンスへ段階拡張（0012/0013/0015）」という流れで、**撤退条件を先に書いておく運用が実際に機能した実例**になっている。0016 は 0010 の「機械検証可能な制約はコード、不能な制約はプロンプト」という責務分離を「機械=幅 / 人間=深さ」の 3 層モデルへ一般化した。0018 は 0010 の不変条件と 0016 の決定論データを前提に、経歴書ドラフト生成へ「構造=機械 / 自然文=LLM」の分離を適用した。0024 は 0004 で導入し 0008 で撤去した「PDF 経歴書の AI 抽出」を、0010 の不変条件（DB 非更新・明示的エラー契約）と 0023 の Haiku 固定の上で再導入するもので、**空文字握りつぶしという旧敗因を契約で構造的に塞ぐ**再導入の実例になっている。0026 は 0018→0020→0025 で作り込んだドラフト導線を運用した結果、「GitHub に存在しない職歴をプレースホルダで埋めていた」ことを認めて生成範囲を縮小する判断で、**撤去（0022 の流儀）ではなく縮小を選び、機械の担当範囲を減らす方向へ引き戻した実例**になっている。0027 は縮小の先で「GitHub 起点の生成はそのまま経歴書に使えない」限界を受け入れ、GitHub 連携・ドラフト生成・チャットと、それ専用の基盤（非同期タスク・通知・Redis）をまとめて撤去した。プロダクトは「経歴書の入力 → 出力」に戻り、LLM は入力を楽にする PDF 取り込み（0024）の 1 箇所にだけ残る。
 
 ### 基盤（データ / インフラ / 認証）
 
