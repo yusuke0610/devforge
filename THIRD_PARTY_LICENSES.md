@@ -16,13 +16,13 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | ライブラリ | バージョン | ライセンス |
 |---|---|---|
 | [@reduxjs/toolkit](https://redux-toolkit.js.org) | 2.12.0 | MIT |
-| [dompurify](https://github.com/cure53/DOMPurify) | 3.4.16 | (MPL-2.0 OR Apache-2.0) |
+| [dompurify](https://github.com/cure53/DOMPurify) | 3.5.0 | (MPL-2.0 OR Apache-2.0) |
 | [marked](https://marked.js.org) | 18.0.14 | MIT |
 | [react](https://react.dev/) | 19.3.0 | MIT |
 | [react-dom](https://react.dev/) | 19.3.0 | MIT |
 | [react-pdf](https://github.com/wojtekmaj/react-pdf) | 10.5.0 | MIT |
 | [react-redux](https://github.com/reduxjs/react-redux) | 9.3.0 | MIT |
-| [react-router-dom](https://github.com/remix-run/react-router) | 7.18.4 | MIT |
+| [react-router-dom](https://github.com/remix-run/react-router) | 7.18.7 | MIT |
 | [recharts](https://github.com/recharts/recharts) | 3.10.1 | MIT |
 | [redux-persist](https://github.com/rt2zz/redux-persist#readme) | 6.0.0 | MIT |
 
@@ -48,7 +48,7 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | [eslint-plugin-react-hooks](https://react.dev/) | 7.1.1 | MIT |
 | [eslint-plugin-react-refresh](https://github.com/ArnaudBarre/eslint-plugin-react-refresh) | 0.5.3 | MIT |
 | [express](https://expressjs.com/) | 5.2.1 | MIT |
-| [http-proxy-middleware](https://github.com/chimurai/http-proxy-middleware#readme) | 4.2.0 | MIT |
+| [http-proxy-middleware](https://github.com/chimurai/http-proxy-middleware#readme) | 4.2.2 | MIT |
 | [jsdom](https://github.com/jsdom/jsdom) | 29.1.1 | MIT |
 | [msw](https://mswjs.io) | 2.15.0 | MIT |
 | [openapi-typescript](https://openapi-ts.dev) | 7.13.0 | MIT |
