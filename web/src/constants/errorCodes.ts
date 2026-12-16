@@ -27,7 +27,7 @@ export const ERROR_CODES = [
   "VALIDATION_ERROR",
   // 外部 API
   "QIITA_RATE_LIMITED",
-  // Agent（LLM チャット / ADR-0010）
+  // Agent（LLM / ADR-0010。チャットは ADR-0027 で撤去）
   "AGENT_LLM_ERROR",
   "AGENT_PARSE_ERROR",
   // Agent の日次利用上限（#521 / ADR-0023）

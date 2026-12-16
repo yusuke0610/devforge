@@ -33,7 +33,6 @@ import { useCareerFormValidationFocus } from "../../hooks/career/useCareerFormVa
 import { useQualifications, useTechnologyStacks } from "../../hooks/useMasterData";
 import { useCareerExportActions } from "../../hooks/career/useCareerExportActions";
 import { useMessageToast, useToast } from "../ui/toast";
-import { AgentChatWidget } from "./AgentChatWidget";
 import { ResumeImportPanel } from "./ResumeImportPanel";
 import shared from "../../styles/shared.module.css";
 import { ConfirmDialog } from "../ConfirmDialog";
@@ -257,13 +256,6 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
           onClose={() => setPendingDraft(null)}
         />
       )}
-      {/* AI アシスタント（ADR-0010）。operations はフォーム state にのみ反映され、保存は既存の保存ボタンで行う */}
-      <AgentChatWidget
-        form={form}
-        onApply={setFormAndClearFocus}
-        isAuthenticated={isAuthenticated}
-        requestLogin={requestLogin}
-      />
       {editingField && (
         <MarkdownFieldModal
           title={

@@ -39,8 +39,7 @@ from ...schemas.github_skill import (
     SkillIdentityRef,
 )
 from ...schemas.shared import TaskAcceptedResponse, TaskStatusResponse
-from ...services.agent.chat_service import AgentResponseParseError
-from ...services.agent.llm.base import LLMError
+from ...services.agent.llm.base import AgentResponseParseError, LLMError
 from ...services.agent.skill_display import (
     MAX_SKILLS_PER_PROPOSAL,
     SkillForProposal,

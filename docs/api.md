@@ -56,8 +56,8 @@ REST API エンドポイント一覧と、バックエンド／フロントエ�
 - `PATCH /api/notifications/{id}/read`: 個別既読
 - `POST /api/notifications/read-all`: 全て既読
 
-### Agent（LLM チャット / ADR-0010）
-- `POST /api/agent/chat`: 選択スコープ（`project` / `experience` / `career_summary` / `self_pr`）の内容とプロンプトをもとに、職務経歴書への差分 operations を返す。DB は更新せず、適用はフロント側でユーザー確認後に既存保存 API を呼ぶ。rate limit 10/min に加え、ユーザ単位の日次上限（`AGENT_DAILY_LIMIT`）で abuse を防ぐ（超過は 429 `AGENT_DAILY_LIMIT_EXCEEDED` / ADR-0023 で課金は撤去）。モデルは Claude Haiku 固定（本番 Vertex AI(ADC)、ローカルは Ollama。ADR-0023 でマルチプロバイダ撤去）
+### PDF 経歴書の取り込み（ADR-0024）
+- `POST /api/agent/resume-import/pdf`: 手持ちの PDF 経歴書（テキスト埋め込みのみ）をアップロードし、LLM で構造化抽出した Resume 互換 payload を返す。DB は更新せず、フォームへの反映と保存はフロント側でユーザーが行う。rate limit 5/min + ユーザ単位の日次上限（`AGENT_DAILY_LIMIT`。超過は 429 `AGENT_DAILY_LIMIT_EXCEEDED`）。モデルは Claude Haiku 固定（本番 Vertex AI(ADC)、ローカルは Ollama / ADR-0023）。Agent チャット（`POST /api/agent/chat`）は ADR-0027 で撤去済み
 
 ### 経歴書ドラフト生成（ADR-0018 / 0020 / 0026）
 
@@ -134,7 +134,7 @@ GitHub 連携データからプロジェクト明細のドラフトを作る導�
 | `OLLAMA_BASE_URL` | ホスト側で動かす Ollama のベース URL（backend 既定: `http://localhost:11434`。compose 経由では `docker-compose.yml` が `http://host.docker.internal:11434` を既定として注入する） |
 | `OLLAMA_MODEL` | ローカル Ollama のモデル名（既定: `llama3.2`） |
 | `OLLAMA_TIMEOUT_SECONDS` | ローカル Ollama 呼び出しの HTTP タイムアウト秒数（既定: `300`） |
-| `AGENT_DAILY_LIMIT` | Agent エンドポイント（`/agent/chat`・`/agent/resume-draft/run`）のユーザ単位日次リクエスト上限（#521・ADR-0023。未設定時の既定: `50`）。本番は未設定＝既定値で運用 |
+| `AGENT_DAILY_LIMIT` | Agent エンドポイント（`/agent/resume-import/pdf`・`/agent/resume-draft/run`）のユーザ単位日次リクエスト上限（#521・ADR-0023。未設定時の既定: `50`）。本番は未設定＝既定値で運用 |
 
 ### 運用・ロギング
 

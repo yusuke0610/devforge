@@ -1,6 +1,6 @@
 """PDF 経歴書抽出の LLM 構造化出力スキーマ（機械制約の正本 / ADR-0024）。
 
-チャット・ドラフトと同じ責務分離に従う: 機械検証可能な制約（フィールド構造・文字数
+ドラフトと同じ責務分離に従う: 機械検証可能な制約（フィールド構造・文字数
 上限）はここに置き、品質制約（捏造禁止・抽出方針）は ``prompts/agent_resume_import.md``
 に置く（ADR-0010 / P4）。
 
@@ -11,7 +11,7 @@ v1 の抽出スコープは「見出し 3 フィールド + フラット職歴�
 
 from ..output_schema import SCOPE_FIELDS
 
-# 上限の正本: 見出しはチャットの SCOPE_FIELDS（= schemas/resume.py と drift 検証済み）
+# 上限の正本: 見出しは共通の SCOPE_FIELDS（= schemas/resume.py と drift 検証済み）
 MAX_CAREER_SUMMARY_LENGTH = SCOPE_FIELDS["career_summary"]["career_summary"]
 MAX_SELF_PR_LENGTH = SCOPE_FIELDS["self_pr"]["self_pr"]
 

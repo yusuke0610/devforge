@@ -1,7 +1,8 @@
 """LLM 呼び出し → パース → （失敗時）1 回リトライ → usage 合算、の共通オーケストレーション。
 
-chat_service / resume_draft / resume_import / skill_display の 4 モジュールで
-一言一句同じだった「1 回目呼び出し → パース → 出力契約違反時に同一文言のフィードバックで
+LLM を呼ぶ各モジュール（resume_draft / resume_import / skill_display。ADR-0027 で撤去した
+chat_service を含め当初は 4 モジュール）で一言一句同じだった
+「1 回目呼び出し → パース → 出力契約違反時に同一文言のフィードバックで
 リトライメッセージを組み立て → 2 回目呼び出し → パース」という制御フローを集約する。
 リトライ回数（1 回のみ）・``LLMError`` / ``AgentResponseParseError`` への ``usage``
 （観測用）付与は `.claude/rules/backend/agent.md` の不変条件であり、ここで一元的に守る

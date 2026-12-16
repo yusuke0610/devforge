@@ -7,31 +7,6 @@
  * このファイルはその機械的ミラー。直接編集しても次回生成で上書きされる。
  */
 export interface paths {
-    "/api/agent/chat": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Agent Chat
-         * @description 選択スコープの内容とプロンプトをもとに、職務経歴書への差分 operations を返す。
-         *
-         *     career_summary / self_pr スコープでは GitHub 分析サマリーを参照情報として付与する。
-         *     レスポンスはフロントの state にのみ適用され、DB は更新しない（ADR-0010）。
-         *     ユーザーが確認して「適用」した時点で既存の保存 API が呼ばれる。
-         *     abuse 防止は日次レート制限で行う（ADR-0023 で課金を撤去）。
-         */
-        post: operations["agent_chat_api_agent_chat_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/agent/resume-draft/candidates": {
         parameters: {
             query?: never;
@@ -795,185 +770,6 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
-         * AgentChatRequest
-         * @description Agent チャットのリクエスト。スコープ選択は必須。
-         */
-        AgentChatRequest: {
-            /** History */
-            history?: components["schemas"]["AgentHistoryEntry"][];
-            /**
-             * Model
-             * @default haiku
-             * @constant
-             */
-            model: "haiku";
-            /** Prompt */
-            prompt: string;
-            resume: components["schemas"]["AgentResumeContext"];
-            /**
-             * Scope
-             * @enum {string}
-             */
-            scope: "project" | "career_summary" | "self_pr" | "experience";
-            /** Target */
-            target?: components["schemas"]["ProjectTarget"] | components["schemas"]["ExperienceTarget"] | null;
-        };
-        /**
-         * AgentChatResponse
-         * @description Agent チャットのレスポンス（AI の説明文 + 差分 operations）。
-         *
-         *     ``suggestions`` は依頼が曖昧で operations を返せないときに LLM が生成する
-         *     「次の依頼文の候補」。フロントはボタンとして表示し、押下されたテキストを
-         *     そのまま次の ``prompt`` として再送信する。検証・件数制限は
-         *     chat_service._parse_response が担う。
-         */
-        AgentChatResponse: {
-            /** Message */
-            message: string;
-            /** Operations */
-            operations?: components["schemas"]["AgentOperation"][];
-            /** Suggestions */
-            suggestions?: string[];
-        };
-        /**
-         * AgentClientContext
-         * @description LLM コンテキスト用の取引先情報。
-         */
-        AgentClientContext: {
-            /**
-             * Name
-             * @default
-             */
-            name: string;
-            /** Projects */
-            projects?: components["schemas"]["AgentProjectContext"][];
-        };
-        /**
-         * AgentExperienceContext
-         * @description LLM コンテキスト用の在籍企業情報。
-         */
-        AgentExperienceContext: {
-            /**
-             * Business Description
-             * @default
-             */
-            business_description: string;
-            /** Clients */
-            clients?: components["schemas"]["AgentClientContext"][];
-            /**
-             * Company
-             * @default
-             */
-            company: string;
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /**
-             * Is It Company
-             * @default true
-             */
-            is_it_company: boolean;
-        };
-        /**
-         * AgentHistoryEntry
-         * @description マルチターン用の会話履歴 1 件。
-         *
-         *     user はユーザーの依頼文のみ（レジュメコンテキストは含めない。コンテキストは
-         *     最新ターンの prompt にのみ載せ、毎ターンの重複でトークンが膨れるのを防ぐ）。
-         *     assistant は前回 LLM が返した JSON 文字列をそのまま入れる（出力形式の実例として
-         *     few-shot 的に働き、小型モデルのフォーマット逸脱を抑える狙い）。
-         */
-        AgentHistoryEntry: {
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "user" | "assistant";
-            /** Text */
-            text: string;
-        };
-        /**
-         * AgentOperation
-         * @description resume state へ適用する差分（テキストフィールドの置換）。
-         *
-         *     フロントは選択済みスコープ（と target）に対応するフィールドへ value を反映する。
-         *     DB は更新せず、ユーザーが「適用」した時点で既存の保存 API を呼ぶ。
-         *
-         *     ``field`` は意図的に Literal ではなく str で受ける。小型 LLM が許可外の
-         *     field 名を返すことがあり、Literal だと operation 1 件の逸脱でレスポンス全体が
-         *     ValidationError になる。許可 field の検証・破棄は chat_service._parse_response が担う。
-         */
-        AgentOperation: {
-            /** Field */
-            field: string;
-            /** Value */
-            value: string;
-        };
-        /**
-         * AgentProjectContext
-         * @description LLM コンテキスト用のプロジェクト情報。
-         */
-        AgentProjectContext: {
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /**
-             * Name
-             * @default
-             */
-            name: string;
-            /** Phases */
-            phases?: string[];
-            /**
-             * Role
-             * @default
-             */
-            role: string;
-            /** Technology Stacks */
-            technology_stacks?: components["schemas"]["AgentTechnologyStack"][];
-        };
-        /**
-         * AgentResumeContext
-         * @description LLM に渡す編集中の職務経歴書コンテキスト。
-         *
-         *     保存契約（必須項目・日付検証）は適用しない。DB は参照せず、
-         *     フロントが編集中のフォーム内容をそのまま送る設計（DB を更新しない原則）。
-         */
-        AgentResumeContext: {
-            /**
-             * Career Summary
-             * @default
-             */
-            career_summary: string;
-            /** Experiences */
-            experiences?: components["schemas"]["AgentExperienceContext"][];
-            /**
-             * Self Pr
-             * @default
-             */
-            self_pr: string;
-        };
-        /**
-         * AgentTechnologyStack
-         * @description LLM コンテキスト用の技術スタック（保存契約より緩い）。
-         */
-        AgentTechnologyStack: {
-            /**
-             * Category
-             * @default
-             */
-            category: string;
-            /**
-             * Name
-             * @default
-             */
-            name: string;
-        };
-        /**
          * AnalyzedRepoSummary
          * @description 連携で分析したリポジトリ 1 件分のサマリ（ADR-0018・0026）。
          *
@@ -1197,17 +993,6 @@ export interface components {
              * @default
              */
             start_date: string;
-        };
-        /**
-         * ExperienceTarget
-         * @description scope=experience のとき対象在籍企業を特定するインデックス。
-         *
-         *     ``extra="forbid"`` により ProjectTarget の 3 キー payload は
-         *     ExperienceTarget にマッチしない（union で型を決定的に区別するため）。
-         */
-        ExperienceTarget: {
-            /** Experience Index */
-            experience_index: number;
         };
         /** GitHubCallbackRequest */
         GitHubCallbackRequest: {
@@ -1477,18 +1262,6 @@ export interface components {
              * @default
              */
             start_date: string;
-        };
-        /**
-         * ProjectTarget
-         * @description scope=project のとき対象プロジェクトを特定するインデックス。
-         */
-        ProjectTarget: {
-            /** Client Index */
-            client_index: number;
-            /** Experience Index */
-            experience_index: number;
-            /** Project Index */
-            project_index: number;
         };
         /**
          * ProjectTeam
@@ -2116,39 +1889,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    agent_chat_api_agent_chat_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgentChatRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentChatResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_resume_draft_candidates_api_agent_resume_draft_candidates_get: {
         parameters: {
             query?: never;
