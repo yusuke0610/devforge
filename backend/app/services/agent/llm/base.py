@@ -1,10 +1,9 @@
 """LLM クライアントの抽象基底クラスと共通例外。
 
 ``AgentUsage`` / ``AgentResponseParseError`` は本来 LLM 呼び出し結果の解釈（response
-parsing）に属する概念だが、chat_service / resume_draft / resume_import / skill_display の
-4 モジュールが共通のリトライヘルパー（``llm/retry.py``）経由でこれらを扱うため、
-双方向 import（chat_service → llm.retry → chat_service）を避ける目的でここに置く
-（chat_service.py は後方互換のため re-export する）。
+parsing）に属する概念だが、resume_draft / resume_import / skill_display の各モジュールが
+共通のリトライヘルパー（``llm/retry.py``）経由でこれらを扱うため、双方向 import
+（呼び出し元 → llm.retry → 呼び出し元）を避ける目的でここに置く。
 """
 
 import logging
@@ -21,8 +20,8 @@ class AgentUsage:
     """LLM 呼び出し 1 回分の実トークン使用量（リトライ分を含む合算）。
 
     ADR-0023 で課金を撤去したため現在は消費されないが、将来の観測・計測用に
-    トークン計上インフラとして温存する。呼び出し元（chat_service /
-    resume_draft / resume_import / skill_display）は DB に触れない原則を維持する。
+    トークン計上インフラとして温存する。呼び出し元（resume_draft /
+    resume_import / skill_display）は DB に触れない原則を維持する。
     """
 
     model: AgentModelAlias
@@ -37,7 +36,7 @@ class LLMError(Exception):
     呼び出し側（router）は本例外を 502 + ``AGENT_LLM_ERROR`` にマッピングする。
 
     リトライ前の試行で消費済みトークンがある状態で本例外が起きた場合、課金漏れを
-    防ぐため確定済みの使用量を ``usage`` に載せて伝播する（chat_service が設定 /
+    防ぐため確定済みの使用量を ``usage`` に載せて伝播する（``llm/retry.py`` が設定 /
     ADR-0012）。通常の発生時（消費前の失敗）は ``None``。
     """
 

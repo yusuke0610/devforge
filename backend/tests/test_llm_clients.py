@@ -6,7 +6,7 @@ SDK は AsyncMock でモックし、実 API は呼ばない。検証項目:
 - 実トークン使用量が LLMResult に乗る
 - プロバイダ例外が LLMError にラップされる
 - 空応答・想定外応答が LLMError に倒れる
-- output_schema.to_portable_schema が oneOf/const/maxLength を除去・enum 化する
+- output_schema.to_portable_schema が maxLength / maxItems を除去する
 
 本リポジトリは pytest-asyncio を使わないため、コルーチンは asyncio.run で駆動する。
 """
@@ -19,26 +19,37 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 from app.services.agent.llm.base import LLMError
-from app.services.agent.output_schema import build_output_schema, to_portable_schema
+from app.services.agent.output_schema import to_portable_schema
+from app.services.agent.resume_import.output_schema import build_import_output_schema
 
 # ---- to_portable_schema ----
 
 
-def test_to_portable_schema_flattens_oneof_to_enum() -> None:
-    """operations.items の oneOf 分岐が field の enum を持つ単一オブジェクトに畳まれる。"""
-    portable = to_portable_schema(build_output_schema("project"))
-    items = portable["properties"]["operations"]["items"]
-    assert "oneOf" not in items
-    assert set(items["properties"]["field"]["enum"]) == {"description", "role"}
-    assert items["properties"]["value"]["type"] == "string"
-
-
 def test_to_portable_schema_strips_constraints() -> None:
-    """maxLength / maxItems が再帰的に除去される（実強制は _parse_response 側）。"""
-    portable = to_portable_schema(build_output_schema("career_summary"))
-    assert "maxItems" not in portable["properties"]["suggestions"]
-    suggestion_items = portable["properties"]["suggestions"]["items"]
-    assert "maxLength" not in suggestion_items
+    """maxLength / maxItems が再帰的に除去され、構造（型・必須キー）は保たれる（実強制はパース側）。"""
+    schema = build_import_output_schema()
+    portable = to_portable_schema(schema)
+    serialized = json.dumps(portable)
+    assert "maxLength" not in serialized
+    assert "maxItems" not in serialized
+    assert portable["required"] == schema["required"]
+    assert portable["properties"]["experiences"]["type"] == "array"
+    # 既定では additionalProperties を残す（drop_additional_properties=False）
+    assert portable["additionalProperties"] is False
+
+
+def test_to_portable_schema_drops_additional_properties_when_requested() -> None:
+    """drop_additional_properties=True のときは additionalProperties も除去する。"""
+    portable = to_portable_schema(build_import_output_schema(), drop_additional_properties=True)
+    assert "additionalProperties" not in json.dumps(portable)
+
+
+def test_to_portable_schema_does_not_mutate_input() -> None:
+    """元スキーマを破壊しない（Anthropic 経路は元スキーマをそのまま使うため）。"""
+    schema = build_import_output_schema()
+    before = json.dumps(schema, sort_keys=True)
+    to_portable_schema(schema, drop_additional_properties=True)
+    assert json.dumps(schema, sort_keys=True) == before
 
 
 # ---- base ヘルパ（LLMError 契約の SSoT） ----
@@ -114,7 +125,7 @@ def test_anthropic_client_returns_text_and_usage(monkeypatch) -> None:
     client = AnthropicClient()
     result = asyncio.run(
         client.generate("sys", [{"role": "user", "content": "hi"}],
-                        build_output_schema("project"), "claude-haiku-4-5")
+                        build_import_output_schema(), "claude-haiku-4-5")
     )
     assert result.input_tokens == 110
     assert result.output_tokens == 22
@@ -145,7 +156,7 @@ def test_anthropic_client_wraps_api_error(monkeypatch) -> None:
     with pytest.raises(LLMError, match="Anthropic API error"):
         asyncio.run(
             client.generate("s", [{"role": "user", "content": "x"}],
-                            build_output_schema("self_pr"), "claude-haiku-4-5")
+                            build_import_output_schema(), "claude-haiku-4-5")
         )
 
 
@@ -162,7 +173,7 @@ def test_anthropic_client_no_tool_use_block_raises(monkeypatch) -> None:
     with pytest.raises(LLMError, match="tool_use"):
         asyncio.run(
             client.generate("s", [{"role": "user", "content": "x"}],
-                            build_output_schema("self_pr"), "claude-haiku-4-5")
+                            build_import_output_schema(), "claude-haiku-4-5")
         )
 
 
@@ -229,7 +240,7 @@ def test_ollama_client_returns_text_with_zero_usage(monkeypatch) -> None:
     _patch_ollama(monkeypatch, response=fake)
     result = asyncio.run(
         OllamaClient().generate("sys", [{"role": "user", "content": "hi"}],
-                                build_output_schema("self_pr"), "ignored")
+                                build_import_output_schema(), "ignored")
     )
     assert result.text == '{"message":"ok"}'
     assert result.input_tokens == 0
@@ -237,8 +248,8 @@ def test_ollama_client_returns_text_with_zero_usage(monkeypatch) -> None:
 
 
 def test_ollama_client_sends_portable_schema(monkeypatch) -> None:
-    """format には移植スキーマを渡す（llama.cpp の文法変換が maxLength/maxItems/oneOf で
-    失敗するため）。oneOf は enum へ畳まれ、maxLength / maxItems は除去される。"""
+    """format には移植スキーマを渡す（llama.cpp の文法変換が maxLength / maxItems で
+    失敗するため、これらは除去される）。"""
     import json as _json
 
     from app.services.agent.llm import ollama_client
@@ -267,19 +278,17 @@ def test_ollama_client_sends_portable_schema(monkeypatch) -> None:
     asyncio.run(
         OllamaClient().generate(
             "sys", [{"role": "user", "content": "hi"}],
-            build_output_schema("project"), "ignored"
+            build_import_output_schema(), "ignored"
         )
     )
 
     fmt = captured["payload"]["format"]
     serialized = _json.dumps(fmt)
-    # 数値制約と oneOf が文法変換を壊すため、いずれも format に残ってはいけない
+    # 数値制約は文法変換を壊すため format に残ってはいけない
     assert "maxLength" not in serialized
     assert "maxItems" not in serialized
-    assert "oneOf" not in serialized
-    # project の許可 field（description / role）は enum に畳まれている
-    item = fmt["properties"]["operations"]["items"]
-    assert item["properties"]["field"]["enum"] == ["description", "role"]
+    # 構造（配列フィールド）は保たれる
+    assert fmt["properties"]["experiences"]["type"] == "array"
 
 
 def test_ollama_client_http_error_wrapped(monkeypatch) -> None:
@@ -290,7 +299,7 @@ def test_ollama_client_http_error_wrapped(monkeypatch) -> None:
     with pytest.raises(LLMError, match="Ollama API error"):
         asyncio.run(
             OllamaClient().generate("s", [{"role": "user", "content": "x"}],
-                                    build_output_schema("self_pr"), "ignored")
+                                    build_import_output_schema(), "ignored")
         )
 
 
@@ -303,7 +312,7 @@ def test_ollama_client_non_dict_response_raises(monkeypatch) -> None:
     with pytest.raises(LLMError, match="想定外の形式"):
         asyncio.run(
             OllamaClient().generate("s", [{"role": "user", "content": "x"}],
-                                    build_output_schema("self_pr"), "ignored")
+                                    build_import_output_schema(), "ignored")
         )
 
 
@@ -316,7 +325,7 @@ def test_ollama_client_non_dict_message_raises(monkeypatch) -> None:
     with pytest.raises(LLMError, match="想定外の形式"):
         asyncio.run(
             OllamaClient().generate("s", [{"role": "user", "content": "x"}],
-                                    build_output_schema("self_pr"), "ignored")
+                                    build_import_output_schema(), "ignored")
         )
 
 
@@ -329,5 +338,5 @@ def test_ollama_client_empty_content_raises(monkeypatch) -> None:
     with pytest.raises(LLMError, match="空の応答"):
         asyncio.run(
             OllamaClient().generate("s", [{"role": "user", "content": "x"}],
-                                    build_output_schema("self_pr"), "ignored")
+                                    build_import_output_schema(), "ignored")
         )

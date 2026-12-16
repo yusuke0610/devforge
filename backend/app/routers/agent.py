@@ -1,8 +1,7 @@
-"""DevForge Agent（LLM チャット）エンドポイント（ADR-0010）。
+"""DevForge Agent（LLM）エンドポイント（ADR-0010 の不変条件 / ADR-0027 でチャットは撤去）。
 
 外部 LLM API を呼ぶ高コスト endpoint のため rate limit を付与する。
-career_summary / self_pr スコープでは GitHub 分析サマリーを参照情報として付与する（DB は読み取りのみ）。
-Agent のレスポンス（operations）はフロントの state にのみ適用され、DB は更新しない。
+LLM の結果はフロントの state にのみ適用され、DB は更新しない。
 """
 
 import logging
@@ -20,8 +19,6 @@ from ..models import User
 from ..repositories.resume_draft import ResumeDraftCacheRepository
 from ..schemas.agent import (
     RESUME_DRAFT_SELECTION_LIMIT,
-    AgentChatRequest,
-    AgentChatResponse,
     ResumeDraftCandidateResponse,
     ResumeDraftCandidatesResponse,
     ResumeDraftRequest,
@@ -30,13 +27,7 @@ from ..schemas.agent import (
 )
 from ..schemas.resume import TechnologyStackItem
 from ..schemas.shared import TaskAcceptedResponse, TaskStatusResponse
-from ..services.agent import chat_service
-from ..services.agent.chat_service import (
-    AgentResponseParseError,
-    AgentTargetNotFoundError,
-)
-from ..services.agent.context_builder import build_reference_context
-from ..services.agent.llm.base import LLMError
+from ..services.agent.llm.base import AgentResponseParseError, LLMError
 from ..services.agent.resume_draft.context import (
     ResumeDraftNoRepositoriesError,
     ResumeDraftSourceUnavailableError,
@@ -62,47 +53,6 @@ from .download_utils import stream_pdf
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
-
-
-@router.post("/chat", response_model=AgentChatResponse)
-@limiter.limit("10/minute")
-async def agent_chat(
-    request: Request,
-    body: AgentChatRequest,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> AgentChatResponse:
-    """選択スコープの内容とプロンプトをもとに、職務経歴書への差分 operations を返す。
-
-    career_summary / self_pr スコープでは GitHub 分析サマリーを参照情報として付与する。
-    レスポンスはフロントの state にのみ適用され、DB は更新しない（ADR-0010）。
-    ユーザーが確認して「適用」した時点で既存の保存 API が呼ばれる。
-    abuse 防止は日次レート制限で行う（ADR-0023 で課金を撤去）。
-    """
-    # 日次利用上限（abuse 防止 / #521・ADR-0023）を LLM 呼び出し前に確認する
-    enforce_agent_daily_limit(db, user.id)
-    try:
-        reference = build_reference_context(db, user.id, body.scope)
-        result = await chat_service.run_agent_chat(body, reference)
-    except AgentTargetNotFoundError:
-        raise_app_error(
-            status_code=422,
-            code=ErrorCode.VALIDATION_ERROR,
-            message=get_error("agent.target_not_found"),
-        )
-    except LLMError:
-        raise_app_error(
-            status_code=502,
-            code=ErrorCode.AGENT_LLM_ERROR,
-            message=get_error("agent.llm_failed"),
-        )
-    except AgentResponseParseError:
-        raise_app_error(
-            status_code=502,
-            code=ErrorCode.AGENT_PARSE_ERROR,
-            message=get_error("agent.parse_failed"),
-        )
-    return result.response
 
 
 @router.get("/resume-draft/candidates", response_model=ResumeDraftCandidatesResponse)
@@ -349,7 +299,7 @@ async def import_resume_pdf(
             message=get_error("agent.import_invalid_pdf"),
         )
 
-    # 構造化抽出（Claude Haiku 固定 / ADR-0023）。失敗契約はチャット・ドラフトと同一
+    # 構造化抽出（Claude Haiku 固定 / ADR-0023）。失敗契約はドラフトと同一（ADR-0010）
     try:
         result = await run_resume_import("haiku", text)
     except LLMError:

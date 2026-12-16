@@ -34,7 +34,7 @@ class ErrorCode(str, Enum):
     VALIDATION_ERROR = "VALIDATION_ERROR"
     # 外部 API
     QIITA_RATE_LIMITED = "QIITA_RATE_LIMITED"
-    # Agent（LLM チャット / ADR-0010）
+    # Agent（LLM / ADR-0010。チャットは ADR-0027 で撤去、PDF 取り込み等が使う）
     AGENT_LLM_ERROR = "AGENT_LLM_ERROR"
     AGENT_PARSE_ERROR = "AGENT_PARSE_ERROR"
     # Agent の日次利用上限（#521 / ADR-0023）

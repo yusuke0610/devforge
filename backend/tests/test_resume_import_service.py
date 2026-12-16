@@ -10,8 +10,7 @@ import asyncio
 import json
 
 import pytest
-from app.services.agent.chat_service import AgentResponseParseError
-from app.services.agent.llm.base import LLMClient, LLMError, LLMResult
+from app.services.agent.llm.base import AgentResponseParseError, LLMClient, LLMError, LLMResult
 from app.services.agent.resume_import import import_service
 from app.services.agent.resume_import.import_service import run_resume_import
 

@@ -9,8 +9,7 @@ import asyncio
 import json
 
 import pytest
-from app.services.agent.chat_service import AgentResponseParseError
-from app.services.agent.llm.base import LLMClient, LLMError, LLMResult
+from app.services.agent.llm.base import AgentResponseParseError, LLMClient, LLMError, LLMResult
 from app.services.agent.skill_display import proposer
 from app.services.agent.skill_display.output_schema import MAX_DISPLAY_NAME_LENGTH
 from app.services.agent.skill_display.proposer import (

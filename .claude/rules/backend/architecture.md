@@ -51,9 +51,7 @@ backend/app/
 │   ├── base.py / user.py
 │   ├── master_data.py / notification.py / resume.py
 ├── services/
-│   ├── agent/                   # DevForge Agent（LLM チャット / ADR-0010・0012・0013）
-│   │   ├── chat_service.py      # コンテキスト組み立て → LLM → operations 検証
-│   │   ├── context_builder.py   # GitHub 参照コンテキスト取得（DB 読み取り専用）
+│   ├── agent/                   # LLM 利用機能（ADR-0010。チャットは ADR-0027 で撤去）
 │   │   ├── model_catalog.py     # エイリアス→provider/実モデル ID（SSoT / Haiku 固定・ADR-0023）
 │   │   ├── output_schema.py     # 構造化出力スキーマ（機械制約の正本）
 │   │   ├── llm/                 # LLM プロバイダ抽象（失敗は raise / ADR-0023: Anthropic + Ollama）
@@ -61,6 +59,7 @@ backend/app/
 │   │   │   ├── factory.py       # get_llm_client(provider) で分岐（Anthropic + Ollama の 2 択）
 │   │   │   ├── anthropic_client.py # Claude Haiku（本番 / Vertex AI(ADC)）
 │   │   │   └── ollama_client.py # ローカル開発用（LLM_LOCAL_OLLAMA）
+│   │   ├── resume_import/       # PDF 経歴書の構造化抽出（ADR-0024）
 │   │   └── resume_draft/        # GitHub 連携データ → プロジェクト明細ドラフト（ADR-0018・0026）
 │   │       ├── context.py       # DB 読み取り専用（連携キャッシュ + スキル証跡 → DraftSource）
 │   │       ├── mapper.py        # ルールベース純関数（順位付け・候補提示・採用解決・骨格構築）

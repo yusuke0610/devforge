@@ -25,8 +25,7 @@ from ....repositories.resume_draft import ResumeDraftCacheRepository
 from ....services.pdf.generators.resume_generator import build_resume_pdf
 from ...tasks.exceptions import NonRetryableError
 from ...tasks.handlers.base import SessionFactory
-from ..chat_service import AgentResponseParseError
-from ..llm.base import LLMError
+from ..llm.base import AgentResponseParseError, LLMError
 from .context import ResumeDraftSourceUnavailableError, build_draft_source
 from .draft_service import run_resume_draft
 from .mapper import UnknownRepositoryError, build_pdf_payload
