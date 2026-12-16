@@ -104,9 +104,10 @@ GitHub 連携（スキル推論・経歴書ドラフト生成）、Agent チャ�
 依存の向きに沿って、次の順で別 PR に分けて撤去する。各 PR で `make ci` と E2E を通す。
 
 1. **Agent チャット撤去**: backend のチャット経路と web のチャット UI。他機能から独立しているため最初に外す
-2. **GitHub 連携・ドラフト生成撤去**: 連携 / ドラフト / スキル表示の backend・web 一式、GitHub 系 6 テーブルの drop、`users.github_token` 列の drop と `FIELD_ENCRYPTION_KEY` 撤去
-3. **非同期タスク基盤・通知・Redis 撤去**: 2 の撤去で利用者がいなくなった基盤を外す。`notifications` テーブルの drop、タスク / Redis 系 env の撤去
-4. **infra 撤去**: アプリ側が env と Cloud Tasks を参照しなくなった後（1〜3 のデプロイ後）に、Cloud Tasks キュー・IAM・Secret・env を外す。順序を逆にすると、デプロイ済みアプリが存在しないキューへ enqueue して失敗するため、必ず最後に行う
+2. **GitHub 連携・ドラフト生成・非同期タスク基盤・通知・Redis 撤去**: 連携 / ドラフト / スキル表示の backend・web 一式と、それらのためだけに存在する基盤（タスク / ワーカー / 内部コールバック API・通知・Redis 進捗・トークン暗号化）をまとめて外す。GitHub 系 6 テーブルと `notifications` の drop、`users.github_token` 列の drop を 1 本のマイグレーションで行う
+   - 当初は「連携・ドラフト」と「基盤・通知・Redis」を別 PR に分ける計画だったが、基盤の利用者が連携・ドラフトのみで、片方だけ外すと残る側が死んだコードになる（ワーカーにハンドラが無い・連携がタスク基盤を失う）ため 1 PR に統合した
+   - アプリが参照しなくなった env のうち、infra（`cloud_run` モジュール）がまだ注入しているもの（`FIELD_ENCRYPTION_KEY` / `TASK_RUNNER` / `CLOUD_TASKS_*` / `UPSTASH_REDIS_*`）は、`lint-env-keys` の逆方向検査（cloud_run の env ⊆ `env_keys.py`）を通すため `env_keys.py` と `docker-compose.yml` に「撤去予定」として残し、3 で infra と同時に消す。アプリ専用の `TASK_MAX_ATTEMPTS` はこの PR で消す
+3. **infra 撤去**: アプリ側が env と Cloud Tasks を参照しなくなった後（1・2 のデプロイ後）に、Cloud Tasks キュー・IAM・Secret・env を外し、2 で残した「撤去予定」env を `env_keys.py` / compose / docs から消す。順序を逆にすると、デプロイ済みアプリが存在しないキューへ enqueue して失敗するため、必ず最後に行う
 
 ## 代替案
 
@@ -121,7 +122,7 @@ GitHub 連携（スキル推論・経歴書ドラフト生成）、Agent チャ�
 - **データの消失**: GitHub 連携キャッシュ・スキル推論結果・表示判断・ドラフト・通知が消える。いずれも GitHub から再取得・再生成できる派生データで、経歴書本体（`resumes` 系テーブル）には影響しない。
 - **GitHub トークンの破棄**: `users.github_token` を drop するため、再導入時はユーザに再ログイン（再認可）を求めることになる。ログイン自体は `read:user` のままなので影響しない。
 - **再導入コスト**: 再導入する場合は、テーブル・パイプライン・タスク基盤・infra をゼロから組み直す必要がある（ただし git 履歴と ADR-0016 / 0018 / 0020 / 0025 / 0026 から設計を復元できる）。
-- **infra 撤去の順序依存**: infra を先に外すと稼働中のアプリが壊れる（上記「実装の分割」4）。
+- **infra 撤去の順序依存**: infra を先に外すと稼働中のアプリが壊れる（上記「実装の分割」3）。
 
 ## 将来の移行条件
 

@@ -61,10 +61,6 @@ COOKIE_SECURE = "COOKIE_SECURE"
 COOKIE_SAMESITE = "COOKIE_SAMESITE"
 CORS_ORIGINS = "CORS_ORIGINS"
 
-# --- 暗号化 ---
-
-FIELD_ENCRYPTION_KEY = "FIELD_ENCRYPTION_KEY"
-
 # --- GitHub OAuth ---
 
 GITHUB_CLIENT_ID = "GITHUB_CLIENT_ID"
@@ -80,22 +76,27 @@ INTERNAL_SECRET = "INTERNAL_SECRET"
 APP_VERSION = "APP_VERSION"
 ENVIRONMENT = "ENVIRONMENT"
 
-# --- 非同期タスク（Cloud Tasks / Local BackgroundTasks） ---
+# --- GCP ---
 
-TASK_RUNNER = "TASK_RUNNER"
+# PDF 取り込みの Vertex AI（Claude Haiku）呼び出しで使う（ADR-0015 / ADR-0023）
 GCP_PROJECT_ID = "GCP_PROJECT_ID"
+
+# --- 撤去予定（ADR-0027 ④ infra 撤去で消す） ---
+# 以下はアプリからは参照しなくなった（ADR-0027 ②③ で GitHub 連携・非同期タスク・Redis・
+# トークン暗号化を撤去）。infra/modules/cloud_run/main.tf がまだ注入しているため、
+# scripts/lint-env-keys.sh の逆方向検査（cloud_run の env 名 ⊆ 本モジュール）を満たす目的で
+# 定数だけ残す。infra 撤去（④）と同じ PR で compose・docs と併せて削除すること。
+
+# GitHub アクセストークンの暗号化鍵（Fernet）
+FIELD_ENCRYPTION_KEY = "FIELD_ENCRYPTION_KEY"
+
+# 非同期タスク（Cloud Tasks / Local BackgroundTasks）
+TASK_RUNNER = "TASK_RUNNER"
 CLOUD_TASKS_QUEUE = "CLOUD_TASKS_QUEUE"
 CLOUD_TASKS_LOCATION = "CLOUD_TASKS_LOCATION"
 CLOUD_TASKS_SERVICE_URL = "CLOUD_TASKS_SERVICE_URL"
 CLOUD_TASKS_SERVICE_ACCOUNT = "CLOUD_TASKS_SERVICE_ACCOUNT"
-# タスク最大試行回数。Cloud Tasks キューの retry_config.max_attempts
-# （正本: infra/modules/cloud_tasks/main.tf の max_attempts）と一致させること。
-# 本番（Cloud Run）の env block には未注入で、既定値 3 で運用している。
-# 本番でリトライ上限を変える場合は cloud_tasks 側と本定数の注入を両方更新する。
-TASK_MAX_ATTEMPTS = "TASK_MAX_ATTEMPTS"
-
-# --- Upstash Redis ---
-
+# Upstash Redis（タスク進捗表示用）
 UPSTASH_REDIS_URL = "UPSTASH_REDIS_URL"
 UPSTASH_REDIS_TOKEN = "UPSTASH_REDIS_TOKEN"
 
@@ -110,7 +111,7 @@ LOG_LEVEL = "LOG_LEVEL"
 # ローカル Ollama に通す無料パス。本番（Cloud Run）では未設定＝無効。
 LLM_LOCAL_OLLAMA = "LLM_LOCAL_OLLAMA"
 # Anthropic（Claude Haiku）は Vertex AI（Cloud Run の SA → ADC）経由で叩く（ADR-0015/0023）。
-# 認証は SA + GCP_PROJECT_ID（Cloud Tasks と共用）で行い、API キーは持たない。
+# 認証は SA + GCP_PROJECT_ID で行い、API キーは持たない。
 # ロケーションは asia-southeast1（Claude が Tokyo で提供されないため Singapore）。
 # infra（cloud_run）が plaintext env として注入する。
 VERTEX_ANTHROPIC_LOCATION = "VERTEX_ANTHROPIC_LOCATION"

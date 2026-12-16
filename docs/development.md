@@ -37,7 +37,7 @@ make generate-keys   # JWT RS256 鍵ペアを生成
 touch backend/.env   # 環境変数を設定する（必要な変数一覧: docs/api.md「環境変数」セクション参照）
 ```
 
-#### Docker 起動（推奨: FastAPI + Redis + libSQL）
+#### Docker 起動（推奨: FastAPI + libSQL）
 
 ```bash
 make dev             # docker compose up
@@ -48,7 +48,6 @@ make dev-down        # 停止
 `docker-compose.yml` で以下のサービスをまとめて起動する:
 
 - `api`: FastAPI（`backend/Dockerfile` をビルド）
-- `redis`: レート制限・キャッシュ
 - `libsql`: libSQL サーバー（`ghcr.io/tursodatabase/libsql-server`）。`/var/lib/sqld` を `libsql_data` ボリュームに永続化
 
 DB 接続先は compose 内で `TURSO_DATABASE_URL=http://libsql:8080` に固定されている。

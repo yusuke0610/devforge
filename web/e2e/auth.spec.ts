@@ -42,25 +42,6 @@ test.describe("未認証ユーザー（お試し入力）", () => {
 
     // サイドバー: ユーザーメニュー位置にログイントリガーが表示される
     await expect(page.getByRole("button", { name: "ログイン" })).toBeVisible();
-    // GitHub連携 は表示され、押下でログイン導線になる（非活性ではない）
-    await expect(page.getByRole("button", { name: "GitHub連携" })).toBeEnabled();
-  });
-
-  test("未ログインで連携メニューを押すとログイン促進モーダルが出る", async ({ page }) => {
-    await routeBackendNotFound(page);
-    await page.route("**/auth/me", (route) =>
-      route.fulfill({
-        status: 401,
-        contentType: "application/json",
-        body: JSON.stringify({ detail: "Unauthorized" }),
-      }),
-    );
-
-    await page.goto("/career");
-    await page.getByRole("button", { name: "GitHub連携" }).click();
-    await expect(
-      page.getByRole("heading", { name: "ログインして保存しましょう" }),
-    ).toBeVisible();
   });
 
   test("未ログインでプレビューを押すとログイン促進モーダルが出る", async ({ page }) => {

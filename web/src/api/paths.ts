@@ -28,11 +28,6 @@ export const PATHS = {
     logout: "/auth/logout",
   },
   agent: {
-    resumeDraftCandidates: "/api/agent/resume-draft/candidates",
-    resumeDraftRun: "/api/agent/resume-draft/run",
-    resumeDraftStatus: "/api/agent/resume-draft/status",
-    resumeDraftPdf: "/api/agent/resume-draft/pdf",
-    resumeDraftResult: "/api/agent/resume-draft/result",
     resumeImportPdf: "/api/agent/resume-import/pdf",
   },
   resumes: {
@@ -42,24 +37,8 @@ export const PATHS = {
     pdf: (id: string) => `/api/resumes/${id}/pdf`,
     markdown: (id: string) => `/api/resumes/${id}/markdown`,
   },
-  githubLink: {
-    run: "/api/github-link/run",
-    runRetry: "/api/github-link/run/retry",
-    cache: "/api/github-link/cache",
-    cacheStatus: "/api/github-link/cache/status",
-    progress: "/api/github-link/progress",
-    skills: "/api/github-link/skills",
-    skillsDisplayPropose: "/api/github-link/skills/display-names/propose",
-    skillsDisplayConfirm: "/api/github-link/skills/display-decisions",
-  },
   masterData: {
     qualification: "/api/master-data/qualification",
     technologyStack: "/api/master-data/technology-stack",
-  },
-  notifications: {
-    base: "/api/notifications",
-    unreadCount: "/api/notifications/unread-count",
-    readAll: "/api/notifications/read-all",
-    read: (notificationId: string) => `/api/notifications/${notificationId}/read`,
   },
 } as const;

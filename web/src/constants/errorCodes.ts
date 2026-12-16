@@ -20,14 +20,11 @@ export const ERROR_CODES = [
   // 認証
   "AUTH_EXPIRED",
   "AUTH_REQUIRED",
-  // GitHub
-  "GITHUB_RATE_LIMITED",
-  "GITHUB_USER_NOT_FOUND",
   // バリデーション
   "VALIDATION_ERROR",
   // 外部 API
   "QIITA_RATE_LIMITED",
-  // Agent（LLM / ADR-0010。チャットは ADR-0027 で撤去）
+  // Agent（LLM / ADR-0010。ADR-0027 以降は PDF 取り込みのみが使う）
   "AGENT_LLM_ERROR",
   "AGENT_PARSE_ERROR",
   // Agent の日次利用上限（#521 / ADR-0023）

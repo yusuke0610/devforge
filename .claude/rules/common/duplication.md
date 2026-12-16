@@ -59,7 +59,7 @@ CLAUDE.md にある通り「PEP8 を守るな、PEP8 を理解した上で抽象
 
 ### Frontend (React + TypeScript)
 
-1. **状態管理を含む共通ロジック** → `web/src/hooks/` の新規フック（`useDocumentForm`, `useTaskPolling` パターン）
+1. **状態管理を含む共通ロジック** → `web/src/hooks/` の新規フック（`useDocumentForm`, `useResumeImport` パターン）
 2. **純粋関数 / 文字列変換 / 日付処理** → `web/src/utils/`
 3. **API クライアントの共通パターン** → `web/src/api/client.ts` のラッパー追加
 4. **フォーム入出力変換** → `web/src/formMappers.ts` / `web/src/payloadBuilders.ts`

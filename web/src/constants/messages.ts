@@ -59,13 +59,7 @@ export const FALLBACK_MESSAGES = {
   PREVIEW_FETCH: "プレビューの取得に失敗しました",
   AUTH_CHECK: "ログイン状態の確認に失敗しました。",
   GITHUB_OAUTH_START: "GitHub OAuth の開始に失敗しました",
-  GITHUB_LINK: "連携に失敗しました",
-  RESUME_DRAFT: "経歴書ドラフトの生成に失敗しました",
   RESUME_IMPORT: "PDF の読み取りに失敗しました",
-  SKILL_FETCH: "スキルの取得に失敗しました",
-  SKILL_DISPLAY_PROPOSE: "表示名の提案に失敗しました",
-  SKILL_DISPLAY_CONFIRM: "表示名の確定に失敗しました",
-  SKILL_DISPLAY_RESET: "表示名の解除に失敗しました",
 } as const;
 
 /**
@@ -96,8 +90,6 @@ export const AUTH_PROMPT_MESSAGES = {
   REDIRECTING: "GitHub認証へリダイレクト中...",
   /** 未認証サイドバーのフッターに置くログイン CTA（モーダルとの重複表記を避けて短縮形）。 */
   SIDEBAR_LOGIN: "ログイン",
-  /** 未認証時に非活性な連携メニューへ付けるツールチップ。 */
-  LOGIN_REQUIRED_HINT: "ログインすると利用できます",
   /** ログイン後、既存の職務経歴書がある場合にドラフトを復元したことを伝える。 */
   DRAFT_RESTORED: "入力内容を復元しました。保存すると既存の職務経歴書を更新します。",
 } as const;
@@ -107,19 +99,12 @@ export const UI_MESSAGES = {
   ERROR_BOUNDARY_TITLE: "予期しないエラーが発生しました",
   ERROR_BOUNDARY_BODY:
     "ページの表示中に問題が発生しました。再読み込みするか、ホームへ戻ってください。",
-  GITHUB_LINK_EMPTY:
-    "まだ連携データがありません。連携してアクティビティを可視化しましょう。",
   SIDEBAR_COLLAPSE: "サイドバーを閉じる",
   SIDEBAR_EXPAND: "サイドバーを開く",
   // 未認証フッターの ▲ チェブロン（ダークモード / Issue報告 / 著作権メニュー）の aria-label
   FOOTER_MENU: "メニュー",
   // サイドバーのナビゲーション項目
   NAV_CAREER: "職務経歴書",
-  NAV_GITHUB_LINK: "GitHub連携",
-  // GitHub連携サブパネル
-  GITHUB_LINK_OPTIONS: "GitHub連携オプション",
-  GITHUB_LINK_RUN: "連携実行",
-  GITHUB_INCLUDE_FORKS: "フォークしたリポジトリを含む",
   // ユーザーメニュー（フッター）
   DARK_MODE: "ダークモード",
   LOGOUT: "ログアウト",
@@ -174,129 +159,6 @@ export const EXTERNAL_LINKS = {
   ISSUE_REPORT: "https://github.com/yusuke0610/devforge/issues",
 } as const;
 
-/** GitHub 連携ダッシュボード / コントリビューションヒートマップの UI 文言。 */
-export const GITHUB_LINK_MESSAGES = {
-  /** アクティビティ（ヒートマップ）セクションの見出し。 */
-  ACTIVITY_HEADING: "Activity",
-  /** 表示年セレクトの aria-label。 */
-  YEAR_SELECT_ARIA: "表示する年",
-  /** ヒートマップサマリーの最大連続日数ラベル。 */
-  LONGEST_STREAK_LABEL: "最大連続日数",
-} as const;
-
-/** 経歴書ドラフト PDF 生成（ADR-0018）の UI 文言。 */
-export const RESUME_DRAFT_MESSAGES = {
-  /** セクション見出し。 */
-  HEADING: "経歴書ドラフト",
-  /** 生成ボタンのラベル。 */
-  GENERATE: "経歴書ドラフトPDFを生成",
-  /** 生成中のボタン/スピナーラベル。 */
-  GENERATING: "経歴書ドラフトを生成中...",
-  /** 機能説明（モデルはユーザーメニューで選択中のものを使う旨）。 */
-  HINT: "連携したリポジトリの情報から、AI が経歴書のたたき台（PDF）を作成します。生成はバックグラウンドで実行され、完了すると通知でお知らせします。使用モデルはユーザーメニューで変更できます。",
-  /** 生成物が職務経歴書として保存されない旨の注意書き。 */
-  NOT_SAVED_NOTE: "生成した内容は職務経歴書として保存されません。必要な部分は職務経歴書フォームへ転記してください。",
-  /** ドラフトをフォームへ流し込むボタン（ADR-0025 / #525）。 */
-  APPLY_TO_FORM: "この内容をフォームに反映",
-  /** フォーム反映中のラベル。 */
-  APPLYING_TO_FORM: "フォームに反映中...",
-  /** 反映成功のトースト。 */
-  APPLIED_TOAST: "ドラフトの案件を職務経歴書に追加しました。内容を確認して保存してください。",
-  /** 追加ダイアログの見出し。 */
-  INJECT_HEADING: "ドラフトの案件を追加",
-  /** 追加ダイアログの説明（既存データを消さないことを明示する / ADR-0026 決定 5）。 */
-  INJECT_DESCRIPTION:
-    "選んだ職歴・取引先の案件一覧に追加します。既存の入力内容は書き換えません。",
-  /** 追加先の職歴セレクトのラベル。 */
-  INJECT_EXPERIENCE_LABEL: "追加先の職歴",
-  /** 追加先の取引先セレクトのラベル。 */
-  INJECT_CLIENT_LABEL: "追加先の取引先",
-  /** 職歴が 1 件も無いときの案内。 */
-  INJECT_NO_EXPERIENCE: "職歴がまだ無いため、新しい職歴と取引先を 1 件ずつ作って追加します。",
-  /** 選んだ職歴に取引先が 1 件も無いときの案内（追加先を確定できない）。 */
-  INJECT_NO_CLIENT: "選択した職歴には取引先がありません。先に職務経歴書で取引先を追加してください。",
-  /** 追加される案件の一覧見出し。 */
-  INJECT_PROJECTS_HEADING: "追加する案件",
-  /** 追加実行ボタン。 */
-  INJECT_SUBMIT: "この内容で追加",
-  /** 会社名が未入力の職歴の表示名。 */
-  UNNAMED_EXPERIENCE: "（会社名未入力の職歴）",
-  /** 取引先名が未入力の取引先の表示名。 */
-  UNNAMED_CLIENT: "（取引先名未入力）",
-  /** 職務要約の候補見出し。 */
-  CAREER_SUMMARY_CANDIDATE: "職務要約の候補",
-  /** 自己PR の候補見出し。 */
-  SELF_PR_CANDIDATE: "自己PRの候補",
-  /** 候補をフォームへ反映するボタン（上書きになるため個別に選ばせる）。 */
-  APPLY_CANDIDATE: "この候補を反映",
-  /** 候補反映のトースト。 */
-  CANDIDATE_APPLIED_TOAST: "候補をフォームに反映しました。",
-} as const;
-
-/** 開発者向けの内部エラー（UI には出さない前提の不変条件違反）。 */
-export const INTERNAL_MESSAGES = {
-  /** ドラフト注入の追加先が未指定（職歴があるのに target が渡されていない）。 */
-  DRAFT_TARGET_REQUIRED: "ドラフトの追加先（職歴・取引先）が指定されていません",
-  /** ドラフト注入の追加先インデックスが範囲外。 */
-  DRAFT_TARGET_OUT_OF_RANGE: "ドラフトの追加先（職歴・取引先）が見つかりません",
-} as const;
-
-/** リポジトリ候補の選択 UI（ADR-0026 決定 2 / 3）の文言。 */
-export const RESUME_DRAFT_CANDIDATE_MESSAGES = {
-  /** 候補一覧の見出し。 */
-  HEADING: "ドラフトに載せるリポジトリ",
-  /** 候補一覧の説明（採否は本人が決めるという設計意図）。 */
-  HINT: "経歴書に載せる価値があるかはご本人にしか判断できません。おすすめの初期選択は付けていますが、自由に選び直してください。",
-  /** 読み込み中のラベル。 */
-  LOADING: "候補を読み込み中...",
-  /** 候補が 0 件のときの表示。 */
-  EMPTY: "ドラフトに載せられるリポジトリがありません。",
-  /** 継続期間シグナルのラベル。 */
-  DURATION_LABEL: "継続期間",
-  /** 実装量シグナルのラベル。 */
-  VOLUME_LABEL: "実装量",
-  /** IaC 宣言ありのバッジ。 */
-  HAS_INFRA_BADGE: "IaC あり",
-  /** デフォルト非選択の理由バッジ（backend の理由コードと対応）。 */
-  REASON_LABELS: {
-    short_duration: "継続期間が短い",
-    learning_topic: "学習用途の topics",
-  } as Record<string, string>,
-  /** 上限に達して追加選択できないときの補足。 */
-  LIMIT_REACHED: "選択できる上限に達しています。他のリポジトリを選ぶには、どれかの選択を外してください。",
-  /** 1 件も選ばずに生成しようとしたときの補足。 */
-  NONE_SELECTED: "リポジトリを 1 件以上選んでください。",
-} as const;
-
-/** 「N 件 / 上限 M 件」の選択状況ラベル。 */
-export function selectionCountLabel(selected: number, limit: number): string {
-  return `${selected} 件選択中（上限 ${limit} 件）`;
-}
-
-/** 継続期間（日数）を年・月・日の日本語ラベルにする。 */
-export function durationLabel(days: number): string {
-  if (days >= 365) {
-    const years = Math.floor(days / 365);
-    const months = Math.floor((days % 365) / 30);
-    return months > 0 ? `${years}年${months}ヶ月` : `${years}年`;
-  }
-  if (days >= 30) {
-    return `${Math.floor(days / 30)}ヶ月`;
-  }
-  return `${days}日`;
-}
-
-/** 実装量スコアを読みやすい概数（KB / MB 相当）にする。 */
-export function implementationVolumeLabel(volume: number): string {
-  if (volume >= 1_000_000) {
-    return `${(volume / 1_000_000).toFixed(1)} MB`;
-  }
-  if (volume >= 1_000) {
-    return `${Math.round(volume / 1_000)} KB`;
-  }
-  return `${volume} B`;
-}
-
 /** 手持ち PDF 経歴書のフォーム流し込み（ADR-0024）の UI 文言。 */
 export const RESUME_IMPORT_MESSAGES = {
   /** パネル見出し。 */
@@ -319,55 +181,6 @@ export const RESUME_IMPORT_MESSAGES = {
   /** 反映成功のトースト。 */
   APPLIED_TOAST: "PDF の内容をフォームに反映しました。内容を確認して保存してください。",
 } as const;
-
-/** スキル表示名の human-in-the-loop 確定（ADR-0016 D11）の UI 文言。 */
-export const SKILL_DISPLAY_MESSAGES = {
-  /** セクション見出し。 */
-  HEADING: "スキル",
-  /** 機能説明。 */
-  HINT: "連携から検出した技術スキルです。AI に読みやすい表示名・まとめ方を提案させ、確認・編集して確定できます。確定した表示名は再連携しても保持されます。",
-  /** 提案ボタンのラベル。 */
-  PROPOSE: "表示名をAIに提案してもらう",
-  /** 提案中のラベル。 */
-  PROPOSING: "表示名を提案中...",
-  /** レビューパネルの見出し。 */
-  REVIEW_HEADING: "表示名の提案（確認して確定してください）",
-  /** 表示名入力欄のラベル。 */
-  DISPLAY_NAME_LABEL: "表示名",
-  /** 確定ボタンのラベル。 */
-  CONFIRM: "この内容で確定",
-  /** 確定中のラベル。 */
-  CONFIRMING: "確定中...",
-  /** 提案破棄ボタンのラベル。 */
-  DISCARD: "破棄",
-  /** スキルが未検出のときの空表示。 */
-  EMPTY: "検出されたスキルがありません。先に GitHub 連携を実行してください。",
-  /** 提案が 0 件だったときの表示。 */
-  PROPOSE_EMPTY: "提案できる表示名がありませんでした。",
-  /** 畳み込みメンバー数のラベル接尾（例: 「3 件内包」）。 */
-  memberCountLabel: (count: number): string => `${count} 件内包`,
-  /** 確定解除（リセット）ボタンのラベル。 */
-  RESET: "解除",
-  /** 解除中のラベル。 */
-  RESETTING: "解除中...",
-  /** 解除ボタンの aria-label（対象グループ名を含める）。 */
-  resetAriaLabel: (label: string): string => `${label} の表示名確定を解除`,
-} as const;
-
-/** 年セレクトの選択肢表記「N年」。 */
-export function yearLabel(year: number): string {
-  return `${year}年`;
-}
-
-/** ヒートマップサマリーの「N年のコントリビュート」ラベル。 */
-export function contributionSummaryLabel(year: number): string {
-  return `${year}年のコントリビュート`;
-}
-
-/** ヒートマップの aria 文言「N年のコントリビューション (合計 M)」。 */
-export function contributionAriaLabel(year: number, total: number): string {
-  return `${year}年のコントリビューション (合計 ${total})`;
-}
 
 /** ファイル取り込み補助（PDF / Markdown 原本上の選択 → 流し込み）UI の文言 */
 export const IMPORT_ASSIST_MESSAGES = {
@@ -393,20 +206,6 @@ export const IMPORT_ASSIST_MESSAGES = {
   TAB_FALLBACK: "ファイル",
   ZOOM_IN: "拡大",
   ZOOM_OUT: "縮小",
-} as const;
-
-/**
- * 非同期バックグラウンドタスクのローディング UI 文言（AsyncTaskLoading で使用）。
- * PDF アップロード / GitHub 連携 で共通の補足メッセージと、
- * 機能ごとの処理内容ラベルを集約する。
- */
-export const LOADING_MESSAGES = {
-  /** 補足: 画面遷移してもタスクが継続する旨 */
-  BACKGROUND_CONTINUES: "他の画面に移動しても処理は継続されます",
-  /** 補足: 処理に時間がかかる旨 */
-  TAKES_TIME: "この処理には時間がかかります",
-  /** GitHub 連携中ラベル */
-  GITHUB_LINK: "GitHubプロフィールを取得中...",
 } as const;
 
 

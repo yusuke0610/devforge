@@ -77,5 +77,4 @@ const { deleteConfirm, saveConfirm, markdownField, openDeleteConfirm, ... } = us
 | フォーム CRUD 共通化 | `hooks/useDocumentForm.ts` | loading/saving/error/cache 状態を一元管理 |
 | モーダル状態の切り出し | `hooks/career/useProjectModalState.ts` | モーダル開閉・対象オブジェクト管理の規範例 |
 | 更新ハンドラ群の切り出し | `hooks/career/useCareerExperienceMutators.ts` | 複数の mutation ハンドラをフックに集約 |
-| 非同期タスク進捗 | `hooks/useTaskPolling.ts` | ポーリングロジックをフックに切り出した例 |
 | 汎用 UI コンポーネント | `components/ui/` | 新規共通 UI の置き場（toast/, Skeleton 等が既存） |

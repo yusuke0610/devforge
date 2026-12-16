@@ -1,8 +1,7 @@
 """routers/_shared.py の共通ヘルパーの単体テスト。
 
-routers/agent.py と routers/github_link/endpoints.py の 2 箇所から呼ばれていた
 日次レート制限 → 429 変換ロジックを ``enforce_agent_daily_limit`` に抽出した
-（BE_report_20260728_2200.md High #3）。ここではその抽出後の関数自体を直接検証する
+（BE_report_20260728_2200.md High #3。ADR-0027 以降の呼び出し元は routers/agent.py のみ）。ここではその抽出後の関数自体を直接検証する
 （DB はモックしない・実 SQLite セッション）。
 """
 

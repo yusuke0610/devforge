@@ -27,14 +27,11 @@ class ErrorCode(str, Enum):
     # 認証
     AUTH_EXPIRED = "AUTH_EXPIRED"
     AUTH_REQUIRED = "AUTH_REQUIRED"
-    # GitHub
-    GITHUB_RATE_LIMITED = "GITHUB_RATE_LIMITED"
-    GITHUB_USER_NOT_FOUND = "GITHUB_USER_NOT_FOUND"
     # バリデーション
     VALIDATION_ERROR = "VALIDATION_ERROR"
     # 外部 API
     QIITA_RATE_LIMITED = "QIITA_RATE_LIMITED"
-    # Agent（LLM / ADR-0010。チャットは ADR-0027 で撤去、PDF 取り込み等が使う）
+    # Agent（LLM / ADR-0010。ADR-0027 以降は PDF 取り込みのみが使う）
     AGENT_LLM_ERROR = "AGENT_LLM_ERROR"
     AGENT_PARSE_ERROR = "AGENT_PARSE_ERROR"
     # Agent の日次利用上限（#521 / ADR-0023）
@@ -99,22 +96,12 @@ def raise_app_error(
 
 
 def infer_error_code(status_code: int, detail: Any = None) -> ErrorCode:
-    """既存の文字列 detail からも可能な範囲でエラーコードを推定する。"""
-    message = ""
-    if isinstance(detail, dict):
-        if isinstance(detail.get("code"), str):
-            try:
-                return ErrorCode(detail["code"])
-            except ValueError:
-                pass
-        raw_message = detail.get("message")
-        if isinstance(raw_message, str):
-            message = raw_message
-    elif isinstance(detail, str):
-        message = detail
-
-    if "GitHubユーザーが見つかりません" in message:
-        return ErrorCode.GITHUB_USER_NOT_FOUND
+    """detail に含まれる code、無ければ HTTP ステータスからエラーコードを推定する。"""
+    if isinstance(detail, dict) and isinstance(detail.get("code"), str):
+        try:
+            return ErrorCode(detail["code"])
+        except ValueError:
+            pass
 
     if status_code == 401:
         return ErrorCode.AUTH_REQUIRED
@@ -151,20 +138,3 @@ def normalize_http_exception_detail(
         error_id=error_id,
     )
 
-
-def infer_async_error_code(error_message: str | None) -> ErrorCode | None:
-    if not error_message:
-        return None
-    return infer_error_code(500, error_message)
-
-
-def resolve_async_error_code(error_message: str | None) -> str | None:
-    """非同期タスクのエラーメッセージからエラーコード文字列を解決する。
-
-    ルーターで繰り返す `infer_async_error_code(msg).value if msg and ... else None`
-    パターンを一か所に集約する。
-    """
-    if not error_message:
-        return None
-    code = infer_async_error_code(error_message)
-    return code.value if code else None

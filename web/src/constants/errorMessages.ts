@@ -27,14 +27,6 @@ export const ERROR_CONFIG: Record<
     message: "認証が必要です",
     recovery: { label: "ログインし直す", fn: () => window.location.assign("/login") },
   },
-  GITHUB_RATE_LIMITED: {
-    message: "GitHub API の制限に達しました（1時間あたりの上限）",
-    recovery: { label: "後で再試行", fn: null },
-  },
-  GITHUB_USER_NOT_FOUND: {
-    message: "GitHub ユーザーが見つかりません",
-    recovery: { label: "ユーザー名を見直す", fn: null },
-  },
   QIITA_RATE_LIMITED: {
     message: "Qiita API の制限に達しました",
     recovery: { label: "1時間後に再試行", fn: null },

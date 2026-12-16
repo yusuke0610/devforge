@@ -30,7 +30,7 @@ backend を経由しない以下のような文言:
 - `NETWORK_MESSAGES` — ネットワーク / API クライアント層
 - `FALLBACK_MESSAGES` — catch fallback / toAppError fallback
 - `UI_MESSAGES` — JSX 直書き文言
-- `INTERNAL_MESSAGES` — 開発者向け内部エラー
+- `INTERNAL_MESSAGES` — 開発者向け内部エラー（現在は該当する文言が無いため未定義。必要になったら新設する）
 - `downloadFailureMessage(filename)` — 動的パラメータが必要なケースは関数
 
 ## 新規メッセージ追加の手順

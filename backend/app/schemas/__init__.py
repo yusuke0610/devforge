@@ -1,11 +1,6 @@
 """Pydantic スキーマ。"""
 
 from .auth import GitHubCallbackRequest, GitHubLoginUrlResponse, TokenResponse, UserResponse
-from .github_link import (
-    CachedGitHubLinkResponse,
-    GitHubLinkRequest,
-    GitHubLinkResponse,
-)
 from .master_data import (
     MasterItem,
     MasterItemCreate,
@@ -26,16 +21,12 @@ from .resume import (
     TeamMember,
     TechnologyStackItem,
 )
-from .shared import TaskStatusResponse
 
 __all__ = [
-    "CachedGitHubLinkResponse",
     "Client",
     "Experience",
     "GitHubCallbackRequest",
-    "GitHubLinkRequest",
     "GitHubLoginUrlResponse",
-    "GitHubLinkResponse",
     "MasterItem",
     "MasterItemCreate",
     "MasterItemUpdate",
@@ -45,7 +36,6 @@ __all__ = [
     "ResumeQualificationItem",
     "ResumeResponse",
     "ResumeUpdate",
-    "TaskStatusResponse",
     "TeamMember",
     "TechStackMasterCreate",
     "TechStackMasterItem",

@@ -1,7 +1,7 @@
 """LLM 呼び出し → パース → （失敗時）1 回リトライ → usage 合算、の共通オーケストレーション。
 
-LLM を呼ぶ各モジュール（resume_draft / resume_import / skill_display。ADR-0027 で撤去した
-chat_service を含め当初は 4 モジュール）で一言一句同じだった
+LLM を呼ぶ各モジュール（当初はチャット・ドラフト・PDF 取り込み・スキル表示名提案の 4 つ。
+ADR-0027 以降は resume_import のみ）で一言一句同じだった
 「1 回目呼び出し → パース → 出力契約違反時に同一文言のフィードバックで
 リトライメッセージを組み立て → 2 回目呼び出し → パース」という制御フローを集約する。
 リトライ回数（1 回のみ）・``LLMError`` / ``AgentResponseParseError`` への ``usage``
@@ -64,7 +64,7 @@ async def generate_with_retry(
         model_id: model_catalog が解決した実モデル ID。
         model: ``AgentUsage`` に記録するモデルエイリアス（呼び出し元のリクエスト由来）。
         parse: LLM 応答テキストをパースする関数。失敗時は ``AgentResponseParseError`` を raise する契約。
-        log_label: デバッグ・警告ログの接頭辞（例: "Agent" / "ドラフト" / "PDF 抽出" / "表示名提案"）。
+        log_label: デバッグ・警告ログの接頭辞（例: "PDF 抽出"）。
 
     Returns:
         ``(parse の戻り値, 合算使用量)`` のタプル。

@@ -83,12 +83,10 @@ libSQL は SQLite 互換で ALTER COLUMN 非対応のため、複雑なスキー
 ## データ設計メモ
 
 - `basic_info` / `resumes` は **1ユーザー1件**
-- `career_analyses` は **複数バージョン保持可能**（分析履歴として蓄積）
-- `intelligence_cache` は **1ユーザー1件**（最新結果のみ保持）
 - 可変長データは JSON ではなく子テーブルに正規化
   - `basic_info_qualifications`
   - `resume_experiences` / `resume_clients` / `resume_projects` / `resume_project_*`
 - 日付は DB では `DATE` として保持
   - 日単位: `record_date` / `birthday`
   - 月単位: 職務経歴・学歴・職歴は月初日に正規化して保存し、API では `YYYY-MM` で返却
-- 非同期タスクはステータスフィールド（`pending` / `running` / `completed` / `failed`）で管理し、フロントエンドはポーリングで結果を取得する
+- GitHub 連携・経歴書ドラフト・通知のテーブル（`github_link_cache` / `resume_draft_cache` / `github_skill*` / `notifications`）と `users.github_token` 列は ADR-0027 で撤去済み（マイグレーション `0052_drop_github_link_and_tasks`）。非同期タスク基盤も同時に撤去したため、現存するテーブルにタスクのステータス管理は無い

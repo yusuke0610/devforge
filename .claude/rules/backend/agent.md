@@ -11,11 +11,10 @@ paths:
 詳細な設計判断・経緯は `docs/adr/0010-devforge-agent.md` が正本。
 本ファイルは実装時に即参照できる要点をまとめたもの。
 
-**Agent チャット（`POST /api/agent/chat`）は ADR-0027 で撤去した。** 現在 LLM を使う機能は
-PDF 取り込み（`resume_import` / ADR-0024）と、GitHub 連携由来のドラフト生成（`resume_draft`）・
-スキル表示名提案（`skill_display`）。後 2 者は ADR-0027 の撤去計画で GitHub 連携と一緒に撤去予定。
-以下の不変条件（制約の責務分離・リトライ 1 回・エラー契約・DB 非更新）はチャット由来だが、
-残る全機能が継承している。
+**Agent チャット（`POST /api/agent/chat`）・経歴書ドラフト生成（`resume_draft`）・スキル表示名提案
+（`skill_display`）は ADR-0027 で撤去した。** 現在 LLM を使う機能は PDF 取り込み
+（`resume_import` / ADR-0024）だけ。以下の不変条件（制約の責務分離・リトライ 1 回・エラー契約・
+DB 非更新）はチャット由来だが、PDF 取り込みが継承している。
 
 ## ファイル構成
 
@@ -23,9 +22,7 @@ PDF 取り込み（`resume_import` / ADR-0024）と、GitHub 連携由来のド�
 backend/
 ├── app/
 │   ├── prompts/
-│   │   ├── agent_resume_import.md # PDF 取り込み（品質基準・捏造禁止）
-│   │   ├── agent_resume_draft.md  # ドラフト生成
-│   │   └── agent_skill_display.md # スキル表示名提案
+│   │   └── agent_resume_import.md # PDF 取り込み（品質基準・捏造禁止）
 │   ├── schemas/
 │   │   └── agent.py               # リクエスト/レスポンス Pydantic スキーマ
 │   └── services/agent/
@@ -38,75 +35,16 @@ backend/
 │       │   ├── ollama_client.py   # ローカル開発（LLM_LOCAL_OLLAMA）
 │       │   ├── retry.py           # 「呼び出し → パース → 違反時 1 回だけ再生成」の共通ループ
 │       │   └── factory.py         # get_llm_client(provider) で分岐（ADR-0023: Anthropic + Ollama の 2 択）
-│       ├── resume_import/         # PDF 経歴書の構造化抽出（ADR-0024）
-│       │   ├── text_extract.py    # PDF → テキスト（テキスト埋め込み PDF のみ）
-│       │   ├── output_schema.py   # 取り込み用構造化出力スキーマ（機械制約の正本）
-│       │   └── import_service.py  # LLM 1 コール → パース(リトライ1回)（DB 非依存）
-│       ├── skill_display/         # スキル表示名の畳み込み提案（ADR-0016 D11）
-│       └── resume_draft/          # プロジェクト明細ドラフト生成（ADR-0018・0020・0026。下記「resume_draft」節）
-│           ├── context.py         # DB 読み取り専用（連携キャッシュ + スキル証跡 → DraftSource）
-│           ├── mapper.py          # ルールベース純関数（順位付け・候補提示・採用解決・骨格構築）
-│           ├── output_schema.py   # ドラフト用構造化出力スキーマ（機械制約の正本）
-│           ├── draft_service.py   # LLM 1 コール → パース(リトライ1回) → 骨格へマージ（DB 非依存）
-│           └── run_task.py        # 非同期タスク本体（ADR-0020: LLM→PDF検証→課金→結果保存。DB 書き込みはここ）
+│       └── resume_import/         # PDF 経歴書の構造化抽出（ADR-0024）
+│           ├── text_extract.py    # PDF → テキスト（テキスト埋め込み PDF のみ）
+│           ├── output_schema.py   # 取り込み用構造化出力スキーマ（機械制約の正本）
+│           └── import_service.py  # LLM 1 コール → パース(リトライ1回)（DB 非依存）
 └── tests/
     ├── test_agent_output_schema.py    # SCOPE_FIELDS drift・tool 定義・factory
     ├── test_llm_clients.py            # Anthropic / Ollama クライアント・to_portable_schema
     ├── test_resume_import_service.py  # ADR-0024: import_service（LLM モック）
-    ├── test_resume_import_api.py      # ADR-0024: PDF 取り込み API の統合テスト
-    ├── test_resume_draft_mapper.py    # ADR-0018・0026: 選定・候補提示・骨格マッピングの単体テスト
-    ├── test_resume_draft_service.py   # ADR-0018: draft_service（LLM モック）
-    ├── test_resume_draft_api.py       # ADR-0020: enqueue/status/download の統合テスト
-    └── test_worker/test_resume_draft.py  # ADR-0020: run_resume_draft_task（課金順序の不変条件）
+    └── test_resume_import_api.py      # ADR-0024: PDF 取り込み API の統合テスト
 ```
-
-## resume_draft（経歴書ドラフト生成 / ADR-0018・0020・0026）
-
-GitHub 連携データから**プロジェクト明細のドラフト**を組み立てる機能。**ADR-0020 で
-非同期タスク化**した（連携とは別の「ドラフト生成」ボタンで明示実行）。
-**本ファイルの不変条件（制約の責務分離・リトライ 1 回・エラー契約・LLMError/usage の課金漏れ防止）を
-全て継承する**。
-
-**ADR-0026 で生成範囲を縮小した。以下の 3 点を崩さないこと:**
-
-- **出力単位は project（experience ではない）**: `build_skeleton` が返すのはプロジェクト明細の
-  リスト。会社・事業内容・在籍期間・顧客は GitHub に存在しないため生成しない。
-  `career_summary` / `self_pr` は projects から独立した**候補**として返す。
-- **プレースホルダを生成しない**: 「個人開発」等の固定値生成は撤去済み。`role` / `phases` /
-  `team` は空で返し、人間が埋める。**再導入しないこと**（`test_build_skeleton_generates_no_placeholder_values`
-  が定数の再出現も含めて検知する）。PDF レンダリング時だけ `build_pdf_payload` が空の
-  experience / client で包む（会社名・顧客名も空のまま）。
-- **選定は「候補提示 + 人間の採用」**: `rank_repos` は候補を落とさず順位付けだけを行い、
-  `evaluate_default_selection` はデフォルト選択状態と理由コードだけを返す。採否は
-  `GET /resume-draft/candidates` → ユーザー選択 → `repo_full_names` 指定で決まる。
-  **機械が閾値で候補を除外してはいけない**（価値判断を代行して本命を落とさないため）。
-- **LLM は採用分のみ実行**: `run_resume_draft(model, source, repo_full_names=...)` が
-  `select_requested_repos` で採用分だけに絞り、出力スキーマの enum もそれで縛る。
-  コストが選択数に比例する（P1）。
-- **構造はルールベース、自然文だけ LLM**: repo→プロジェクト骨格・技術スタック・期間は
-  `mapper.py`（純関数）が決定論で写す。LLM が生成するのは career_summary / self_pr /
-  各プロジェクト description のみ。選定スコアの式・重み・閾値・topics 語彙の**正本は
-  `mapper.py` の定数**（ADR に数値を複製しない）。`mapper.py` は mutmut の
-  `only_mutate` 対象なので、変更時は TDD 必須（`.claude/rules/common/tdd.md`）。
-- **出力スキーマは動的**: `repo_full_name` を選定リポジトリの enum で縛る（捏造リポの構造排除）。
-  PDF 取り込みの「プロンプトは静的・スキーマも静的」と異なりリクエストごとに構築するが、
-  プロンプト md（`agent_resume_draft.md`）自体は静的を維持する（動的情報は user メッセージへ）。
-- **非同期タスク + 最小永続化（ADR-0020）**: `TaskType.RESUME_DRAFT` の独立タスク。生成 payload
-  だけを連携ドメインの `resume_draft_cache`（1 ユーザー 1 件・最新上書き）に保存し、
-  `GET /api/agent/resume-draft/pdf` で再レンダリングする。**`resumes` テーブルへは書かない**
-  （確定した Resume と混同させない）。DB 書き込み（課金・結果保存・状態遷移）は `run_task.py` と
-  repository に閉じ込め、`draft_service.py` / `mapper.py` / `context.py`（SELECT のみ）の DB 非依存は維持。
-- **課金はタスク側（ADR-0020）**: 残高の事前チェック（402）だけ enqueue で行い、実課金は
-  `run_task.py` が確定する。**PDF レンダリング成功後にのみ課金**（失敗＝課金なし）、LLM/パース失敗時は
-  消費済みトークンを必ず課金、課金記録の失敗は `NonRetryableError` で dead_letter 化（LLM 再実行=再課金を防ぐ）。
-- **二重課金を防ぐ原子性・冪等性（ADR-0020）**: 本課金と結果保存（`completed` + `result`）は
-  **同一セッションの単一トランザクション**で確定する（`record_chat_usage` の commit が staged な
-  cache 変更も一括 flush する）。「課金済みだが結果未保存」の窓を作らないことで、その状態からの
-  リトライ・再配信による再課金を構造的に防ぐ。加えてフェーズA に**冪等ガード**を置き、既に
-  `completed` かつ `result` があるタスク再配信（原子 commit 後・ack 前のクラッシュ）は再実行しない。
-  手動再実行は router が status を `pending` へ戻すためガードに掛からず、意図どおり再生成する。
-- **degrade 方針**: 個別プロジェクトの説明文が欠落・上限超過した場合のみ repo description の
-  定型文へフォールバック（切り詰めはしない）。career_summary / self_pr の欠落はパース失敗扱い。
 
 ## プロバイダ抽象（ADR-0023 で Haiku 一本化）
 
@@ -169,7 +107,7 @@ ADR-0013 のマルチプロバイダ（Anthropic / Gemini / OpenAI）は **ADR-0
 
 - `prompts/agent_{feature}.md` には品質基準・捏造禁止・思考ステップなど**機械検証不能な制約のみ**を書く
 - **プロンプトは静的に保つ**: プレースホルダ（`{allowed_fields}` 等）で動的に埋め込まない。
-  動的情報（抽出テキスト・連携データ）は user メッセージ側に載せ、system プロンプトは
+  動的情報（抽出テキスト）は user メッセージ側に載せ、system プロンプトは
   モジュールロード時に完全静的にしてプロバイダのキャッシュを効かせる
 
 ## 検証の多段構造（変えてはいけない順序）
@@ -197,10 +135,9 @@ ADR-0013 のマルチプロバイダ（Anthropic / Gemini / OpenAI）は **ADR-0
 
 PDF 取り込み（`POST /agent/resume-import/pdf`）の抽出結果はフロントの state にのみ適用する。
 ユーザーが保存した時点で既存の保存 API（`PUT /resumes` 系）を呼ぶ設計。
-LLM の出力を直接 `resumes` に書き込まない。この原則を崩してはいけない
-（ドラフト生成の結果保存は `resume_draft_cache` に閉じる / ADR-0020）。
+LLM の出力を直接 `resumes` に書き込まない。この原則を崩してはいけない。
 
-`import_service.py` / `draft_service.py` / `skill_display/proposer.py` は DB に触れない。
+`import_service.py` は DB に触れない（日次上限の記録は router が `rate_limit.py` 経由で行い、経歴書データには触れない）。
 
 ## テストの書き方
 

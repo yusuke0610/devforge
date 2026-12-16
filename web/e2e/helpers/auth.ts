@@ -27,24 +27,6 @@ export async function setupAuth(page: Page) {
 
   // ② 具体的なモック（キャッチオールより後に登録 = 高優先）
 
-  // 通知一覧をモック
-  await page.route("**/api/notifications", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify([]),
-    }),
-  );
-
-  // 通知未読件数をモック（デフォルト: 0）
-  await page.route("**/api/notifications/unread-count", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ count: 0 }),
-    }),
-  );
-
   // 認証 API をモック（最高優先）
   await page.route("**/auth/me", (route) =>
     route.fulfill({

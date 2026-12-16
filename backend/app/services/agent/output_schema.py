@@ -1,6 +1,6 @@
 """Agent（LLM）構造化出力の共通部品（tool 定義・Ollama 向けスキーマ変換・文字数上限）。
 
-機能ごとの出力スキーマ（resume_import / resume_draft / skill_display の各 output_schema.py）が
+機能ごとの出力スキーマ（現在は resume_import/output_schema.py のみ / ADR-0027）が
 本モジュールの ``SCOPE_FIELDS``（経歴書フィールドの文字数上限）を参照し、LLM クライアントが
 ``build_tool_definition`` / ``to_portable_schema`` を使う。プロンプト（app/prompts/agent_*.md）
 には機械検証不能な制約（品質基準・捏造禁止・思考ステップ）のみを書く（ADR-0010「制約の責務分離」）。

@@ -132,7 +132,6 @@
             gdk-pixbuf
 
             # --- ミドルウェア ---
-            redis              # Redis 7（ローカル開発用）
             turso-cli          # Turso (libSQL) CLI（ローカル開発用）
             stripe-cli         # Stripe CLI（Webhook 転送 / ローカル決済確認用）
 
@@ -159,7 +158,6 @@
             echo "  Node   : $(node --version)"
             echo "  npm    : $(npm --version)"
             echo "  uv     : $(uv --version)"
-            echo "  Redis  : $(redis-server --version)"
             echo "  tofu   : $(tofu --version | head -1)"
             echo "  Turso  : $(turso --version 2>/dev/null | head -1)"
             echo "  Stripe : $(stripe version 2>/dev/null | head -1)"
