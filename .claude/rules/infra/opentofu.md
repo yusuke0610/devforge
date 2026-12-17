@@ -7,7 +7,7 @@ paths:
 
 ```
 infra/
-├── modules/             # cloud_run, artifact_registry, cloud_tasks, cloudflare, monitoring, service_account
+├── modules/             # cloud_run, artifact_registry, cloudflare, monitoring, service_account, turso, devforge_stack
 └── environments/        # dev, stg, prod（各環境で tfvars 管理）
 ```
 
@@ -32,4 +32,4 @@ description の存在・日本語文字の有無と `sensitive` は `make lint-i
 
 ## monitoring の責務分割
 
-`infra/modules/monitoring/` は責務別にファイル分割している（`notification_channels.tf` / `uptime.tf` / `auth_failures.tf` / `rate_limits.tf` / `task_failures.tf`）。**新規 alert を追加するときは既存ファイルに混ぜず、責務に対応するファイルへ追加するか、新しい責務であれば `monitoring/<新規責務>.tf` を新設する**。1 ファイルに alert を集約すると「監視増→ファイル肥大→責務不明瞭」が再発する。
+`infra/modules/monitoring/` は責務別にファイル分割している（`notification_channels.tf` / `uptime.tf` / `auth_failures.tf` / `rate_limits.tf`）。**新規 alert を追加するときは既存ファイルに混ぜず、責務に対応するファイルへ追加するか、新しい責務であれば `monitoring/<新規責務>.tf` を新設する**。1 ファイルに alert を集約すると「監視増→ファイル肥大→責務不明瞭」が再発する。

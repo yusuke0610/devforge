@@ -50,9 +50,6 @@ module "devforge_stack" {
 
   alert_email = var.alert_email
 
-  upstash_redis_url   = var.upstash_redis_url
-  upstash_redis_token = var.upstash_redis_token
-
   turso_organization = var.turso_organization
   turso_group        = var.turso_group
 

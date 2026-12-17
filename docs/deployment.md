@@ -91,7 +91,6 @@ infra/
 └── modules/
     ├── artifact_registry/   # Docker イメージリポジトリ
     ├── cloud_run/           # Cloud Run サービス + Secret Manager
-    ├── cloud_tasks/         # Cloud Tasks キュー
     ├── cloudflare/          # Cloudflare Pages + DNS
     ├── monitoring/          # Cloud Monitoring アラート
     └── service_account/     # Cloud Run 用サービスアカウント
@@ -104,7 +103,6 @@ infra/
 | `service_account` | Cloud Run ランタイム用のサービスアカウント |
 | `artifact_registry` | Docker イメージの Artifact Registry リポジトリ |
 | `cloud_run` | Cloud Run サービス、Secret Manager シークレット、IAM |
-| `cloud_tasks` | バックグラウンドタスク用 Cloud Tasks キュー |
 | `cloudflare` | Cloudflare Pages プロジェクトと DNS レコード |
 | `monitoring` | Cloud Run エラーレート等のアラート設定 |
 
@@ -144,7 +142,6 @@ GitHub Actions はその後 `gcloud run deploy` で新しいリビジョンを�
 
 Secret Manager は secret 本体だけでなく secret version が必要です。Cloud Run は以下の secret を**常に注入する**（`infra/modules/cloud_run/main.tf` の `local.required_secret_env`）ため、起動前にすべての version を追加してください。version が無いと Cloud Run が起動に失敗します。
 
-- `devforge-<env>-field-encryption-key`
 - `devforge-<env>-admin-token`
 - `devforge-<env>-jwt-private-key` / `devforge-<env>-jwt-public-key`（`make generate-keys` で生成）
 - `devforge-<env>-internal-secret`

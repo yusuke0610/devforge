@@ -185,7 +185,7 @@ def use_local_ollama() -> bool:
 def get_gcp_project_id() -> str:
     """Anthropic を叩く Vertex AI が使う GCP プロジェクト ID を取得する（ADR-0015/0023）。
 
-    Cloud Tasks と同じ ``GCP_PROJECT_ID`` を再利用する。Cloud Run へは infra が注入する。
+    Cloud Run へは infra（``infra/modules/cloud_run``）が ``GCP_PROJECT_ID`` を注入する。
     """
     return os.getenv(env_keys.GCP_PROJECT_ID, "").strip()
 

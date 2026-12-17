@@ -72,7 +72,7 @@ CLAUDE.md にある通り「PEP8 を守るな、PEP8 を理解した上で抽象
 2. **環境別の値だけが違う構成** → モジュール側を `variable` 化、`environments/<env>/main.tf` で値を渡す
 3. **モジュール内部の重複** → サブモジュール化は慎重に（HCL のサブモジュール深掘りは可読性を下げる）
 
-参考: `infra/modules/cloud_run/` `artifact_registry/` `cloud_tasks/` `cloudflare/` `monitoring/` `service_account/` が既存モジュール例。
+参考: `infra/modules/cloud_run/` `artifact_registry/` `cloudflare/` `monitoring/` `service_account/` が既存モジュール例。
 
 ### 領域横断 (BE ↔ FE ↔ infra)
 

@@ -81,25 +81,6 @@ ENVIRONMENT = "ENVIRONMENT"
 # PDF 取り込みの Vertex AI（Claude Haiku）呼び出しで使う（ADR-0015 / ADR-0023）
 GCP_PROJECT_ID = "GCP_PROJECT_ID"
 
-# --- 撤去予定（ADR-0027 ④ infra 撤去で消す） ---
-# 以下はアプリからは参照しなくなった（ADR-0027 ②③ で GitHub 連携・非同期タスク・Redis・
-# トークン暗号化を撤去）。infra/modules/cloud_run/main.tf がまだ注入しているため、
-# scripts/lint-env-keys.sh の逆方向検査（cloud_run の env 名 ⊆ 本モジュール）を満たす目的で
-# 定数だけ残す。infra 撤去（④）と同じ PR で compose・docs と併せて削除すること。
-
-# GitHub アクセストークンの暗号化鍵（Fernet）
-FIELD_ENCRYPTION_KEY = "FIELD_ENCRYPTION_KEY"
-
-# 非同期タスク（Cloud Tasks / Local BackgroundTasks）
-TASK_RUNNER = "TASK_RUNNER"
-CLOUD_TASKS_QUEUE = "CLOUD_TASKS_QUEUE"
-CLOUD_TASKS_LOCATION = "CLOUD_TASKS_LOCATION"
-CLOUD_TASKS_SERVICE_URL = "CLOUD_TASKS_SERVICE_URL"
-CLOUD_TASKS_SERVICE_ACCOUNT = "CLOUD_TASKS_SERVICE_ACCOUNT"
-# Upstash Redis（タスク進捗表示用）
-UPSTASH_REDIS_URL = "UPSTASH_REDIS_URL"
-UPSTASH_REDIS_TOKEN = "UPSTASH_REDIS_TOKEN"
-
 # --- ログ ---
 
 LOG_FORMAT = "LOG_FORMAT"

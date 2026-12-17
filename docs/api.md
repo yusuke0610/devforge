@@ -83,16 +83,6 @@ REST API エンドポイント一覧と、バックエンド／フロントエ�
 | `OLLAMA_TIMEOUT_SECONDS` | ローカル Ollama 呼び出しの HTTP タイムアウト秒数（既定: `300`） |
 | `AGENT_DAILY_LIMIT` | Agent エンドポイント（`/agent/resume-import/pdf`）のユーザ単位日次リクエスト上限（#521・ADR-0023。未設定時の既定: `50`）。本番は未設定＝既定値で運用 |
 
-### 撤去予定（ADR-0027 ④ infra 撤去で削除）
-
-アプリはもう参照しないが、本番の `infra/modules/cloud_run/main.tf` がまだ注入しているため `env_keys.py` / `docker-compose.yml` に残している（`lint-env-keys` の逆方向検査を通すため）。infra 撤去 PR で 4 箇所同期して消す。
-
-| 変数 | 旧用途 |
-|---|---|
-| `FIELD_ENCRYPTION_KEY` | GitHub アクセストークン（`users.github_token`）の Fernet 暗号化キー |
-| `TASK_RUNNER` / `CLOUD_TASKS_QUEUE` / `CLOUD_TASKS_LOCATION` / `CLOUD_TASKS_SERVICE_URL` / `CLOUD_TASKS_SERVICE_ACCOUNT` | GitHub 連携・ドラフト生成の非同期タスク（Cloud Tasks） |
-| `UPSTASH_REDIS_URL` / `UPSTASH_REDIS_TOKEN` | GitHub 連携の進捗表示（Upstash Redis） |
-
 ### 運用・ロギング
 
 | 変数 | 用途 |

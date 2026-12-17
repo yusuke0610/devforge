@@ -4,7 +4,7 @@
 # --------------------------------------------------------------------
 
 variable "environment" {
-  description = "実行環境識別子（dev / stg / prod）。Cloud Run の ENV 値、stack_name の suffix、Cloud Tasks queue 名に使用する。"
+  description = "実行環境識別子（dev / stg / prod）。Cloud Run の ENV 値、stack_name の suffix に使用する。"
   type        = string
 
   validation {
@@ -24,7 +24,7 @@ variable "app_name" {
 }
 
 variable "region" {
-  description = "GCP リージョン。Cloud Run / Artifact Registry / Cloud Tasks すべてで共通利用。"
+  description = "GCP リージョン。Cloud Run / Artifact Registry で共通利用。"
   type        = string
   default     = "asia-northeast1"
 }
@@ -65,21 +65,6 @@ variable "alert_email" {
   description = "監視アラート通知先メールアドレス。"
   type        = string
   sensitive   = true
-}
-
-# --- 外部サービス: Upstash Redis ---
-
-variable "upstash_redis_url" {
-  description = "Upstash Redis 接続 URL（rediss://host:port 形式）。未設定の場合は進捗機能を無効化。"
-  type        = string
-  default     = ""
-}
-
-variable "upstash_redis_token" {
-  description = "Upstash Redis 認証トークン。"
-  type        = string
-  sensitive   = true
-  default     = ""
 }
 
 # --- 外部サービス: Turso ---
