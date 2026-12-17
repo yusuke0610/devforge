@@ -7,7 +7,6 @@
 | SQLITE_DB_PATH | SQLiteパス | なし（`/tmp/devforge.sqlite`） | Cloud Run env |
 | JWT_PRIVATE_KEY | RS256署名用秘密鍵（PEM形式） | ⚠️ 環境別に生成が必要 | Secret Manager |
 | JWT_PUBLIC_KEY | RS256検証用公開鍵（PEM形式） | ⚠️ 環境別に生成が必要 | Secret Manager |
-| FIELD_ENCRYPTION_KEY | Fernet鍵（個人情報フィールド暗号化） | ⚠️ 環境別に生成が必要（`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`) | Secret Manager |
 | GCS_BUCKET_NAME | DBバックアップ用GCSバケット名 | `devforge-stg-db` | Cloud Run env |
 | GCS_DB_OBJECT | GCS上のDBオブジェクトパス | 例: `devforge/stg/db.sqlite` | Cloud Run env |
 | ADMIN_TOKEN | `/admin/backup` エンドポイント認証トークン | ⚠️ 環境別に生成が必要 | Secret Manager |

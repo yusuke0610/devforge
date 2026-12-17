@@ -1,7 +1,6 @@
 locals {
   secret_names = [
     "secret-key",
-    "field-encryption-key",
     "admin-token",
     "github-client-id",
     "github-client-secret",
@@ -11,17 +10,14 @@ locals {
     "turso-auth-token",
     # Anthropic（Claude Haiku）は Vertex AI（SA→ADC）経由でキー注入不要（ADR-0015/0023）。
     # OpenAI / Gemini はマルチプロバイダ撤去（ADR-0023）でシークレットも削除した。
-    # 棚卸し TODO: "field-encryption-key"（FIELD_ENCRYPTION_KEY / Fernet 鍵）は
-    # このリストから除外し対応する Secret Manager シークレットを削除すること。
-    # 削除前に全環境（dev/stg/prod）の Cloud Run 設定から環境変数を外すこと。
+    # "field-encryption-key"（GitHub トークン暗号化用の Fernet 鍵）は ADR-0027 で撤去した。
   ]
   required_secret_env = {
-    FIELD_ENCRYPTION_KEY = "field-encryption-key"
-    ADMIN_TOKEN          = "admin-token"
-    JWT_PRIVATE_KEY      = "jwt-private-key"
-    JWT_PUBLIC_KEY       = "jwt-public-key"
-    INTERNAL_SECRET      = "internal-secret"
-    TURSO_AUTH_TOKEN     = "turso-auth-token"
+    ADMIN_TOKEN      = "admin-token"
+    JWT_PRIVATE_KEY  = "jwt-private-key"
+    JWT_PUBLIC_KEY   = "jwt-public-key"
+    INTERNAL_SECRET  = "internal-secret"
+    TURSO_AUTH_TOKEN = "turso-auth-token"
   }
   github_secret_env = var.enable_github_oauth ? {
     GITHUB_CLIENT_ID     = "github-client-id"
@@ -90,10 +86,6 @@ resource "google_cloud_run_v2_service" "app" {
       }
 
       env {
-        name  = "TASK_RUNNER"
-        value = var.task_runner
-      }
-      env {
         name  = "GCP_PROJECT_ID"
         value = var.project_id
       }
@@ -102,30 +94,6 @@ resource "google_cloud_run_v2_service" "app" {
       env {
         name  = "VERTEX_ANTHROPIC_LOCATION"
         value = var.vertex_anthropic_location
-      }
-      env {
-        name  = "CLOUD_TASKS_QUEUE"
-        value = var.cloud_tasks_queue
-      }
-      env {
-        name  = "CLOUD_TASKS_LOCATION"
-        value = var.cloud_tasks_location
-      }
-      env {
-        name  = "CLOUD_TASKS_SERVICE_URL"
-        value = var.cloud_tasks_service_url
-      }
-      env {
-        name  = "CLOUD_TASKS_SERVICE_ACCOUNT"
-        value = var.cloud_tasks_service_account
-      }
-      env {
-        name  = "UPSTASH_REDIS_URL"
-        value = var.upstash_redis_url
-      }
-      env {
-        name  = "UPSTASH_REDIS_TOKEN"
-        value = var.upstash_redis_token
       }
       env {
         # Cloud Logging 向け JSON フォーマットを有効化

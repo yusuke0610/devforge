@@ -11,11 +11,6 @@ moved {
 }
 
 moved {
-  from = module.cloud_tasks
-  to   = module.devforge_stack.module.cloud_tasks
-}
-
-moved {
   from = module.cloud_run
   to   = module.devforge_stack.module.cloud_run
 }
@@ -43,11 +38,6 @@ moved {
 moved {
   from = google_project_service.apis["secretmanager.googleapis.com"]
   to   = module.devforge_stack.google_project_service.apis["secretmanager.googleapis.com"]
-}
-
-moved {
-  from = google_project_service.apis["cloudtasks.googleapis.com"]
-  to   = module.devforge_stack.google_project_service.apis["cloudtasks.googleapis.com"]
 }
 
 moved {

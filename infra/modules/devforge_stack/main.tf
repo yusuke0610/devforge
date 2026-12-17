@@ -1,19 +1,18 @@
 # --------------------------------------------------------------------
 # devforge_stack: environments/<env> から呼ばれる stack composition module
-# 6 つの既存 module（service_account / artifact_registry / cloud_tasks /
+# 6 つの既存 module（service_account / artifact_registry / turso /
 # cloud_run / monitoring / cloudflare）を内包し、必要な GCP API も
-# 同じ場所で有効化する。
+# 同じ場所で有効化する。Cloud Tasks は ADR-0027 で撤去した。
 # --------------------------------------------------------------------
 
 locals {
   stack_name = "${var.app_name}-${var.environment}"
 
-  # Cloud Run / Cloud Tasks / Artifact Registry / Secret Manager / Monitoring / Logging の依存 API
+  # Cloud Run / Artifact Registry / Secret Manager / Monitoring / Logging の依存 API
   required_apis = [
     "artifactregistry.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",
-    "cloudtasks.googleapis.com",
     "monitoring.googleapis.com",
     "logging.googleapis.com",
   ]
@@ -49,17 +48,6 @@ module "artifact_registry" {
   depends_on = [google_project_service.apis]
 }
 
-module "cloud_tasks" {
-  source = "../cloud_tasks"
-
-  project_id  = var.project_id
-  app_name    = var.app_name
-  environment = var.environment
-  location    = var.region
-
-  depends_on = [google_project_service.apis]
-}
-
 module "turso" {
   source = "../turso"
 
@@ -72,21 +60,15 @@ module "turso" {
 module "cloud_run" {
   source = "../cloud_run"
 
-  project_id                  = var.project_id
-  region                      = var.region
-  stack_name                  = local.stack_name
-  service_account_email       = module.service_account.email
-  enable_github_oauth         = var.enable_github_oauth
-  turso_database_url          = module.turso.database_url
-  cors_origins                = var.cors_origins
-  callback_base_url           = var.callback_base_url
-  environment                 = var.environment
-  task_runner                 = "cloud_tasks"
-  cloud_tasks_queue           = module.cloud_tasks.queue_name
-  cloud_tasks_location        = var.region
-  cloud_tasks_service_account = module.service_account.email
-  upstash_redis_url           = var.upstash_redis_url
-  upstash_redis_token         = var.upstash_redis_token
+  project_id            = var.project_id
+  region                = var.region
+  stack_name            = local.stack_name
+  service_account_email = module.service_account.email
+  enable_github_oauth   = var.enable_github_oauth
+  turso_database_url    = module.turso.database_url
+  cors_origins          = var.cors_origins
+  callback_base_url     = var.callback_base_url
+  environment           = var.environment
 
   depends_on = [google_project_service.apis]
 }

@@ -322,12 +322,9 @@ jobs:
           # 1 行値にする（settings.get_jwt_private_key が \n をアンエスケープする）。
           PRIV_ESC="$(printf '%s' "$PRIV" | awk 'BEGIN{ORS="\\n"}{print}')"
           PUB_ESC="$(printf '%s' "$PUB" | awk 'BEGIN{ORS="\\n"}{print}')"
-          # Fernet 鍵 = 32 バイトの urlsafe base64
-          FERNET="$(openssl rand -base64 32 | tr '+/' '-_')"
           cat > .env <<EOF
           TURSO_DATABASE_URL=http://libsql:8080
           TURSO_AUTH_TOKEN=
-          FIELD_ENCRYPTION_KEY=${FERNET}
           JWT_PRIVATE_KEY=${PRIV_ESC}
           JWT_PUBLIC_KEY=${PUB_ESC}
           CORS_ORIGINS=http://localhost:5173

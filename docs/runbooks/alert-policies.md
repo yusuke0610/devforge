@@ -9,7 +9,6 @@ DevForge の不正アクセス検知・自動遮断・通知の運用手順を�
 | 認証失敗の急増（ブルートフォース） | `devforge/auth_failed`（ログベース指標） | `DevForge Auth Failed Surge`（メール） |
 | レートリミット超過の連発 | `devforge/rate_limit_exceeded`（ログベース指標） | `DevForge Rate Limit Surge`（メール） |
 | API ヘルスチェック失敗 | `monitoring.googleapis.com/uptime_check/check_passed` | `DevForge API Down`（メール） |
-| 非同期タスク失敗 | `devforge/task_failed` | `DevForge Task Failed`（メール） |
 
 通知チャンネルは `google_monitoring_notification_channel.email` を全アラートで共通利用する。
 通知先は環境ごとの `infra/environments/{dev,stg,prod}/terraform.tfvars` の `alert_email` 変数で指定する。

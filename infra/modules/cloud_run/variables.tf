@@ -40,24 +40,6 @@ variable "callback_base_url" {
   default     = ""
 }
 
-variable "task_runner" {
-  description = "バックグラウンドタスク実行方式 (local / cloud_tasks)。"
-  type        = string
-  default     = "cloud_tasks"
-}
-
-variable "cloud_tasks_queue" {
-  description = "Cloud Tasks キュー名。"
-  type        = string
-  default     = ""
-}
-
-variable "cloud_tasks_location" {
-  description = "Cloud Tasks キューのロケーション。"
-  type        = string
-  default     = "asia-northeast1"
-}
-
 variable "vertex_anthropic_location" {
   description = "Claude を叩く Vertex AI のロケーション。Tokyo 未提供のため Singapore（ADR-0015）。"
   type        = string
@@ -69,33 +51,9 @@ variable "vertex_anthropic_location" {
   }
 }
 
-variable "cloud_tasks_service_account" {
-  description = "Cloud Tasks OIDC 認証用サービスアカウントメール。"
-  type        = string
-  default     = ""
-}
-
-variable "cloud_tasks_service_url" {
-  description = "Cloud Tasks からコールバックする Cloud Run サービス URL。初回 apply 後に設定する。"
-  type        = string
-  default     = ""
-}
-
 variable "environment" {
   description = "実行環境 (dev / stg / prod)。構造化ログの形式制御に使用。"
   type        = string
   default     = "dev"
 }
 
-variable "upstash_redis_url" {
-  description = "Upstash Redis 接続 URL（rediss://host:port 形式）。未設定の場合は進捗機能を無効化。"
-  type        = string
-  default     = ""
-}
-
-variable "upstash_redis_token" {
-  description = "Upstash Redis 認証トークン。"
-  type        = string
-  sensitive   = true
-  default     = ""
-}
