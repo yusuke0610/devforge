@@ -1,7 +1,7 @@
 """LLM クライアントの抽象基底クラスと共通例外。
 
 ``AgentUsage`` / ``AgentResponseParseError`` は本来 LLM 呼び出し結果の解釈（response
-parsing）に属する概念だが、resume_draft / resume_import / skill_display の各モジュールが
+parsing）に属する概念だが、LLM を呼ぶモジュール（現在は resume_import のみ / ADR-0027）が
 共通のリトライヘルパー（``llm/retry.py``）経由でこれらを扱うため、双方向 import
 （呼び出し元 → llm.retry → 呼び出し元）を避ける目的でここに置く。
 """
@@ -20,8 +20,8 @@ class AgentUsage:
     """LLM 呼び出し 1 回分の実トークン使用量（リトライ分を含む合算）。
 
     ADR-0023 で課金を撤去したため現在は消費されないが、将来の観測・計測用に
-    トークン計上インフラとして温存する。呼び出し元（resume_draft /
-    resume_import / skill_display）は DB に触れない原則を維持する。
+    トークン計上インフラとして温存する。呼び出し元（resume_import）は DB に触れない
+    原則を維持する。
     """
 
     model: AgentModelAlias

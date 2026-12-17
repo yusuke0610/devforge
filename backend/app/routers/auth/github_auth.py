@@ -8,7 +8,6 @@ import httpx
 from fastapi import status
 from sqlalchemy.orm import Session
 
-from ...core.encryption import encrypt_field
 from ...core.errors import ErrorCode, raise_app_error
 from ...core.logging_utils import log_event
 from ...core.messages import get_error
@@ -99,8 +98,5 @@ async def authenticate_github_user(
             github_id=github_id,
         )
         log_event(logging.INFO, "github_user_created", username=user.username)
-
-    user.github_token = encrypt_field(access_token)
-    db.commit()
 
     return TokenResponse(username=user.username, is_github_user=True)

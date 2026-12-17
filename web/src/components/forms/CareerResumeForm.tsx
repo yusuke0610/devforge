@@ -1,5 +1,4 @@
 import { CSSProperties, useCallback, useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 
 import { useCareerFormModals } from "../../hooks/career/useCareerFormModals";
 
@@ -11,11 +10,9 @@ import {
 } from "../../api";
 import {
   AUTH_PROMPT_MESSAGES,
-  RESUME_DRAFT_MESSAGES,
   SUCCESS_MESSAGES,
   UI_MESSAGES,
 } from "../../constants/messages";
-import type { ResumeDraftResultResponse } from "../../api/types";
 import { createInitialCareerForm, mapCareerResumeToForm } from "../../formMappers";
 import { useCareerDirty } from "../../hooks/career/useCareerDirty";
 import { useCareerDraftRestore } from "../../hooks/career/useCareerDraftRestore";
@@ -23,16 +20,12 @@ import { useImportPanelLayout } from "../../hooks/career/useImportPanelLayout";
 import { useResumeImportAssist } from "../../hooks/career/useResumeImportAssist";
 import { useDocumentForm } from "../../hooks/useDocumentForm";
 import { clearCareerDraft, loadCareerDraft, saveCareerDraft } from "../../utils/careerDraft";
-import {
-  appendResumeDraftProjects,
-  hasCareerFormContent,
-  type DraftInjectionTarget,
-} from "../../utils/resumeImport";
+import { hasCareerFormContent } from "../../utils/resumeImport";
 import { buildCareerPayload } from "../../payloadBuilders";
 import { useCareerFormValidationFocus } from "../../hooks/career/useCareerFormValidationFocus";
 import { useQualifications, useTechnologyStacks } from "../../hooks/useMasterData";
 import { useCareerExportActions } from "../../hooks/career/useCareerExportActions";
-import { useMessageToast, useToast } from "../ui/toast";
+import { useMessageToast } from "../ui/toast";
 import { ResumeImportPanel } from "./ResumeImportPanel";
 import shared from "../../styles/shared.module.css";
 import { ConfirmDialog } from "../ConfirmDialog";
@@ -40,7 +33,6 @@ import { useLoginPrompt } from "../auth/loginPromptContext";
 import { MarkdownFieldModal } from "./MarkdownFieldModal";
 import { Skeleton } from "../ui/Skeleton";
 import { PdfPreviewModal } from "./PdfPreviewModal";
-import { ResumeDraftInjectDialog } from "./ResumeDraftInjectDialog";
 import { ResumeSourceTracePanel } from "./ResumeSourceTracePanel";
 import layout from "./CareerResumeForm.module.css";
 import { CareerFormToolbar } from "./sections/CareerFormToolbar";
@@ -144,15 +136,6 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
   // 適用される）を防ぐ。入力・抽出後は内容が入るため自然に消える。
   const showImportPanel = !loading && !resumeId && !hasCareerFormContent(form);
 
-  // GitHub 連携画面から「フォームに反映」で渡されたドラフト payload（ADR-0025 / #525）。
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { showSuccess } = useToast();
-  const draftPayload = (location.state as { resumeDraftPayload?: ResumeDraftResultResponse } | null)
-    ?.resumeDraftPayload;
-  const [pendingDraft, setPendingDraft] = useState<ResumeDraftResultResponse | null>(null);
-  const appliedDraftRef = useRef(false);
-
   /** Skeleton 表示・入力ロックの統合フラグ */
   const formLocked = loading;
 
@@ -202,35 +185,6 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
     openMarkdownField: setEditingField,
   });
 
-  // ドラフトの案件を既存の職歴へ追加する（置換しない・DB 非更新 / ADR-0026 決定 5）。
-  // setFormAndClearFocus が定義済みの位置で宣言する必要があるためここに置く。
-  const appendDraftProjects = useCallback(
-    (payload: ResumeDraftResultResponse, target: DraftInjectionTarget | null) => {
-      setFormAndClearFocus((prev) => appendResumeDraftProjects(prev, payload, target));
-      showSuccess(RESUME_DRAFT_MESSAGES.APPLIED_TOAST);
-    },
-    [setFormAndClearFocus, showSuccess],
-  );
-
-  // 職務要約・自己PR は上書きになるため、候補としてユーザーが個別に反映する
-  const applyDraftCandidate = useCallback(
-    (field: "career_summary" | "self_pr", value: string) => {
-      setFormAndClearFocus((prev) => ({ ...prev, [field]: value }));
-      showSuccess(RESUME_DRAFT_MESSAGES.CANDIDATE_APPLIED_TOAST);
-    },
-    [setFormAndClearFocus, showSuccess],
-  );
-
-  useEffect(() => {
-    // loadLatest 完了前は待つ（既存経歴書との競合防止 / #528 と同じ論点）。1 度だけ開く。
-    if (!draftPayload || loading || appliedDraftRef.current) return;
-    appliedDraftRef.current = true;
-    // router state を消す（リロード・再レンダリングでの再表示を防ぐ）
-    navigate(location.pathname, { replace: true, state: null });
-    // 追加先はユーザーが選ぶ（機械が推測しない）。上書き確認は不要になった（追加のみのため）
-    setPendingDraft(draftPayload);
-  }, [draftPayload, loading, navigate, location.pathname]);
-
   return (
     <>
       {showDeleteConfirm && (
@@ -243,19 +197,6 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
         />
       )}
       {previewUrl && <PdfPreviewModal previewUrl={previewUrl} onClose={closePreview} />}
-      {/* ドラフトの案件追加（追加先の指定 + 職務要約・自己PR の候補提示 / ADR-0026 決定 5） */}
-      {pendingDraft && (
-        <ResumeDraftInjectDialog
-          form={form}
-          payload={pendingDraft}
-          onAppend={(target) => {
-            appendDraftProjects(pendingDraft, target);
-            setPendingDraft(null);
-          }}
-          onApplyCandidate={applyDraftCandidate}
-          onClose={() => setPendingDraft(null)}
-        />
-      )}
       {editingField && (
         <MarkdownFieldModal
           title={

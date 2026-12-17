@@ -1,7 +1,6 @@
 import json
 import os
 import secrets
-from unittest.mock import AsyncMock
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -39,22 +38,13 @@ os.environ.setdefault("TURSO_AUTH_TOKEN", "")
 os.environ.setdefault("APP_BOOTSTRAPPED", "1")
 os.environ.setdefault("GITHUB_CLIENT_ID", "test-github-client-id")
 os.environ.setdefault("GITHUB_CLIENT_SECRET", "test-github-client-secret")
-os.environ.setdefault("FIELD_ENCRYPTION_KEY", "pVo6M_raAWEpAv25F4p4RziywsjfPENokI10DZbNO7E=")
 os.environ.setdefault("CORS_ORIGINS", "http://localhost:8788")
-os.environ.setdefault("TASK_RUNNER", "local")
-os.environ.setdefault("UPSTASH_REDIS_URL", "redis://redis:6379")
-os.environ.setdefault("UPSTASH_REDIS_TOKEN", "")
 os.environ.setdefault("GCP_PROJECT_ID", "")
-os.environ.setdefault("CLOUD_TASKS_QUEUE", "")
-os.environ.setdefault("CLOUD_TASKS_LOCATION", "")
-os.environ.setdefault("CLOUD_TASKS_SERVICE_URL", "")
-os.environ.setdefault("CLOUD_TASKS_SERVICE_ACCOUNT", "")
 os.environ.setdefault("COOKIE_SECURE", "true")
 os.environ.setdefault("COOKIE_SAMESITE", "lax")
 os.environ.setdefault("ADMIN_TOKEN", "test-admin-token")
 os.environ.setdefault("ENVIRONMENT", "local")
 os.environ.setdefault("INTERNAL_SECRET", "")
-os.environ.setdefault("TASK_MAX_ATTEMPTS", "3")
 os.environ.setdefault("CALLBACK_BASE_URL", "")
 # 決済（Stripe / ADR-0012 Phase 2）。既定は未設定で、checkout/webhook テストは
 # stripe_service をモックするか個別に環境変数を設定する
@@ -64,15 +54,11 @@ os.environ.setdefault("LOG_LEVEL", "")
 os.environ.setdefault("LOG_FORMAT", "")
 os.environ.setdefault("APP_VERSION", "")
 
-import app.routers.internal as _internal_router  # noqa: E402
-import app.services.tasks.local as _tasks_local  # noqa: E402
-import app.services.tasks.worker as _worker  # noqa: E402
 import pytest  # noqa: E402
 from app.core.security.auth import create_access_token, create_refresh_token  # noqa: E402
 from app.db import Base, get_db  # noqa: E402
 from app.main import app, limiter  # noqa: E402
 from app.models import (  # noqa: F401,E402 — ensure models registered
-    GitHubLinkCache,
     MQualification,
     MTechnologyStack,
     Resume,
@@ -89,11 +75,7 @@ from sqlalchemy.pool import NullPool  # noqa: E402
 def session_factory(tmp_path):
     """セッションファクトリ（呼ぶたびに新セッションを返す sessionmaker）。
 
-    ハンドラの ``run(session_factory, payload)`` 引数に渡す前提。本番の
-    ``SessionLocal`` と同様に「呼ぶたびに新セッション」を提供する。
-
-    libSQL の Hrana 失効回避策で、ハンドラは外部 API 前後でセッションを開閉する設計に
-    なっており、テストでも同じインターフェイスで呼べるよう本ファクトリを使う。
+    本番の ``SessionLocal`` と同様に「呼ぶたびに新セッション」を提供する。
     ``expire_on_commit=False`` は本番 ``SessionLocal`` と揃える。
     """
     engine = create_engine(
@@ -115,8 +97,7 @@ def session_factory(tmp_path):
 def db_session(session_factory):
     """テストごとに 1 つだけ払い出す互換セッション。
 
-    セットアップ・検証用に使う。長時間処理を含むハンドラに渡すときは
-    ``session_factory`` を直接使うこと（``run(session_factory, payload)``）。
+    セットアップ・検証用に使う。
     """
     session = session_factory()
     try:
@@ -135,28 +116,11 @@ def client(db_session):
 
     app.dependency_overrides[get_db] = _override_get_db
 
-    # execute_task をノーオペレーションに差し替える。
-    # テスト用のインメモリDBとLLMを持たない環境でバックグラウンドタスクが
-    # 実際に実行されると例外が発生し TestClient が伝播させてしまうため。
-    # バックグラウンドタスクの動作を検証したいテストはワーカー関数を直接呼ぶこと。
-    #
-    # ``from ... import execute_task`` で各モジュールに束縛されたシンボルは
-    # 元モジュール (_worker) への再代入では差し変わらないため、
-    # 参照を保持している全モジュールを同じ AsyncMock に揃える。
-    mock_execute_task = AsyncMock(return_value=None)
-    originals = {
-        module: module.execute_task for module in (_worker, _internal_router, _tasks_local)
-    }
-    for module in originals:
-        setattr(module, "execute_task", mock_execute_task)
-
     limiter.reset()
     with TestClient(app) as c:
         c._db_session = db_session  # auth_header から参照するためセッションを保持
         yield c
     app.dependency_overrides.clear()
-    for module, original in originals.items():
-        setattr(module, "execute_task", original)
 
 
 def make_resume_payload(**overrides) -> dict:

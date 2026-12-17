@@ -7,8 +7,7 @@ import { setupAuth, waitForAuthenticatedLayout } from "./helpers/auth";
  * シナリオ:
  * 1. 職務経歴書を開く → 🔴 なし
  * 2. 氏名を編集 → 氏名横と保存ボタン横に 🔴
- * 3. GitHub 連携タブへ遷移して職務経歴書に戻る → 🔴 が維持されている（Redux 保持）
- * 4. 保存（PUT /api/resumes/{id}）→ baseline 更新で 🔴 が全消失
+ * 3. 保存（PUT /api/resumes/{id}）→ baseline 更新で 🔴 が全消失
  */
 
 /** 職務経歴書の API モックをまとめてセットする */
@@ -67,28 +66,6 @@ async function setupResumeApi(page: Page) {
     await route.fallback();
   });
 
-  // GitHub 連携ページ用モック（タブ遷移先。未連携状態を返してマウントを通す）
-  await page.route("**/api/github-link/cache", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ status: "not_linked", result: null }),
-    }),
-  );
-  await page.route("**/api/github-link/cache/status", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ status: "not_linked" }),
-    }),
-  );
-  await page.route("**/api/github-link/skills", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ skills: [] }),
-    }),
-  );
 }
 
 test.describe("職務経歴書 未保存マーク", () => {
@@ -223,7 +200,7 @@ test.describe("職務経歴書 未保存マーク", () => {
     expect(setStateWarnings, setStateWarnings.join("\n")).toEqual([]);
   });
 
-  test("編集 → 🔴 表示 → タブ遷移後も維持 → 保存で消える", async ({ page }) => {
+  test("編集 → 🔴 表示 → 保存で消える", async ({ page }) => {
     await page.goto("/career");
     await waitForAuthenticatedLayout(page);
 
@@ -239,21 +216,7 @@ test.describe("職務経歴書 未保存マーク", () => {
     const dirtyCountAfterEdit = await page.getByTestId("dirty-dot").count();
     expect(dirtyCountAfterEdit).toBeGreaterThanOrEqual(1);
 
-    // 3. GitHub 連携タブへ遷移
-    await page.getByRole("link", { name: "GitHub連携", exact: true }).click();
-    await expect(page).toHaveURL(/\/github_link/);
-
-    // 職務経歴書に戻る
-    await page.getByRole("link", { name: "職務経歴書" }).click();
-    await expect(page).toHaveURL(/\/career$/);
-    await waitForAuthenticatedLayout(page);
-
-    // 編集値と 🔴 が維持されている
-    await expect(nameInput).toHaveValue("佐藤 花子");
-    const dirtyCountAfterReturn = await page.getByTestId("dirty-dot").count();
-    expect(dirtyCountAfterReturn).toBeGreaterThanOrEqual(1);
-
-    // 4. 保存ボタン → そのまま保存され 🔴 が全消失
+    // 3. 保存ボタン → そのまま保存され 🔴 が全消失
     await page.getByRole("button", { name: /更新する|保存する/ }).click();
     await expect(page.getByTestId("dirty-dot")).toHaveCount(0);
   });

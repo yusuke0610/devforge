@@ -3,7 +3,7 @@ paths:
   - backend/**
 ---
 
-# 認証・暗号化・セキュリティ
+# 認証・セキュリティ
 
 ## 認証
 
@@ -17,7 +17,7 @@ paths:
 - 認証 Cookie 属性は `COOKIE_SECURE` / `COOKIE_SAMESITE` で制御する
 
 ## 暗号化
-- 鍵は `FIELD_ENCRYPTION_KEY` 環境変数（Fernet）
+- アプリ層のフィールド暗号化は持たない（GitHub アクセストークンの Fernet 暗号化保存は `users.github_token` 列とともに ADR-0027 で撤去）。`FIELD_ENCRYPTION_KEY` は infra 撤去（ADR-0027 ④）まで env 名だけ残る
 
 ## セキュリティ
 

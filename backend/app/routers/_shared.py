@@ -12,8 +12,8 @@ def enforce_agent_daily_limit(db: Session, user_id: str) -> None:
 
     プリペイド課金（残高）に代わる abuse 防止。今日（JST）のカウントを原子的に増やし、
     上限超過なら 429 を返す。拒否時もカウントは確定させ、連続試行を含めて数える。
-    ``routers/agent.py``（chat / resume-draft / resume-import）と
-    ``routers/github_link/endpoints.py``（スキル表示名提案）の両方から呼ばれる共通処理。
+    ``routers/agent.py``（resume-import）から呼ばれる。LLM を呼ぶ endpoint を増やす場合も
+    ここを通す。
     """
     try:
         enforce_daily_limit(db, user_id)

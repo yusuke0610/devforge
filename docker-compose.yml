@@ -7,8 +7,6 @@ services:
     container_name: devforge-api
     restart: unless-stopped
     depends_on:
-      redis:
-        condition: service_healthy
       libsql:
         condition: service_started
     environment:
@@ -36,7 +34,6 @@ services:
       ENVIRONMENT: ${ENVIRONMENT}
       INTERNAL_SECRET: ${INTERNAL_SECRET}
       CALLBACK_BASE_URL: ${CALLBACK_BASE_URL}
-      TASK_MAX_ATTEMPTS: ${TASK_MAX_ATTEMPTS}
       # DevForge Agent（ADR-0010）。ローカルは Ollama を既定とする
       # ローカルは Ollama 上書きで無料動作（ADR-0013）。Gemini/Anthropic は本番では
       # Vertex AI（SA→ADC）経由（ADR-0015）でキー不要。ローカルで実 Vertex を叩く場合のみ
@@ -63,18 +60,6 @@ services:
     # Linux で host.docker.internal を解決するための設定（macOS / Windows では不要だが指定しても無害）
     extra_hosts:
       - "host.docker.internal:host-gateway"
-
-  redis:
-    image: redis:8-alpine@sha256:3811787313eba226a2ef38658c6ccb91cd5e110edc89c37767de373120a0e5a0
-    container_name: devforge-redis
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
 
   # libSQL (Turso) サーバー。ローカル開発で sqld を別途インストールせずに利用するため。
   # 永続化は libsql_data ボリュームに保存。本番は Turso Cloud を直接参照する想定

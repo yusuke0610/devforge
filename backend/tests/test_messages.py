@@ -1,4 +1,4 @@
-from app.core.messages import get_error, get_notification, get_success, load_messages
+from app.core.messages import get_error, get_success, load_messages
 
 
 def test_key_lookup_returns_message() -> None:
@@ -10,7 +10,6 @@ def test_key_lookup_returns_message() -> None:
     load_messages()
 
     assert get_error("auth.login_required") == "ログインが必要です。"
-    assert get_notification("github_link", "completed") == "GitHub連携が完了しました"
     # schemas/resume.py の model_validator から直接参照される契約なので明示的に固定する
     assert get_error("validation.end_date_required") == "在職中でない場合は終了年月を入力してください。"
 

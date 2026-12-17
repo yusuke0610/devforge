@@ -3,9 +3,8 @@ import { Route, Routes, Navigate } from "react-router-dom";
 import type { Theme } from "../hooks/useTheme";
 import { SidebarLayout } from "../components/SidebarLayout";
 import { LoadingOverlay } from "../components/LoadingOverlay";
-import { PrivateRoute, PublicRoute, type AuthUser } from "./guards";
+import { PublicRoute, type AuthUser } from "./guards";
 import CareerPage from "../pages/CareerPage";
-import GitHubLinkPage from "../pages/GitHubLinkPage";
 import GitHubCallbackPage from "../pages/GitHubCallbackPage";
 import LoginPage from "../pages/LoginPage";
 import NotFoundPage from "../pages/NotFoundPage";
@@ -23,8 +22,8 @@ type AppRoutesProps = {
 /**
  * `/career` を認証有無の両対応にするディスパッチャ。
  * - 認証判定中: LoadingOverlay（認証状態確定前のちらつきを防ぐ）
- * - それ以外: 共通の SidebarLayout を描画。未認証時は連携メニューを非活性にし、
- *   フッターにログインボタンを出す（SidebarLayout が user の有無で出し分ける）。
+ * - それ以外: 共通の SidebarLayout を描画。未認証時はフッターにログインボタンを出す
+ *   （SidebarLayout が user の有無で出し分ける）。
  */
 function CareerRoute({
   user,
@@ -85,22 +84,6 @@ export default function AppRoutes({
           />
         }
       />
-
-      {/* 認証済み専用ルート（GitHub連携） */}
-      <Route element={<PrivateRoute user={user} authLoading={authLoading} />}>
-        <Route
-          element={
-            <SidebarLayout
-              user={user!}
-              theme={theme}
-              onToggleTheme={onToggleTheme}
-              onLogout={onLogout}
-            />
-          }
-        >
-          <Route path="/github_link" element={<GitHubLinkPage />} />
-        </Route>
-      </Route>
 
       {/*
         GitHub OAuth コールバック: Cloudflare Pages の /auth/** プロキシに巻き込まれないよう、

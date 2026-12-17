@@ -3,7 +3,7 @@
 抽出済みテキスト（``text_extract`` の出力）を Claude Haiku に渡し、構造化出力で
 Resume 互換の payload に落とす。DB には触れない。LLM 呼び出しの失敗契約
 （LLMError / AgentResponseParseError に usage〈観測用〉を載せる・リトライは 1 回のみ）は
-ドラフト（draft_service）と同一（ADR-0010）。呼び出しの流れ
+Agent 共通の契約（ADR-0010）。呼び出しの流れ
 （call → parse → retry → usage 合算）自体は ``llm/retry.py`` の共通ヘルパーに集約済み。
 
 payload は保存契約（schemas/resume.py の strict なバリデーション）ではなく、フォーム
@@ -38,7 +38,7 @@ from .output_schema import (
 
 logger = logging.getLogger(__name__)
 
-# システムプロンプトの正本は app/prompts/（ドラフトと同じ分離）。静的に保つ。
+# システムプロンプトの正本は app/prompts/（コードとプロンプトの分離 / ADR-0010）。静的に保つ。
 _PROMPTS_DIR = Path(__file__).resolve().parents[3] / "prompts"
 _SYSTEM_PROMPT = (_PROMPTS_DIR / "agent_resume_import.md").read_text(encoding="utf-8")
 

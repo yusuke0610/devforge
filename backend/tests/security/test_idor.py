@@ -4,18 +4,14 @@ user A のリソースが user B からは見えない・操作できないこ�
 
 from __future__ import annotations
 
-from app.models import (
-    GitHubLinkCache,
-    Notification,
-    Resume,
-)
+from app.models import Resume
 from app.repositories import UserRepository
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from conftest import auth_header
 
-from ._helpers import RESUME_PAYLOAD, create_resume, ensure_user
+from ._helpers import RESUME_PAYLOAD, create_resume
 
 
 class TestIDOR:
@@ -68,40 +64,3 @@ class TestIDOR:
         assert user_a is not None
         remaining = db_session.scalar(select(Resume).where(Resume.user_id == user_a.id))
         assert remaining is not None
-
-    def test_intelligence_cache_does_not_leak_to_other_user(
-        self, client: TestClient, db_session
-    ) -> None:
-        user_a = ensure_user(db_session, "idor-intel-cache-a")
-        cache_a = GitHubLinkCache(
-            user_id=user_a.id,
-            result={"secret": "A だけが見るべきデータ"},
-            status="completed",
-        )
-        db_session.add(cache_a)
-        db_session.commit()
-        headers_b = auth_header(client, "idor-intel-cache-b")
-        resp = client.get("/api/github-link/cache", headers=headers_b)
-        assert resp.status_code == 200
-        body = resp.json()
-        assert body.get("result") is None
-
-    def test_notification_mark_read_does_not_touch_other_user(
-        self, client: TestClient, db_session
-    ) -> None:
-        user_a = ensure_user(db_session, "idor-notif-a")
-        notification = Notification(
-            user_id=user_a.id,
-            task_type="github_link",
-            status="completed",
-            title="A 宛通知",
-            is_read=False,
-        )
-        db_session.add(notification)
-        db_session.commit()
-        notif_id = notification.id
-        headers_b = auth_header(client, "idor-notif-b")
-        resp = client.patch(f"/api/notifications/{notif_id}/read", headers=headers_b)
-        assert resp.status_code == 404
-        unchanged = db_session.scalar(select(Notification).where(Notification.id == notif_id))
-        assert unchanged.is_read is False

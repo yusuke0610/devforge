@@ -35,7 +35,6 @@ dependencies = [
     # （2026.7.22 が脆弱。修正版は 2026.10.18）
     "certifi==2026.11.20",
     "anthropic[vertex]==0.125.0",
-    "PyGithub==2.10.0",
     # CVE-2026-97687 / CVE-2026-97688 / CVE-2026-97689 対策で 2.8.0 へ固定（2.7.0 が脆弱）
     "urllib3==2.8.0",
     "slowapi==0.1.10",
@@ -53,11 +52,9 @@ dependencies = [
     # PDF 経歴書のテキスト抽出（ADR-0024 / #527）。純 Python・native 依存なし。
     "pypdf==6.21.4",
     "pydyf==0.12.1",
-    "redis==8.1.0",
     "isort==8.0.1",
     "black==26.10.1",
     "pytest-cov==7.1.0",
-    "google-cloud-tasks==2.24.0",
     "pyasn1==0.6.5",
     # CVE-2026-53538 / CVE-2026-53539 / CVE-2026-53540 対策で 0.0.31 以上へ更新済み
     "python-multipart==0.0.32",
@@ -89,12 +86,7 @@ source_paths = ["app"]
 only_mutate = [
     "app/services/agent/rate_limit.py",                   # Agent 日次レート制限判定（#521）
     "app/services/agent/resume_import/text_extract.py",   # PDF テキスト抽出・スキャン判定（#527 / ADR-0024）
-    "app/services/agent/resume_draft/mapper.py",          # ドラフト選定・骨格マッピング（#562 / ADR-0026）
-    "app/services/intelligence/skills/*",                 # スキル推論（aggregator/linguist/パーサ群）
-    "app/services/intelligence/github/repo_analyzer.py",  # リポジトリ解析
-    "app/services/intelligence/github/contributions.py",  # コントリビューション集計
     "app/services/shared/*",                              # sort_utils / resume_format
-    "app/services/tasks/worker.py",                       # タスク状態遷移
 ]
 
 [tool.ruff]

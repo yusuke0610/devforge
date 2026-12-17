@@ -47,15 +47,6 @@ class TestSQLInjection:
         assert resp.status_code in (404, 422), resp.text
 
     @pytest.mark.parametrize("payload", SQLI_PAYLOADS)
-    def test_notification_path_returns_404_for_sqli(
-        self, client: TestClient, payload: str
-    ) -> None:
-        headers = auth_header(client, "sqli-notif")
-        resp = client.patch(f"/api/notifications/{payload}/read", headers=headers)
-        assert resp.status_code != 500, resp.text
-        assert resp.status_code in (404, 422)
-
-    @pytest.mark.parametrize("payload", SQLI_PAYLOADS)
     def test_master_data_name_treats_payload_as_literal(
         self, client: TestClient, payload: str
     ) -> None:

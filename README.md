@@ -1,8 +1,7 @@
 # DevForge
 
-キャリア関連ドキュメント（職務経歴書）の作成・管理。
-GitHub活動分析による技術力の可視化と
-キャリアインテリジェンスを提供するWebアプリケーションです。
+職務経歴書を入力し、PDF / Markdown として出力（ビルド）するWebアプリケーションです。
+手持ちの PDF 経歴書を AI で読み取ってフォームへ流し込むこともできます（ADR-0027 で機能を「入力 → 出力」に絞り込み）。
 
 ## ドキュメント
 
@@ -28,17 +27,7 @@ GitHub活動分析による技術力の可視化と
 - 手持ちの PDF 経歴書（テキスト埋め込み PDF）をアップロードし、AI で構造化抽出してフォームに反映（ADR-0024）
 - 抽出結果はフォームの入力状態にのみ反映し、保存はユーザーが明示的に実行（取り込み自体は DB を更新しない）
 - モデルは Claude Haiku 固定（本番は Vertex AI 経由 / ADR-0023）。ローカル開発では Ollama でオフライン実行可能（`LLM_LOCAL_OLLAMA`）
-- AI チャットによる文章改善提案は ADR-0027 で撤去済み
-
-### GitHub連携
-- GitHub OAuthログインしたユーザーのリポジトリを取得し、使用技術を可視化
-- 言語構成・フレームワーク・DevTools・インフラツールを依存関係から検出
-- バックグラウンド非同期処理（202 Accepted → ステータスポーリング方式）
-
-### 通知
-- GitHub連携などのバックグラウンドタスクの成功/失敗をサイドバーの通知ベルで通知
-- 未読バッジ表示（30秒ポーリング）・ドロップダウンパネルで一覧表示
-- 「全て既読」ボタン・パネル外クリックで閉じる
+- AI チャットによる文章改善提案、GitHub 連携（スキル推論・経歴書ドラフト生成）、通知は ADR-0027 で撤去済み
 
 ## 技術スタック
 
@@ -46,11 +35,9 @@ GitHub活動分析による技術力の可視化と
 |---|---|
 | フロントエンド | React 18, TypeScript, Vite, Redux Toolkit, Recharts, marked |
 | バックエンドAPI | Python 3.13, FastAPI, SQLAlchemy, Pydantic |
-| AI / LLM | Anthropic Claude / OpenAI GPT / Google Gemini（ユーザー選択式・ADR-0013）、ローカルは Ollama |
-| 決済 | Stripe Checkout（クレジット購入・従量課金 / ADR-0012） |
+| AI / LLM | Anthropic Claude Haiku（Vertex AI 経由・ADR-0023）、ローカルは Ollama |
 | データベース | Turso (libSQL / SQLite 互換、`sqlalchemy-libsql`) |
 | 認証 | JWT Cookie (PyJWT), bcrypt, GitHub OAuth |
-| 暗号化 | Fernet（フィールド暗号化） |
 | PDF出力 | WeasyPrint（職務経歴書）, ReportLab（分析レポート補助） |
 | インフラ | GCP (Cloud Run, Artifact Registry, Secret Manager), Turso, Cloudflare Pages |
 | IaC | OpenTofu（モジュール構成、マルチ環境） |

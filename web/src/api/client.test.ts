@@ -149,8 +149,8 @@ describe("api/client request", () => {
       "fetch",
       vi.fn().mockResolvedValue(
         makeResponse(503, {
-          code: "GITHUB_RATE_LIMITED",
-          message: "GitHub API の制限に達しました（1時間あたりの上限）",
+          code: "AGENT_LLM_ERROR",
+          message: "AI の応答取得に失敗しました。",
           action: "しばらく待ってから再試行してください",
           error_id: "err-1234",
         }),
@@ -158,8 +158,8 @@ describe("api/client request", () => {
     );
 
     await expect(request("/api/test")).rejects.toMatchObject({
-      code: "GITHUB_RATE_LIMITED",
-      message: "GitHub API の制限に達しました（1時間あたりの上限）",
+      code: "AGENT_LLM_ERROR",
+      message: "AI の応答取得に失敗しました。",
       errorId: "err-1234",
     } satisfies Partial<ApiError>);
   });

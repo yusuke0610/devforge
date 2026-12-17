@@ -9,66 +9,6 @@ import type { components } from "./generated";
 
 type Schemas = components["schemas"];
 
-// ── 非同期タスク（shared.py）──────────────────────────────────────────────
-
-/**
- * 非同期タスクのステータスを返す軽量レスポンス。
- * backend `app/schemas/shared.py:TaskStatusResponse` のミラー。
- */
-export type TaskStatusResponse = Schemas["TaskStatusResponse"];
-
-/** 非同期タスクの受付応答（202 Accepted）。backend `schemas/shared.py:TaskAcceptedResponse`。 */
-export type TaskAcceptedResponse = Schemas["TaskAcceptedResponse"];
-
-/** GitHub 連携タスクの進捗。backend `schemas/shared.py:ProgressResponse`。 */
-export type ProgressResponse = Schemas["ProgressResponse"];
-
-/** 進捗の細粒度サブ進捗。backend `schemas/shared.py:SubProgress`。 */
-export type SubProgress = Schemas["SubProgress"];
-
-// ── GitHub 連携（github_link.py）─────────────────────────────────────────
-
-/** コントリビューションカレンダーの 1 日分。backend `schemas/github_link.py:ContributionDay`。 */
-export type ContributionDay = Schemas["ContributionDay"];
-
-/** 年ごとのコントリビューションカレンダー。backend `schemas/github_link.py:ContributionCalendar`。 */
-export type ContributionCalendar = Schemas["ContributionCalendar"];
-
-/** GitHub 連携の解析結果。backend `schemas/github_link.py:GitHubLinkResponse`。 */
-export type GitHubLinkResponse = Schemas["GitHubLinkResponse"];
-
-/** DB に保存された連携結果。backend `schemas/github_link.py:CachedGitHubLinkResponse`。 */
-export type CachedGitHubLinkResponse = Schemas["CachedGitHubLinkResponse"];
-
-// ── GitHub 連携スキル 3 層 + 表示名 HITL（github_skill.py / ADR-0016）─────────
-
-/** ユーザーのスキル一覧（3 層）。backend `schemas/github_skill.py:GitHubSkillsResponse`。 */
-export type GitHubSkillsResponse = Schemas["GitHubSkillsResponse"];
-
-/** スキル 1 件（Layer 1 + evidence + 確定表示名）。backend `GitHubSkillItem`。 */
-export type GitHubSkillItem = Schemas["GitHubSkillItem"];
-
-/** スキルの安定 identity。backend `schemas/github_skill.py:SkillIdentityRef`（D11）。 */
-export type SkillIdentityRef = Schemas["SkillIdentityRef"];
-
-/** 表示名提案リクエスト（使用モデル）。backend `SkillDisplayProposeRequest`（D11）。 */
-export type SkillDisplayProposeRequest = Schemas["SkillDisplayProposeRequest"];
-
-/** agent が提案した 1 表示スキル。backend `SkillDisplayProposedGroup`（D11）。 */
-export type SkillDisplayProposedGroup = Schemas["SkillDisplayProposedGroup"];
-
-/** 表示名提案の結果。backend `schemas/github_skill.py:SkillDisplayProposeResponse`（D11）。 */
-export type SkillDisplayProposeResponse = Schemas["SkillDisplayProposeResponse"];
-
-/** 人間が確定する 1 スキルの表示名。backend `SkillDisplayDecisionInput`（D11）。 */
-export type SkillDisplayDecisionInput = Schemas["SkillDisplayDecisionInput"];
-
-/** 表示名確定のバッチリクエスト。backend `SkillDisplayConfirmRequest`（D11）。 */
-export type SkillDisplayConfirmRequest = Schemas["SkillDisplayConfirmRequest"];
-
-/** 表示名確定の解除（リセット）リクエスト。backend `SkillDisplayResetRequest`（D11 / #496）。 */
-export type SkillDisplayResetRequest = Schemas["SkillDisplayResetRequest"];
-
 // ── 認証（auth.py）────────────────────────────────────────────────────────
 
 /** GitHub OAuth 認可 URL と CSRF 検証用 state。backend `schemas/auth.py:GitHubLoginUrlResponse`。 */
@@ -126,28 +66,7 @@ export type MasterItem = Schemas["MasterItem"];
 /** 技術スタックマスタ項目。backend `schemas/master_data.py:TechStackMasterItem`。 */
 export type TechStackMasterItem = Schemas["TechStackMasterItem"];
 
-// ── 通知（routers/notifications.py）───────────────────────────────────────
-
-/** 通知 1 件。backend `routers/notifications.py:NotificationResponse`。 */
-export type NotificationResponse = Schemas["NotificationResponse"];
-
-/** 未読件数レスポンス。backend `routers/notifications.py:UnreadCountResponse`。 */
-export type UnreadCountResponse = Schemas["UnreadCountResponse"];
-
-/** 全件既読レスポンス。backend `routers/notifications.py:MarkAllReadResponse`。 */
-export type MarkAllReadResponse = Schemas["MarkAllReadResponse"];
-
 // ── Agent（agent.py / ADR-0010）──────────────────────────────────────────
 
 /** PDF 経歴書の抽出結果。backend `schemas/agent.py:ResumeImportResponse`（ADR-0024）。 */
 export type ResumeImportResponse = Schemas["ResumeImportResponse"];
-
-/** 経歴書ドラフトの生成 payload。backend `schemas/agent.py:ResumeDraftResultResponse`（ADR-0025・0026）。 */
-export type ResumeDraftResultResponse = Schemas["ResumeDraftResultResponse"];
-
-/** ドラフト候補リポジトリ 1 件。backend `schemas/agent.py:ResumeDraftCandidateResponse`（ADR-0026）。 */
-export type ResumeDraftCandidateResponse = Schemas["ResumeDraftCandidateResponse"];
-
-/** ドラフト候補リポジトリの一覧。backend `schemas/agent.py:ResumeDraftCandidatesResponse`（ADR-0026）。 */
-export type ResumeDraftCandidatesResponse = Schemas["ResumeDraftCandidatesResponse"];
-

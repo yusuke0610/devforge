@@ -37,8 +37,8 @@ Makefile は `nix develop --command bash -c "..."` でラップ済み。AI は�
 make に無い操作（特定ファイルだけ ruff したい等）の場合のみ使う:
 
 ```bash
-nix develop --command bash -c "cd backend && ruff check app/services/tasks/handlers/github_link.py"
-nix develop --command bash -c "cd backend && python -m pytest tests/test_worker_extended.py -q"
+nix develop --command bash -c "cd backend && ruff check app/routers/resumes.py"
+nix develop --command bash -c "cd backend && python -m pytest tests/test_endpoints.py -q"
 nix develop --command bash -c "cd web && npm run test:e2e"
 ```
 
@@ -86,7 +86,7 @@ make ci
 
 - 新しいページまたはルートの追加
 - 認証・ナビゲーション・レイアウトの変更
-- 通知ベルなどサイドバーコンポーネントの変更
+- サイドバーなどレイアウトコンポーネントの変更
 - バックエンド API の追加・変更で、フロントエンドの UI フローに影響するもの
 
 ```bash
@@ -203,7 +203,7 @@ Claude Code は `/model` コマンドを自分では実行できないため、�
 
 領域別の再発防止ルールは各 scoped rule に集約（対象パス編集時に自動ロード）:
 
-- **Backend**: 契約変更時の assert 見直し → `rules/backend/test.md` / lint の当該ファイル個別検証 → `rules/backend/python.md` / `IntegrityError` 後の再 SELECT は `None` 判定で `RuntimeError` → `rules/backend/database.md` / タスクハンドラの黙って return 禁止 → `rules/backend/architecture.md` / Router・ORM model の責務境界 → `rules/backend/layers.md`
+- **Backend**: 契約変更時の assert 見直し → `rules/backend/test.md` / lint の当該ファイル個別検証 → `rules/backend/python.md` / `IntegrityError` 後の再 SELECT は `None` 判定で `RuntimeError` → `rules/backend/database.md` / タスクハンドラの黙って return 禁止（非同期タスク再導入時）→ `rules/backend/architecture.md` / Router・ORM model の責務境界 → `rules/backend/layers.md`
 - **Web**: 300/500 行超コンポーネント・サービスモジュールの分割検討 → `rules/web/component-design.md`
 
 ## 命名規約

@@ -25,21 +25,6 @@ REST API エンドポイント一覧と、バックエンド／フロントエ�
 - `GET /api/resumes/{id}/pdf`: PDFダウンロード
 - `GET /api/resumes/{id}/markdown`: Markdownダウンロード
 
-### GitHub連携
-- `POST /api/github-link/run`: GitHubリポジトリの取得・技術検出パイプラインを実行（GitHub OAuth必須、202 非同期、レート: 5/分）
-- `POST /api/github-link/run/retry`: 失敗した連携タスクの再実行（202 非同期）
-- `GET /api/github-link/cache`: キャッシュされた連携結果を取得
-- `GET /api/github-link/cache/status`: 連携タスクのステータスをポーリング（軽量）
-- `GET /api/github-link/progress`: 連携中の進捗ステップ取得
-
-### AIキャリアパス分析
-- `POST /api/career-analysis/generate`: キャリアパス分析を開始（職務経歴書必須、202 非同期、レート: 5/分）
-- `POST /api/career-analysis/{id}/retry`: 失敗した分析の再実行（202 非同期）
-- `GET /api/career-analysis/`: 分析履歴一覧
-- `GET /api/career-analysis/{id}`: 分析結果詳細
-- `GET /api/career-analysis/{id}/status`: ステータスをポーリング（軽量）
-- `DELETE /api/career-analysis/{id}`: 分析結果削除
-
 ### マスタデータ管理
 - `GET /api/master-data/qualification`: 資格一覧
 - `POST /api/master-data/qualification`: 資格追加（管理者）
@@ -50,27 +35,8 @@ REST API エンドポイント一覧と、バックエンド／フロントエ�
 - `PUT /api/master-data/technology-stack/{id}`: 技術スタック更新（管理者）
 - `DELETE /api/master-data/technology-stack/{id}`: 技術スタック削除（管理者）
 
-### 通知
-- `GET /api/notifications`: 通知一覧（直近30件）
-- `GET /api/notifications/unread-count`: 未読件数
-- `PATCH /api/notifications/{id}/read`: 個別既読
-- `POST /api/notifications/read-all`: 全て既読
-
 ### PDF 経歴書の取り込み（ADR-0024）
-- `POST /api/agent/resume-import/pdf`: 手持ちの PDF 経歴書（テキスト埋め込みのみ）をアップロードし、LLM で構造化抽出した Resume 互換 payload を返す。DB は更新せず、フォームへの反映と保存はフロント側でユーザーが行う。rate limit 5/min + ユーザ単位の日次上限（`AGENT_DAILY_LIMIT`。超過は 429 `AGENT_DAILY_LIMIT_EXCEEDED`）。モデルは Claude Haiku 固定（本番 Vertex AI(ADC)、ローカルは Ollama / ADR-0023）。Agent チャット（`POST /api/agent/chat`）は ADR-0027 で撤去済み
-
-### 経歴書ドラフト生成（ADR-0018 / 0020 / 0026）
-
-GitHub 連携データからプロジェクト明細のドラフトを作る導線。**採否はユーザーが決める**（機械は候補を落とさない / ADR-0026 決定 2）。生成物は `resume_draft_cache` にのみ保存し、確定した職務経歴書（`resumes`）には書き込まない。
-
-- `GET /api/agent/resume-draft/candidates`: ドラフトに載せる候補リポジトリを**全件**返す。1 件ごとにシグナル（継続期間・実装量・技術スタック・IaC 有無）と、デフォルト選択状態（`default_selected`）・非選択理由コード（`reasons`: `short_duration` / `learning_topic`）を持つ。ノイズ判定は候補からの除外ではなくデフォルト非選択で表現し、ユーザーが常に覆せる。未連携・旧形式キャッシュは 409（再連携導線）、分析対象 0 件は別メッセージの 409
-- `POST /api/agent/resume-draft/run`: 採用リポジトリ（`repo_full_names`。1 件以上・上限は `selection_limit`）を指定してドラフト生成を開始する（202）。LLM の説明文生成は採用分のみ（コストが選択数に比例 / ADR-0026 決定 2）。選択 0 件・上限超過・連携データに無いリポジトリ指定は 422。rate limit 5/min + 日次上限（`AGENT_DAILY_LIMIT`）
-- `GET /api/agent/resume-draft/status`: 生成タスクのステータス（ポーリング用）
-- `GET /api/agent/resume-draft/result`: 生成 payload を JSON で返す（フォーム注入用）。返すのは**プロジェクト明細のリスト**（`projects`）と、それとは独立した `career_summary` / `self_pr` の候補。会社・事業内容・在籍期間・顧客・役割・担当工程・チーム規模は GitHub から得られないため生成しない（ADR-0026 決定 1）。未完了・結果なしは 409
-- `GET /api/agent/resume-draft/pdf`: 生成済みドラフトを PDF で返す。保存 payload を Resume 互換の形へ包んでレンダリングする（包む experience / client は空でプレースホルダを入れない）
-
-### 内部 API（Cloud Tasks コールバック専用）
-- `POST /internal/tasks/{task_type}`: Cloud Tasks からのタスク実行リクエストを受け付ける。`TASK_RUNNER=cloud_tasks` の場合は `X-CloudTasks-QueueName` ヘッダで検証
+- `POST /api/agent/resume-import/pdf`: 手持ちの PDF 経歴書（テキスト埋め込みのみ）をアップロードし、LLM で構造化抽出した Resume 互換 payload を返す。DB は更新せず、フォームへの反映と保存はフロント側でユーザーが行う。rate limit 5/min + ユーザ単位の日次上限（`AGENT_DAILY_LIMIT`。超過は 429 `AGENT_DAILY_LIMIT_EXCEEDED`）。モデルは Claude Haiku 固定（本番 Vertex AI(ADC)、ローカルは Ollama / ADR-0023）。Agent チャット（`POST /api/agent/chat`）・GitHub 連携（`/api/github-link/*`）・経歴書ドラフト生成（`/api/agent/resume-draft/*`）・通知（`/api/notifications/*`）・内部 API（`/internal/tasks/*`）は ADR-0027 で撤去済み
 
 ### その他
 - `GET /health`: ヘルスチェック
@@ -79,7 +45,7 @@ GitHub 連携データからプロジェクト明細のドラフトを作る導�
 
 ローカル開発では `backend/.env` に設定する（`make generate-keys` で JWT 鍵を生成後に各値を記入）。主要な設定:
 
-### DB・暗号化・認証
+### DB・認証
 
 | 変数 | 用途 |
 |---|---|
@@ -87,7 +53,6 @@ GitHub 連携データからプロジェクト明細のドラフトを作る導�
 | `TURSO_AUTH_TOKEN` | Turso 認証トークン（本番は Secret Manager から注入。`turso dev` では空） |
 | `JWT_PRIVATE_KEY` | RS256署名用秘密鍵（PEM形式） |
 | `JWT_PUBLIC_KEY` | RS256検証用公開鍵（PEM形式） |
-| `FIELD_ENCRYPTION_KEY` | Fernet暗号化キー（履歴書の個人情報フィールド用） |
 | `ADMIN_TOKEN` | 管理者操作用トークン |
 
 ### HTTP・Cookie・CORS
@@ -106,35 +71,27 @@ GitHub 連携データからプロジェクト明細のドラフトを作る導�
 |---|---|
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub OAuth クライアント情報 |
 
-### 非同期タスク（Cloud Tasks）
+### LLM（PDF 取り込み / ADR-0024）
 
 | 変数 | 用途 |
 |---|---|
-| `TASK_RUNNER` | `cloud_tasks`（本番）/ 未設定（ローカル: BackgroundTasks 直接実行） |
-| `GCP_PROJECT_ID` | Cloud Tasks の GCP プロジェクト ID |
-| `CLOUD_TASKS_QUEUE` | Cloud Tasks のキュー名 |
-| `CLOUD_TASKS_LOCATION` | Cloud Tasks のロケーション（例: `asia-northeast1`） |
-| `CLOUD_TASKS_SERVICE_URL` | Cloud Tasks → Cloud Run コールバック先 URL（OIDC audience としても検証） |
-| `CLOUD_TASKS_SERVICE_ACCOUNT` | Cloud Tasks 実行用サービスアカウント（OIDC `email` として検証） |
-| `TASK_MAX_ATTEMPTS` | タスク最大試行回数（リトライ判定で参照） |
-
-### Redis（レートリミット等）
-
-| 変数 | 用途 |
-|---|---|
-| `UPSTASH_REDIS_URL` | Upstash Redis REST URL（本番） |
-| `UPSTASH_REDIS_TOKEN` | Upstash Redis REST トークン |
-
-### LLM（DevForge Agent / ADR-0010）
-
-| 変数 | 用途 |
-|---|---|
+| `GCP_PROJECT_ID` | Vertex AI（Claude Haiku）を呼ぶ GCP プロジェクト ID。認証は Cloud Run の SA（ADC）で行う |
 | `LLM_LOCAL_OLLAMA` | ローカル Ollama 上書き（`1`/`true`/`yes` で有効）。全リクエストを Ollama に通す無料パス。本番は未設定＝無効（ADR-0023） |
 | `VERTEX_ANTHROPIC_LOCATION` | Claude を叩く Vertex AI のロケーション（ADR-0015。既定: `asia-southeast1`。Tokyo 未提供のため Singapore）。regional endpoint は global 比 +10% 課金 |
 | `OLLAMA_BASE_URL` | ホスト側で動かす Ollama のベース URL（backend 既定: `http://localhost:11434`。compose 経由では `docker-compose.yml` が `http://host.docker.internal:11434` を既定として注入する） |
 | `OLLAMA_MODEL` | ローカル Ollama のモデル名（既定: `llama3.2`） |
 | `OLLAMA_TIMEOUT_SECONDS` | ローカル Ollama 呼び出しの HTTP タイムアウト秒数（既定: `300`） |
-| `AGENT_DAILY_LIMIT` | Agent エンドポイント（`/agent/resume-import/pdf`・`/agent/resume-draft/run`）のユーザ単位日次リクエスト上限（#521・ADR-0023。未設定時の既定: `50`）。本番は未設定＝既定値で運用 |
+| `AGENT_DAILY_LIMIT` | Agent エンドポイント（`/agent/resume-import/pdf`）のユーザ単位日次リクエスト上限（#521・ADR-0023。未設定時の既定: `50`）。本番は未設定＝既定値で運用 |
+
+### 撤去予定（ADR-0027 ④ infra 撤去で削除）
+
+アプリはもう参照しないが、本番の `infra/modules/cloud_run/main.tf` がまだ注入しているため `env_keys.py` / `docker-compose.yml` に残している（`lint-env-keys` の逆方向検査を通すため）。infra 撤去 PR で 4 箇所同期して消す。
+
+| 変数 | 旧用途 |
+|---|---|
+| `FIELD_ENCRYPTION_KEY` | GitHub アクセストークン（`users.github_token`）の Fernet 暗号化キー |
+| `TASK_RUNNER` / `CLOUD_TASKS_QUEUE` / `CLOUD_TASKS_LOCATION` / `CLOUD_TASKS_SERVICE_URL` / `CLOUD_TASKS_SERVICE_ACCOUNT` | GitHub 連携・ドラフト生成の非同期タスク（Cloud Tasks） |
+| `UPSTASH_REDIS_URL` / `UPSTASH_REDIS_TOKEN` | GitHub 連携の進捗表示（Upstash Redis） |
 
 ### 運用・ロギング
 

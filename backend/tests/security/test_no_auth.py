@@ -15,15 +15,7 @@ _PROTECTED_ENDPOINTS: list[tuple[str, str]] = [
     ("delete", "/api/resumes"),
     ("get", f"/api/resumes/{DUMMY_UUID}/pdf"),
     ("get", f"/api/resumes/{DUMMY_UUID}/markdown"),
-    ("get", "/api/github-link/cache"),
-    ("get", "/api/github-link/cache/status"),
-    ("get", "/api/github-link/progress"),
-    ("post", "/api/github-link/run"),
-    ("post", "/api/github-link/run/retry"),
-    ("get", "/api/notifications"),
-    ("get", "/api/notifications/unread-count"),
-    ("patch", "/api/notifications/abc/read"),
-    ("post", "/api/notifications/read-all"),
+    ("post", "/api/agent/resume-import/pdf"),
 ]
 
 

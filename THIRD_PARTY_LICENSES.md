@@ -72,19 +72,16 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | [dnspython](https://www.dnspython.org) | 2.9.2 | ISC |
 | [fastapi](https://github.com/fastapi/fastapi) | 0.141.1 | MIT |
 | [google-cloud-storage](https://github.com/googleapis/google-cloud-python/tree/main/packages/google-cloud-storage) | 3.14.1 | Apache Software License |
-| [google-cloud-tasks](https://github.com/googleapis/google-cloud-python/tree/main/packages/google-cloud-tasks) | 2.24.0 | Apache Software License |
 | [httpx](https://github.com/encode/httpx) | 0.28.1 | BSD License |
 | [markdown](https://Python-Markdown.github.io/) | 3.10.3 | BSD-3-Clause |
 | [pillow](https://python-pillow.org) | 13.0.0 | MIT-CMU |
 | [pyasn1](https://github.com/pyasn1/pyasn1) | 0.6.5 | BSD-2-Clause |
 | [pydantic](https://github.com/pydantic/pydantic) | 2.14.4 | MIT |
 | [pydyf](https://www.courtbouillon.org/pydyf) | 0.12.1 | BSD License |
-| [PyGithub](https://github.com/pygithub/pygithub) | 2.10.0 | GNU Library or Lesser General Public License (LGPL) |
 | [PyJWT](https://github.com/jpadilla/pyjwt) | 2.15.1 | MIT |
 | [pypdf](https://github.com/py-pdf/pypdf) | 6.21.4 | BSD-3-Clause |
 | [python-dotenv](https://github.com/theskumar/python-dotenv) | 1.2.4 | BSD-3-Clause |
 | [python-multipart](https://github.com/Kludex/python-multipart) | 0.0.32 | Apache-2.0 |
-| [redis](https://github.com/redis/redis-py) | 8.1.0 | MIT |
 | [reportlab](https://www.reportlab.com/) | 5.0.1 | BSD License |
 | [slowapi](https://github.com/laurents/slowapi) | 0.1.10 | MIT License |
 | [sqlalchemy](https://www.sqlalchemy.org) | 2.1.2 | MIT |

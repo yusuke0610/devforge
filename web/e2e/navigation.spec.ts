@@ -17,23 +17,5 @@ test.describe("認証済みユーザーのナビゲーション", () => {
     // 部分一致で他要素と二重マッチしないよう exact 指定
     await expect(page.getByText("DevForge", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "職務経歴書" })).toBeVisible();
-    // GitHub連携 は画面遷移に徹するためリンク（連携実行はサブパネルのボタン）
-    await expect(
-      page.getByRole("link", { name: "GitHub連携", exact: true }),
-    ).toBeVisible();
-  });
-
-  test("通知ベルがサイドバーに表示される", async ({ page }) => {
-    await page.goto("/career");
-    await waitForAuthenticatedLayout(page);
-    await expect(page.getByRole("button", { name: /通知/ })).toBeVisible();
-  });
-
-  test("ページ間のナビゲーションが動作する", async ({ page }) => {
-    await page.goto("/career");
-    await waitForAuthenticatedLayout(page);
-
-    await page.getByRole("link", { name: "GitHub連携", exact: true }).click();
-    await expect(page).toHaveURL(/\/github_link/);
   });
 });

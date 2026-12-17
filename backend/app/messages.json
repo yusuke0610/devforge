@@ -23,17 +23,6 @@
       "save_failed": "保存に失敗しました。入力内容を確認してください。",
       "delete_failed": "削除に失敗しました。"
     },
-    "github_link": {
-      "link_failed": "GitHub連携に失敗しました。しばらくしてから再度お試しください。",
-      "link_timeout": "GitHub連携がタイムアウトしました。しばらくしてから再度お試しください。",
-      "github_token_required": "GitHub連携にはGitHubトークンの設定が必要です。",
-      "github_login_required": "GitHub連携にはGitHubアカウントでのログインが必要です。",
-      "github_user_not_found": "GitHubユーザーが見つかりません: {username}",
-      "profile_fetch_failed": "GitHubプロフィールの取得に失敗しました。しばらくしてから再度お試しください。",
-      "no_link_cache": "連携データがありません。先にGitHub連携を実行してください。",
-      "not_retryable": "このタスクはリトライできない状態です（現在: {status}）。",
-      "contribution_fetch_failed": "コントリビューション情報の取得に失敗しました。スキル集計は表示されています。"
-    },
     "validation": {
       "required_field": "{field}は必須です。",
       "invalid_format": "{field}の形式が正しくありません。",
@@ -53,37 +42,13 @@
     "master_data": {
       "not_found": "{item}が見つかりません。"
     },
-    "task": {
-      "already_in_progress": "処理が進行中です。完了までお待ちください。",
-      "dispatch_failed": "タスクの開始に失敗しました。しばらくしてから再度お試しください。",
-      "internal_unauthorized": "内部タスクエンドポイントへのアクセスが拒否されました。",
-      "unknown_task_type": "不明なタスク種別: {task_type}",
-      "execution_failed": "タスク実行中に予期しないエラーが発生しました。"
-    },
     "agent": {
       "llm_failed": "AI の応答取得に失敗しました。しばらくしてからもう一度お試しください。",
       "parse_failed": "AI の応答を解釈できませんでした。もう一度お試しください。",
       "daily_limit_exceeded": "本日の AI 利用回数の上限に達しました。明日また利用できます。",
-      "draft_link_required": "経歴書ドラフトの生成に必要な GitHub 連携データがありません。GitHub 連携を実行してから再度お試しください。",
-      "draft_no_repositories": "分析対象の公開リポジトリが見つかりませんでした。経歴書ドラフトの生成には公開リポジトリが必要です。",
-      "draft_pdf_failed": "経歴書ドラフトの PDF 生成に失敗しました。もう一度お試しください。",
-      "draft_not_ready": "経歴書ドラフトの生成が完了していません。生成を実行してからダウンロードしてください。",
-      "draft_unknown_repositories": "選択したリポジトリが連携データに見つかりませんでした。GitHub 連携をやり直してから、もう一度選び直してください。",
-      "skill_display_no_skills": "表示名を提案できるスキルがありません。先に GitHub 連携を実行してください。",
-      "skill_display_invalid_identity": "確定対象に連携結果に存在しないスキルが含まれています。",
       "import_invalid_pdf": "PDF を読み取れませんでした。ファイルが壊れていないか確認して、もう一度お試しください。",
       "import_scanned_pdf": "テキストを含む PDF のみ対応しています。スキャン画像の PDF は読み取れないため、お手数ですが手入力をお願いします。",
       "import_too_large": "ファイルサイズが大きすぎます。10MB 以下の PDF をアップロードしてください。"
-    }
-  },
-  "notification": {
-    "github_link": {
-      "completed": "GitHub連携が完了しました",
-      "failed": "GitHub連携に失敗しました"
-    },
-    "resume_draft": {
-      "completed": "経歴書ドラフトの生成が完了しました",
-      "failed": "経歴書ドラフトの生成に失敗しました"
     }
   },
   "success": {
@@ -93,10 +58,6 @@
     "document": {
       "saved": "{document}を保存しました。",
       "deleted": "{document}を削除しました。"
-    },
-    "github_link": {
-      "link_complete": "GitHub連携が完了しました。",
-      "cache_cleared": "キャッシュをクリアしました。"
     }
   }
 }
