@@ -68,8 +68,8 @@ function QualificationRow({
   return (
     <div className={shared.entry}>
       <div className={styles.qualificationRow}>
-        {/* 資格名:取得日 = 7:3 の幅比で配置 */}
-        <div className={shared.inline} style={{ gridTemplateColumns: "7fr 3fr" }}>
+        {/* 資格名:取得日 ≒ 7:3 の幅比で配置（狭い幅では折り返して縦積み） */}
+        <div className={styles.qualificationFields}>
           <label>
             <span className={shared.labelText}>
               資格名

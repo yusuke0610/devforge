@@ -109,8 +109,8 @@ export function CareerExperienceEditor({
           />
         }
       >
-        {/* 会社名:事業内容:IT企業 = 4.5:5:0.5 の幅比で配置 */}
-        <div className={shared.inline} style={{ gridTemplateColumns: "4.5fr 5fr 0.5fr" }}>
+        {/* 会社名:事業内容:IT企業 ≒ 4.5:5:内容幅 で配置（狭い幅では折り返して縦積み） */}
+        <div className={styles.companyFields}>
           <label>
             {/* グローバル CSS で label { display: grid } のため、テキストと DirtyDot を span で
               束ねないと別々の行になる。span で 1 グリッド行に束ねることでラベル右側に並べる。 */}
@@ -144,12 +144,9 @@ export function CareerExperienceEditor({
               aria-invalid={expField("business_description") || undefined}
             />
           </label>
-          {/* IT企業かどうか（非ITは案件を持たず詳細のみ）。会社名・事業内容と同じ行に配置。
-              上段は labelText のスペーサで隣のラベル行と高さを合わせ、下段のトグルを入力欄と横並びにする。 */}
+          {/* IT企業かどうか（非ITは案件を持たず詳細のみ）。会社名・事業内容と同じ行に配置し、
+              行の下端揃え（companyFields の align-items: flex-end）で入力欄と高さを合わせる。 */}
           <label>
-            <span className={shared.labelText} aria-hidden="true">
-              &nbsp;
-            </span>
             <span className={styles.companyTypeToggle}>
               <input
                 type="checkbox"
