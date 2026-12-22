@@ -224,14 +224,9 @@ jobs:
       - name: バージョン確認
         run: nix develop --command bash -c "python3 --version && uv --version && ruff --version"
 
-      # uv.lock の全依存（推移的依存込み）を requirements 形式へ export して監査する。
-      # --no-deps --disable-pip: export 結果は完全固定の全依存なので依存解決・install は不要。
-      # （一時 venv を作らないため、ensurepip を持たない Nix の python でも動く）
+      # 監査の対象・許容リスト（期限付き）の正本は scripts/audit-backend.sh。
       - name: 脆弱性スキャン (pip-audit)
-        run: |
-          nix develop --command bash -c "cd backend && uv export --frozen --no-emit-project --no-hashes \
-            --format requirements-txt --output-file /tmp/requirements-audit.txt \
-            && uv tool run --python 3.13 pip-audit --no-deps --disable-pip -r /tmp/requirements-audit.txt"
+        run: nix develop --command bash scripts/audit-backend.sh
 
       # lint / typecheck / test はローカルと同一の make ターゲットを呼ぶ（コマンドの SSoT は Makefile）。
       # pyright の import 解決も devshell の python に一致する（.venv 参照は ADR-0021 Phase 1 で撤廃）。
