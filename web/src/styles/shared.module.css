@@ -15,6 +15,9 @@
 
 .form {
   display: grid;
+  /* 暗黙の auto 列だと子孫の min-content（入力欄の既定幅など）に列幅が引っ張られ、
+     スマホ幅でセクションが画面外へはみ出す。minmax(0, 1fr) で親幅に収める。 */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -47,7 +50,10 @@
 .inline {
   display: grid;
   gap: 0.6rem;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  /* セル最小幅は type="month" 入力の最小幅（Chromium で約 195px）に合わせる。
+     これより狭いと月入力が隣のセルへ食い込むため、収まらない幅では折り返させる。
+     min(100%, …) は親がこれより狭い場合に 1 列で親幅へ収めるため。 */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
 }
 
 .labelText {

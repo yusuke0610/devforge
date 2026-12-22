@@ -121,6 +121,47 @@
   min-width: 0;
 }
 
+/* 資格名:取得日 ≒ 7:3 で横並び。両方の最小幅（取得日は type="month" の最小幅 ≒ 195px）が
+   収まらない幅では折り返して縦積みにする。固定比率のグリッドだと狭い幅で潰れるか食い込むため flex にする。 */
+.qualificationFields {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.6rem;
+}
+
+.qualificationFields > :first-child {
+  flex: 7 1 0;
+  min-width: min(100%, 240px);
+}
+
+.qualificationFields > :last-child {
+  flex: 3 1 0;
+  min-width: min(100%, 200px);
+}
+
+/* 会社名:事業内容:IT企業 ≒ 4.5:5:内容幅 で横並び。資格行と同じく収まらない幅では折り返す。
+   IT企業トグルは入力欄の下端に揃える（行内で align-items: flex-end）。 */
+.companyFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  column-gap: 0.6rem;
+}
+
+.companyFields > :nth-child(1) {
+  flex: 4.5 1 0;
+  min-width: min(100%, 200px);
+}
+
+.companyFields > :nth-child(2) {
+  flex: 5 1 0;
+  min-width: min(100%, 200px);
+}
+
+.companyFields > :nth-child(3) {
+  flex: none;
+}
+
 /* アイコン+テキストの追加ボタン。アイコンとラベルを縦中央で揃える。 */
 .addButton {
   display: inline-flex;
@@ -158,6 +199,11 @@
   /* 入力欄の高さに合わせる */
   height: 2.6rem;
   white-space: nowrap;
+}
+
+/* グローバルの input { width: 100% } でチェックボックスが伸び、ラベルが右端へ離れるのを防ぐ */
+.companyTypeToggle input {
+  width: auto;
 }
 
 /* split の親。コンテナクエリの基準にする（split に実際に割り当てられる幅で縦積み判定）。
