@@ -77,6 +77,10 @@ jobs:
       app: ${{ needs.detect-changes.outputs.app == 'true' }}
       dupe: ${{ needs.detect-changes.outputs.dupe == 'true' }}
 
+  # デプロイは全環境とも、リポジトリ変数 DEPLOY_ENABLED が 'true' のときだけ実行する。
+  # サービス停止中に main へマージするたび失敗しないためのスイッチで、未設定なら skip になる
+  # （再開手順: docs/deployment.md「自動デプロイの有効化・停止」）。
+  #
   # dev デプロイ（dev ブランチ push 時）。
   # if 先頭の always() は、tests 内のフレーキーなジョブ（e2e 等）で
   # tests の result が success にならなくても deploy_gate 出力で判定するため。
@@ -84,6 +88,7 @@ jobs:
     needs: [detect-changes, tests]
     if: >
       always() &&
+      vars.DEPLOY_ENABLED == 'true' &&
       github.ref == 'refs/heads/dev' && github.event_name == 'push' &&
       needs.detect-changes.outputs.deploy == 'true' &&
       needs.tests.outputs.deploy_gate == 'pass'
@@ -107,6 +112,7 @@ jobs:
     needs: [detect-changes, tests]
     if: >
       always() &&
+      vars.DEPLOY_ENABLED == 'true' &&
       github.ref == 'refs/heads/stg' && github.event_name == 'push' &&
       needs.detect-changes.outputs.deploy == 'true' &&
       needs.tests.outputs.deploy_gate == 'pass'
@@ -130,6 +136,7 @@ jobs:
     needs: [detect-changes, tests]
     if: >
       always() &&
+      vars.DEPLOY_ENABLED == 'true' &&
       github.ref == 'refs/heads/main' && github.event_name == 'push' &&
       needs.detect-changes.outputs.deploy == 'true' &&
       needs.tests.outputs.deploy_gate == 'pass'

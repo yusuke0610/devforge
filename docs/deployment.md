@@ -176,15 +176,26 @@ Anthropic（Claude）と Gemini は Vertex AI（サービスアカウント → 
 
 ### アプリケーション CI（`.github/workflows/ci.yml`）
 
-- **実行タイミング**: `pull_request` / `push`（target: `dev` / `stg` / `main`、`web/**` or `backend/**` 変更時）
+- **実行タイミング**: `pull_request` / `push`（target: `dev` / `stg` / `main`、`web/**` / `backend/**` / `flake.nix` / `flake.lock` などの変更時）
 - **テスト内容**:
   - web: `npm run lint`, `npm run test`, `npm run build`, E2E（Playwright / Chromium）
   - backend: `ruff check`, `pytest`
-- **自動デプロイ**（`dev` ブランチ push 時のみ）:
+- **自動デプロイ**（リポジトリ変数 `DEPLOY_ENABLED` が `true` の間だけ。`dev` / `stg` / `main` への push を、それぞれ dev / stg / prod 環境へ反映。`flake.nix` / `flake.lock` だけの変更では実行しない）:
   - フロントエンド → Cloudflare Pages へデプロイ
   - バックエンド → Artifact Registry へイメージ push → Cloud Run デプロイ
   - GitHub Actions 実行用サービスアカウントには、Cloud Run runtime SA に対する `roles/iam.serviceAccountUser` が必要
 - **低コスト運用**: Linuxランナー、依存キャッシュ、`concurrency` で古い実行を自動キャンセル、アプリ差分がない場合は重い処理をスキップ
+
+#### 自動デプロイの有効化・停止
+
+サービス停止中は `DEPLOY_ENABLED` を未設定にしておく。デプロイジョブは失敗ではなく skip になり、テストは通常どおり実行される。
+
+```bash
+gh variable set DEPLOY_ENABLED --body true   # 有効化（全環境共通）
+gh variable delete DEPLOY_ENABLED            # 停止
+```
+
+有効化しただけではデプロイは始まらず、次にアプリを変更した push から反映される。再開時は、先にインフラと GitHub Secrets（`GCP_SA_KEY*` / `CLOUD_RUN_URL*` / `CLOUDFLARE_*`）が有効かを確認すること。
 
 ### OpenTofu 検証 CI（`.github/workflows/opentofu-ci.yml`）
 
