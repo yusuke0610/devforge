@@ -37,12 +37,45 @@ make generate-keys   # JWT RS256 鍵ペアを生成
 touch backend/.env   # 環境変数を設定する（必要な変数一覧: docs/api.md「環境変数」セクション参照）
 ```
 
+#### Docker 実行環境
+
+macOS では Docker CLI（compose / buildx 同梱）と、コンテナを動かす VM（[Colima](https://github.com/abiosoft/colima)）を devshell が提供する。**Docker Desktop は不要**（ADR-0028）。direnv で `cd` するか `nix develop` に入れば `docker` が使え、最初の実行時に VM が自動起動する（初回だけ VM イメージの取得に時間がかかる）。
+
+```bash
+docker ps            # VM が停止していれば起動してから実行される
+colima status        # VM の状態確認
+make docker-stop     # VM を停止してメモリを解放（イメージとボリュームは残る）
+colima delete --data # VM をイメージ・ボリュームごと削除して作り直す（ローカル DB も消える）
+```
+
+- VM・ソケット・docker の設定は `~/.colima-devforge` に分離している。Docker Desktop（`~/.docker`）や他プロジェクトの Colima（`~/.colima`）には影響しない。レジストリへのログイン情報も共有されないため、必要なら devshell 内で `docker login` する
+- この設定は devshell 内だけで有効。以降の `docker` コマンドも devshell 内で実行する（`make` 経由なら自動で入る）
+- ホストのディレクトリは VM に共有していない。`docker run -v "$PWD:/x"` のような bind mount は空に見える
+- **Docker Desktop と同時に起動するとポート（8000 / 8080）が衝突する**。Docker Desktop 側の devforge コンテナは停止しておく
+- Linux ではホストの Docker Engine（compose / buildx プラグイン込み）を使う
+
+Docker Desktop で使っていたローカル DB を引き継ぐ場合は、Docker Desktop を起動した状態で一度だけ次を devshell 内で実行する。**新しい側の `libsql_data` の中身は置き換わる。**
+
+```bash
+# 1. 移行元を止めて、ボリュームをファイルへ書き出す
+export OLD="unix://$HOME/.docker/run/docker.sock"
+DOCKER_HOST="$OLD" docker stop devforge-api devforge-libsql
+DOCKER_HOST="$OLD" docker run --rm -v devforge_libsql_data:/data:ro debian:13-slim \
+  tar -C /data -cf - . > /tmp/libsql_data.tar
+tar -tf /tmp/libsql_data.tar | head   # 中身があることを確認してから次へ進む
+
+# 2. 新しい VM 側のボリュームを空にして書き込む
+docker compose down && docker compose create libsql
+docker run --rm -i -v devforge_libsql_data:/data debian:13-slim \
+  sh -c 'find /data -mindepth 1 -delete && tar -C /data -xf -' < /tmp/libsql_data.tar
+```
+
 #### Docker 起動（推奨: FastAPI + libSQL）
 
 ```bash
 make dev             # docker compose up
 make dev-build       # 再ビルドして起動
-make dev-down        # 停止
+make dev-down        # 停止（VM は動いたまま。VM も止めるなら make docker-stop）
 ```
 
 `docker-compose.yml` で以下のサービスをまとめて起動する:
@@ -96,7 +129,7 @@ docker compose exec -T api getent ahostsv4 host.docker.internal
 
 全インターフェースへの公開を避けたい場合は、`0.0.0.0` ではなく上で得たホスト側 IP を使って `OLLAMA_HOST=<その IP>:11434` にバインドし、ファイアウォールの許可範囲は上で得た `subnet` に合わせる。
 
-モデル名（`OLLAMA_MODEL`）は compose が変数補間に使う**プロジェクトルートの `.env`**、または shell の環境変数から読む。`make dev` は `docker compose up` を実行するだけなので、**`backend/.env` は compose の補間には読まれない**（読ませるなら `docker compose --env-file backend/.env up` のように明示する）。既定以外のモデルを使う場合は、ルートの `.env` に `OLLAMA_MODEL=<モデル名>` を設定し、同じモデルを `ollama pull <モデル名>` しておく。
+モデル名（`OLLAMA_MODEL`）は compose が変数補間に使う**プロジェクトルートの `.env`**、または shell の環境変数から読む。`make dev` は devshell 内で `docker compose up` を実行するだけなので、**`backend/.env` は compose の補間には読まれない**（読ませるなら `docker compose --env-file backend/.env up` のように明示する）。既定以外のモデルを使う場合は、ルートの `.env` に `OLLAMA_MODEL=<モデル名>` を設定し、同じモデルを `ollama pull <モデル名>` しておく。
 
 疎通確認（コンテナ側から見えているか）:
 
