@@ -133,7 +133,7 @@ dev-down:
 
 # macOS の Docker 用 VM（Colima）を停止してメモリを解放する。イメージとボリュームは残る。
 docker-stop:
-	$(NIX_BASH) "if command -v colima >/dev/null; then colima stop; else echo 'Linux ではホストの Docker Engine を使うため停止対象はありません'; fi"
+	$(NIX_BASH) "if [ \$$(uname -s) = Darwin ]; then colima stop; else echo 'Linux ではホストの Docker Engine を使うため停止対象はありません'; fi"
 
 stripe-webhook:
 	$(NIX) stripe listen --forward-to localhost:8000/api/billing/webhook
@@ -329,7 +329,9 @@ infra-validate: infra-validate-dev infra-validate-stg infra-validate-prod
 # クリーンアップ
 # ------------------------------------------------------------------ #
 
+# VM が停止中でもコンテナは残っており、次の起動時に restart ポリシーで復活するため down は省略しない。
+# 省略するのは、macOS で VM を一度も作っていない場合だけ（掃除のために VM を新規作成しない）。
 clean:
-	$(NIX_BASH) "if command -v colima >/dev/null && ! colima status >/dev/null 2>&1; then echo 'Docker 用 VM は停止中のため compose down を省略します'; else docker compose down; fi"
+	$(NIX_BASH) "if [ \$$(uname -s) = Darwin ] && [ ! -d \"\$$COLIMA_HOME/_lima/colima\" ]; then echo 'Docker 用 VM が未作成のため compose down を省略します'; else docker compose down; fi"
 	rm -rf backend/.pytest_cache backend/.ruff_cache
 	find . -type d -name __pycache__ -not -path "./.venv/*" -not -path "./web/node_modules/*" | xargs rm -rf

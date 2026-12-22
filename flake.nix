@@ -112,10 +112,25 @@
           text = ''
             docker=${pkgs.docker-client}/bin/docker
 
-            # VM が不要な呼び出しと、利用者が接続先を明示的に変えた場合は素通しする
-            case "''${1:-}" in
-              "" | -v | --version | --help | help | completion) exec "$docker" "$@" ;;
-            esac
+            # VM が不要な呼び出しと、利用者が接続先を明示的に変えた場合は素通しする。
+            # 接続先はサブコマンドより前のグローバルオプションだけを見る
+            # （`docker run ... sh -c` の -c を --context と取り違えないため）。
+            # DOCKER_CONTEXT は DOCKER_HOST が優先されて効かないため、判定に含めない
+            [ $# -gt 0 ] || exec "$docker"
+            skip_value=
+            for arg in "$@"; do
+              if [ -n "$skip_value" ]; then
+                skip_value=
+                continue
+              fi
+              case "$arg" in
+                -H* | --host | --host=* | -c* | --context | --context=*) exec "$docker" "$@" ;;
+                -v | --version | --help | help | completion) exec "$docker" "$@" ;;
+                -l | --log-level | --config | --tlscacert | --tlscert | --tlskey) skip_value=1 ;;
+                -*) ;;
+                *) break ;;
+              esac
+            done
             if [ "''${DOCKER_HOST:-}" != "unix://$COLIMA_HOME/default/docker.sock" ]; then
               exec "$docker" "$@"
             fi

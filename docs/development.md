@@ -54,20 +54,11 @@ colima delete --data # VM をイメージ・ボリュームごと削除して作
 - **Docker Desktop と同時に起動するとポート（8000 / 8080）が衝突する**。Docker Desktop 側の devforge コンテナは停止しておく
 - Linux ではホストの Docker Engine（compose / buildx プラグイン込み）を使う
 
-Docker Desktop で使っていたローカル DB を引き継ぐ場合は、Docker Desktop を起動した状態で一度だけ次を devshell 内で実行する。**新しい側の `libsql_data` の中身は置き換わる。**
+Docker Desktop で使っていたローカル DB を引き継ぐ場合は、Docker Desktop を起動した状態で一度だけ次を devshell 内で実行する。**新しい側の `libsql_data` の中身は置き換わる**（移行元は残る）。
 
 ```bash
-# 1. 移行元を止めて、ボリュームをファイルへ書き出す
-export OLD="unix://$HOME/.docker/run/docker.sock"
-DOCKER_HOST="$OLD" docker stop devforge-api devforge-libsql
-DOCKER_HOST="$OLD" docker run --rm -v devforge_libsql_data:/data:ro debian:13-slim \
-  tar -C /data -cf - . > /tmp/libsql_data.tar
-tar -tf /tmp/libsql_data.tar | head   # 中身があることを確認してから次へ進む
-
-# 2. 新しい VM 側のボリュームを空にして書き込む
-docker compose down && docker compose create libsql
-docker run --rm -i -v devforge_libsql_data:/data debian:13-slim \
-  sh -c 'find /data -mindepth 1 -delete && tar -C /data -xf -' < /tmp/libsql_data.tar
+bash scripts/import-docker-desktop-db.sh                       # 移行元ボリュームの一覧を表示
+bash scripts/import-docker-desktop-db.sh devforge_libsql_data  # 一覧にあった名前を指定して移行
 ```
 
 #### Docker 起動（推奨: FastAPI + libSQL）
