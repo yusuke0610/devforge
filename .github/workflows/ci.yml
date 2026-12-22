@@ -28,6 +28,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       app: ${{ steps.filter.outputs.app }}
+      deploy: ${{ steps.filter.outputs.deploy }}
       dupe: ${{ steps.filter.outputs.dupe }}
 
     steps:
@@ -40,14 +41,22 @@ jobs:
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         with:
+          # deploy = デプロイする変更 / app = テストする変更（deploy + Nix 定義）。
+          # flake は devshell（テスト環境）と本番イメージの両方の材料なので、smoke-backend を
+          # 含むテストは必ず走らせる。ただし devshell だけの変更も多いため、flake 単独の変更では
+          # 自動デプロイせず、次にアプリを変更したデプロイで反映する。
           filters: |
-            app:
+            deploy: &deploy
               - 'web/**'
               - 'backend/**'
               - '.github/workflows/ci.yml'
               - '.github/workflows/test.yml'
               - '.github/workflows/deploy.yml'
               - 'web/wrangler.toml'
+            app:
+              - *deploy
+              - 'flake.nix'
+              - 'flake.lock'
             dupe:
               - 'web/**'
               - 'backend/**'
@@ -76,7 +85,7 @@ jobs:
     if: >
       always() &&
       github.ref == 'refs/heads/dev' && github.event_name == 'push' &&
-      needs.detect-changes.outputs.app == 'true' &&
+      needs.detect-changes.outputs.deploy == 'true' &&
       needs.tests.outputs.deploy_gate == 'pass'
     uses: ./.github/workflows/deploy.yml
     with:
@@ -99,7 +108,7 @@ jobs:
     if: >
       always() &&
       github.ref == 'refs/heads/stg' && github.event_name == 'push' &&
-      needs.detect-changes.outputs.app == 'true' &&
+      needs.detect-changes.outputs.deploy == 'true' &&
       needs.tests.outputs.deploy_gate == 'pass'
     uses: ./.github/workflows/deploy.yml
     with:
@@ -122,7 +131,7 @@ jobs:
     if: >
       always() &&
       github.ref == 'refs/heads/main' && github.event_name == 'push' &&
-      needs.detect-changes.outputs.app == 'true' &&
+      needs.detect-changes.outputs.deploy == 'true' &&
       needs.tests.outputs.deploy_gate == 'pass'
     uses: ./.github/workflows/deploy.yml
     with:
