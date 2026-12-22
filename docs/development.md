@@ -54,7 +54,7 @@ colima delete --data # VM をイメージ・ボリュームごと削除して作
 - **Docker Desktop と同時に起動するとポート（8000 / 8080）が衝突する**。Docker Desktop 側の devforge コンテナは停止しておく
 - Linux ではホストの Docker Engine（compose / buildx プラグイン込み）を使う
 
-Docker Desktop で使っていたローカル DB を引き継ぐ場合は、Docker Desktop を起動した状態で一度だけ次を devshell 内で実行する。**新しい側の `libsql_data` の中身は置き換わる**（移行元は残る）。
+（macOS のみ）Docker Desktop で使っていたローカル DB を引き継ぐ場合は、Docker Desktop を起動した状態で一度だけ次を devshell 内で実行する。**新しい側の `libsql_data` の中身は置き換わる**（移行元は残る）。
 
 ```bash
 bash scripts/import-docker-desktop-db.sh                       # 移行元ボリュームの一覧を表示

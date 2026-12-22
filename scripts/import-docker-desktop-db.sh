@@ -32,7 +32,9 @@ trap 'rm -rf "$work"' EXIT
 archive="$work/libsql_data.tar"
 
 echo "移行元のボリュームを使っているコンテナを停止します"
-for container in $(old_docker ps -q --filter "volume=$src"); do
+# for のコマンド置換に直接書くと一覧取得の失敗が無視され、稼働中の DB をコピーしてしまう
+containers="$(old_docker ps -q --filter "volume=$src")"
+for container in $containers; do
   old_docker stop "$container" >/dev/null
 done
 
@@ -55,10 +57,21 @@ if [ -z "$dst" ]; then
   exit 1
 fi
 
+# 同じボリューム内の一時ディレクトリへ展開し、成功してから既存の中身と入れ替える
+# （展開の途中で失敗しても、移行先の既存データを失わないため）
 echo "移行先へ書き込みます: $dst"
-if ! docker run --rm -i -v "$dst:/data" "$IMAGE" \
-  sh -c 'find /data -mindepth 1 -delete && tar -C /data -xf -' <"$archive"; then
-  echo "エラー: 書き込みに失敗し、移行先 $dst は不完全です。移行元は残っているので再実行してください" >&2
+if ! docker run --rm -i -v "$dst:/data" "$IMAGE" sh -euc '
+  new=/data/.import
+  rm -rf "$new"
+  mkdir "$new"
+  tar -C "$new" -xf - || { rm -rf "$new"; exit 1; }
+  find /data -mindepth 1 -maxdepth 1 ! -name .import -exec rm -rf {} +
+  find "$new" -mindepth 1 -maxdepth 1 -exec mv -t /data {} +
+  chown --reference="$new" /data
+  chmod --reference="$new" /data
+  rmdir "$new"
+' <"$archive"; then
+  echo "エラー: 移行先 $dst への書き込みに失敗しました。移行元は残っているので再実行してください" >&2
   exit 1
 fi
 echo "完了しました。make dev で起動できます"
