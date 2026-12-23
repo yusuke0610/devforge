@@ -58,9 +58,10 @@ async def authenticate_github_user(
             log_event(
                 logging.WARNING,
                 "github_oauth_failed",
-                error=token_data.get("error_description", "unknown"),
-                github_error=token_data.get("error", "unknown"),
-                redirect_uri=redirect_uri,
+                # GitHub が返す固定のコード（bad_verification_code / redirect_uri_mismatch 等）
+                reason=token_data.get("error", "unknown"),
+                http_status=status.HTTP_401_UNAUTHORIZED,
+                status="failed",
             )
             raise_app_error(
                 status_code=status.HTTP_401_UNAUTHORIZED,
