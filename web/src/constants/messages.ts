@@ -6,7 +6,9 @@
  * - **API 経由のエラー**: backend `backend/app/messages.json` を正本とし、
  *   `AppErrorResponse.message` をそのまま画面表示する。本ファイルでは扱わない。
  * - **frontend 完結のメッセージ**: backend を経由しない文言（フォームのバリデーション・
- *   catch ブロックの fallback・JSX 直書きなど）は本ファイルに集約する。
+ *   catch ブロックの fallback・JSX に出すエラー表示など）は本ファイルに集約する。
+ * - **画面ラベル**: 見出し・項目名・ボタンなどは JSX に直書きしてよい。文言をそろえたいものは
+ *   `UI_MESSAGES` に置いてもよい。
  *
  * ## ルール
  *
@@ -94,7 +96,7 @@ export const AUTH_PROMPT_MESSAGES = {
   DRAFT_RESTORED: "入力内容を復元しました。保存すると既存の職務経歴書を更新します。",
 } as const;
 
-/** JSX に直書きされていた UI 文言（ErrorBoundary など） */
+/** JSX に出すエラー表示・確認文（ErrorBoundary など）と、文言をそろえたい画面ラベル */
 export const UI_MESSAGES = {
   ERROR_BOUNDARY_TITLE: "予期しないエラーが発生しました",
   ERROR_BOUNDARY_BODY:

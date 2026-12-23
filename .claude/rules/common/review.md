@@ -70,7 +70,7 @@ PR 後の CodeRabbit 指摘対応・手動レビュー・`/code-review` の結�
 ### ルール違反
 
 - 例外の握りつぶし（`except X: pass`、ログ無しの `catch {}`）— `.claude/rules/backend/python.md`
-- web のユーザー向けメッセージ直書き — `.claude/rules/web/messages.md`
+- web のエラー・通知メッセージの直書き（画面ラベルは直書きしてよい）— `.claude/rules/web/messages.md`
 - テストで DB をモックしている — `.claude/rules/backend/test.md`
 - `os.getenv("XXX")` の文字列リテラル直接参照 — `.claude/rules/security.md`
 - 秘密情報のログ出力・`dangerouslySetInnerHTML` の新規使用 — `.claude/rules/security.md`
