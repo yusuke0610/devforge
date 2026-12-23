@@ -41,7 +41,8 @@ jobs:
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         with:
-          # deploy = デプロイする変更 / app = テストする変更（deploy + Nix 定義）。
+          # deploy = デプロイする変更 / app = テストする変更（deploy + テストの実行に使うファイル）。
+          # test.yml のジョブが新しいファイルに依存したら、app にも足すこと（漏れるとテストが skip される）。
           # flake は devshell（テスト環境）と本番イメージの両方の材料なので、smoke-backend を
           # 含むテストは必ず走らせる。ただし devshell だけの変更も多いため、flake 単独の変更では
           # 自動デプロイせず、次にアプリを変更したデプロイで反映する。
@@ -57,6 +58,10 @@ jobs:
               - *deploy
               - 'flake.nix'
               - 'flake.lock'
+              - '.dockerignore'
+              - 'docker-compose.yml'
+              - 'Makefile'
+              - 'scripts/audit-backend.sh'
             dupe:
               - 'web/**'
               - 'backend/**'

@@ -51,7 +51,7 @@ colima delete --data # VM をイメージ・ボリュームごと削除して作
 - VM・ソケット・docker の設定は `~/.colima-devforge` に分離している。Docker Desktop（`~/.docker`）や他プロジェクトの Colima（`~/.colima`）には影響しない。レジストリへのログイン情報も共有されないため、必要なら devshell 内で `docker login` する
 - この設定は devshell 内だけで有効。以降の `docker` コマンドも devshell 内で実行する（`make` 経由なら自動で入る）
 - ホストのディレクトリは VM に共有していない。`docker run -v "$PWD:/x"` のような bind mount は空に見える
-- **Docker Desktop と同時に起動するとポート（8000 / 8080）が衝突する**。Docker Desktop 側の devforge コンテナは停止しておく
+- **Docker Desktop と同時に起動するとポート（8000 / 8080）が衝突する**。Docker Desktop 側の devforge コンテナは停止しておく。`make dev-down` / `make clean` は devshell 側の環境だけを対象とし、Docker Desktop のコンテナには届かないため、Docker Desktop の画面から止める
 - Linux ではホストの Docker Engine（compose / buildx プラグイン込み）を使う
 
 （macOS のみ）Docker Desktop で使っていたローカル DB を引き継ぐ場合は、Docker Desktop を起動した状態で一度だけ次を devshell 内で実行する。**新しい側の `libsql_data` の中身は置き換わる**（移行元は残る）。
