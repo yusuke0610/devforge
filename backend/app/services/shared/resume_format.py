@@ -20,6 +20,7 @@ from collections.abc import Iterable
 from typing import Any
 
 #: 技術スタックカテゴリの日本語ラベル。PDF / Markdown で共通利用する。
+#: 画面の表示名（web/src/constants.ts）と同じにする（tests/test_technology_category_sync.py が検証）。
 CATEGORY_LABELS: dict[str, str] = {
     "language": "言語",
     "framework": "FW",
