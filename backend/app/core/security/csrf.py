@@ -48,10 +48,6 @@ def set_csrf_cookie(response: Response, token: str) -> None:
     )
 
 
-def _generate_csrf_token() -> str:
-    return secrets.token_urlsafe(32)
-
-
 class CSRFMiddleware(BaseHTTPMiddleware):
     """POST/PUT/DELETE/PATCH で CSRF トークンを検証するミドルウェア。"""
 

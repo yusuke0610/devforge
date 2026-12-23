@@ -17,7 +17,6 @@ backend/app/
 │   ├── date_utils.py
 │   ├── errors.py        # ErrorCode / raise_app_error
 │   ├── context.py       # リクエスト相関 ID 等のコンテキスト
-│   ├── metrics.py
 │   └── security/
 │       ├── auth.py      # JWT（RS256）発行・検証
 │       ├── csrf.py
@@ -64,8 +63,7 @@ backend/app/
 │   └── shared/                  # ドメイン横断の service util
 │       ├── resume_format.py     # レジュメ整形の共通ロジック（md/pdf 共有）
 │       └── sort_utils.py
-├── fonts/               # PDF 生成用フォント
-└── utils/
+└── fonts/               # PDF 生成用フォント
 ```
 
 ## 主要モジュールのポイント
