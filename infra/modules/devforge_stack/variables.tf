@@ -48,7 +48,7 @@ variable "cors_origins" {
 }
 
 variable "callback_base_url" {
-  description = "OAuth callback の base URL（例: https://app.devforge.app）。GitHub OAuth の redirect_uri を固定する。"
+  description = "OAuth callback の base URL（例: https://devforge.pages.dev）。GitHub OAuth の redirect_uri を固定する。"
   type        = string
   default     = ""
 }
@@ -89,28 +89,9 @@ variable "cloudflare_account_id" {
   default     = ""
 }
 
-variable "cloudflare_zone_id" {
-  description = "Cloudflare DNS ゾーン ID（devforge.app ドメイン）。"
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
-variable "cloudflare_use_custom_domain" {
-  description = "カスタムドメイン（CNAME レコード）を作成するか。false なら Pages のデフォルト *.pages.dev のみで運用する。"
-  type        = bool
-  default     = false
-}
-
 variable "cloudflare_pages_project_name" {
   description = "Cloudflare Pages プロジェクト名（例: devforge-dev / devforge-stg / devforge）。"
   type        = string
-}
-
-variable "cloudflare_subdomain" {
-  description = "Cloudflare DNS レコード名（例: app-dev / app-stg / app）。{subdomain}.devforge.app となる。cloudflare_use_custom_domain = false なら未使用。"
-  type        = string
-  default     = ""
 }
 
 variable "cloudflare_production_branch" {
