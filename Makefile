@@ -1,6 +1,6 @@
 .PHONY: help \
 	setup install-hooks install-backend install-web generate-keys \
-	dev dev-build dev-down docker-stop dev-web preview-web dev-proxy dev-proxy-only stripe-webhook \
+	dev dev-build dev-down docker-stop dev-web preview-web dev-proxy dev-proxy-only \
 	test test-backend test-web mutation-backend mutation-web \
 	lint lint-backend typecheck-backend lint-web lint-web-messages lint-env-keys lint-adr-index lint-tdd lint-fix \
 	format format-check \
@@ -19,7 +19,7 @@
 # ホスト側に Python / Node / tofu 等は入っていない前提のため、開発ツールは
 # すべて devshell 経由で実行する。direnv（.envrc の use flake）を有効化して
 # いない環境でも make が通るように、素の実行はしないこと。
-#   $(NIX)      … 単一コマンドをそのまま実行する（例: tofu fmt / stripe listen）
+#   $(NIX)      … 単一コマンドをそのまま実行する（例: tofu fmt）
 #   $(NIX_BASH) … シェル式を渡す（cd や && を含む場合。引数は " " で囲む）
 # rm / find / bash のみに依存するスクリプトはラップ不要（各所のコメント参照）。
 NIX      := nix develop --command
@@ -43,7 +43,6 @@ help:
 	@echo "  docker-stop       Docker 用 VM (Colima) を停止してメモリを解放 (macOS のみ)"
 	@echo "  dev-web      Frontend 開発サーバーを起動 (Vite / localhost:5173)"
 	@echo "  preview-web  ビルド済みを wrangler でローカル提供 (HMR なし / localhost:8788)"
-	@echo "  stripe-webhook    Stripe Webhook を localhost:8000 へ転送 (要 stripe login / whsec を .env へ)"
 	@echo ""
 	@echo "テスト・リント"
 	@echo "  ci                lint + test + build-web を一括実行 (CI 相当)"
@@ -134,9 +133,6 @@ dev-down:
 # macOS の Docker 用 VM（Colima）を停止してメモリを解放する。イメージとボリュームは残る。
 docker-stop:
 	$(NIX_BASH) "if [ \$$(uname -s) = Darwin ]; then colima stop; else echo 'Linux ではホストの Docker Engine を使うため停止対象はありません'; fi"
-
-stripe-webhook:
-	$(NIX) stripe listen --forward-to localhost:8000/api/billing/webhook
 
 dev-web:
 	$(NIX_BASH) "cd web && npm run dev"
