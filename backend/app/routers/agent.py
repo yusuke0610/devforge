@@ -7,6 +7,7 @@ LLM の結果はフロントの state にのみ適用され、DB は更新しな
 import logging
 
 from fastapi import APIRouter, Depends, File, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from ..core.errors import ErrorCode, raise_app_error
@@ -48,9 +49,12 @@ async def import_resume_pdf(
     行い、DB は更新しない（ADR-0010）。結果はフロントがフォーム state へ注入 → ユーザー
     確認 → 既存の保存 API を呼ぶ。abuse 防止は日次レート制限（#521 / ADR-0023）。
     """
-    enforce_agent_daily_limit(db, user.id)
+    # LLM 呼び出しを待つため async だが、同期の DB アクセスと PDF 解析をここで直接呼ぶと
+    # 終わるまで他のリクエストも止まる。どちらも別スレッドで動かす
+    await run_in_threadpool(enforce_agent_daily_limit, db, user.id)
 
-    data = await file.read()
+    # 上限を超えたかどうかが分かる分だけ読む（巨大なファイルを丸ごとメモリに載せない）
+    data = await file.read(_MAX_PDF_UPLOAD_BYTES + 1)
     if len(data) > _MAX_PDF_UPLOAD_BYTES:
         raise_app_error(
             status_code=422,
@@ -61,7 +65,7 @@ async def import_resume_pdf(
     # テキスト抽出。非 PDF / 破損 / スキャン（テキスト非埋め込み）は明示的に 422 で倒す
     # （旧設計の空文字握りつぶしの再発防止 / ADR-0004→0008→0024）
     try:
-        text = extract_pdf_text(data)
+        text = await run_in_threadpool(extract_pdf_text, data)
     except ScannedPdfError:
         raise_app_error(
             status_code=422,

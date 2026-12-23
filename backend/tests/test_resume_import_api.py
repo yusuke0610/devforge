@@ -5,12 +5,16 @@
 （生成専用・テスト環境で利用可）で作る。DB はモックしない（実 SQLite セッション）。
 """
 
+import asyncio
 import json
 
+import pytest
 from app.core import env_keys
+from app.routers import agent as agent_router
 from app.services.agent.llm.base import LLMClient, LLMError, LLMResult
 from app.services.agent.resume_import import import_service
 from fastapi.testclient import TestClient
+from starlette.datastructures import UploadFile
 from weasyprint import HTML
 
 from conftest import auth_header
@@ -113,6 +117,55 @@ def test_import_pdf_rejects_scanned_pdf(client: TestClient, monkeypatch) -> None
     res = _upload(client, _render_pdf("<p>&nbsp;</p>"))
     assert res.status_code == 422
     assert "テキストを含む PDF" in res.json()["message"]
+
+
+def test_import_pdf_accepts_file_at_size_limit(client: TestClient, monkeypatch) -> None:
+    """上限ちょうどのサイズは受け付ける。"""
+    pdf = _text_pdf()
+    monkeypatch.setattr(agent_router, "_MAX_PDF_UPLOAD_BYTES", len(pdf))
+    _mock_llm(monkeypatch, response=_import_json(full_name="太郎"))
+    assert _upload(client, pdf).status_code == 200
+
+
+def test_import_pdf_stops_reading_oversized_file(client: TestClient, monkeypatch) -> None:
+    """上限超過は 422。判定に必要な分（上限 + 1 バイト）を超えてメモリへ読み込まない。"""
+    read_sizes: list[int] = []
+    original_read = UploadFile.read
+
+    async def recording_read(self, size: int = -1) -> bytes:
+        read_sizes.append(size)
+        return await original_read(self, size)
+
+    monkeypatch.setattr(UploadFile, "read", recording_read)
+    monkeypatch.setattr(agent_router, "_MAX_PDF_UPLOAD_BYTES", 100)
+    _mock_llm(monkeypatch, response=_import_json())
+    res = _upload(client, _text_pdf())
+    assert res.status_code == 422
+    assert "10MB 以下" in res.json()["message"]
+    assert read_sizes == [101]
+
+
+@pytest.mark.parametrize("target", ["enforce_agent_daily_limit", "extract_pdf_text"])
+def test_import_pdf_runs_blocking_work_off_event_loop(
+    client: TestClient, monkeypatch, target: str
+) -> None:
+    """同期の DB アクセスと PDF 解析は、他のリクエストを止めないよう別スレッドで動く。"""
+    ran_on_event_loop: list[bool] = []
+    original = getattr(agent_router, target)
+
+    def recording(*args):
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            ran_on_event_loop.append(False)
+        else:
+            ran_on_event_loop.append(True)
+        return original(*args)
+
+    monkeypatch.setattr(agent_router, target, recording)
+    _mock_llm(monkeypatch, response=_import_json(full_name="太郎"))
+    assert _upload(client, _text_pdf()).status_code == 200
+    assert ran_on_event_loop == [False]
 
 
 def test_import_pdf_llm_failure_returns_502(client: TestClient, monkeypatch) -> None:
