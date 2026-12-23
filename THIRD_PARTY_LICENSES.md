@@ -71,7 +71,6 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | [cryptography](https://github.com/pyca/cryptography) | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
 | [dnspython](https://www.dnspython.org) | 2.9.2 | ISC |
 | [fastapi](https://github.com/fastapi/fastapi) | 0.141.1 | MIT |
-| [google-cloud-storage](https://github.com/googleapis/google-cloud-python/tree/main/packages/google-cloud-storage) | 3.14.1 | Apache Software License |
 | [httpx](https://github.com/encode/httpx) | 0.28.1 | BSD License |
 | [markdown](https://Python-Markdown.github.io/) | 3.10.3 | BSD-3-Clause |
 | [pillow](https://python-pillow.org) | 13.0.0 | MIT-CMU |
@@ -82,7 +81,6 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | [pypdf](https://github.com/py-pdf/pypdf) | 7.4.2 | BSD-3-Clause |
 | [python-dotenv](https://github.com/theskumar/python-dotenv) | 1.2.4 | BSD-3-Clause |
 | [python-multipart](https://github.com/Kludex/python-multipart) | 0.0.32 | Apache-2.0 |
-| [reportlab](https://www.reportlab.com/) | 5.0.1 | BSD License |
 | [slowapi](https://github.com/laurents/slowapi) | 0.1.10 | MIT License |
 | [sqlalchemy](https://www.sqlalchemy.org) | 2.1.2 | MIT |
 | [sqlalchemy-libsql](https://github.com/tursodatabase/libsql-sqlalchemy) | 0.2.0 | MIT License |
