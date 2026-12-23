@@ -83,6 +83,7 @@ function getLegacyDetail(body: ErrorResponseBody | null): string | null {
 function buildUnauthorizedError(): ApiError {
   _onUnauthorized?.();
   return new ApiError({
+    status: 401,
     code: "AUTH_REQUIRED",
     message: NETWORK_MESSAGES.AUTH_REQUIRED,
     action: "ログインし直してください",
@@ -106,6 +107,7 @@ function buildApiError(response: Response, body: ErrorResponseBody | null, fallb
     fallbackMessage;
 
   return new ApiError({
+    status: response.status,
     code,
     message,
     action: body?.action ?? null,

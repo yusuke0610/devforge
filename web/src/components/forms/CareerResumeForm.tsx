@@ -38,6 +38,7 @@ import layout from "./CareerResumeForm.module.css";
 import { CareerFormToolbar } from "./sections/CareerFormToolbar";
 import { CareerBasicInfoSection } from "./sections/CareerBasicInfoSection";
 import { CareerExperienceSection } from "./sections/CareerExperienceSection";
+import { CareerLoadError } from "./sections/CareerLoadError";
 import { CareerQualificationsSection } from "./sections/CareerQualificationsSection";
 import { CareerSelfPrSection } from "./sections/CareerSelfPrSection";
 
@@ -66,6 +67,8 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
     baseline,
     documentId: resumeId,
     loading,
+    loadError,
+    reload,
     saving,
     deleting,
     error: formError,
@@ -101,7 +104,8 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
   // 未ログイン入力 → ログイン往復してきたユーザーの退避ドラフトをフォームへ橋渡しする。
   useCareerDraftRestore({
     isAuthenticated,
-    loading,
+    // 読み込みに失敗した間は既存の経歴書の有無が分からないため、復元も新規保存も待つ。
+    loading: loading || loadError !== null,
     documentId: resumeId,
     setForm,
     save,
@@ -184,6 +188,8 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
     persistDraft: saveCareerDraft,
     openMarkdownField: setEditingField,
   });
+
+  if (loadError) return <CareerLoadError message={loadError} onReload={reload} />;
 
   return (
     <>
