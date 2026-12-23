@@ -614,7 +614,8 @@ export interface components {
          * ResumeImportExperience
          * @description PDF から抽出した職歴 1 件（フラット / ADR-0024 v1）。
          *
-         *     フォーム注入用のため全フィールド任意（欠落は空文字）。深いネスト（clients /
+         *     日付は YYYY-MM か空文字。``is_current=False`` で ``end_date`` が空なら、終了日を
+         *     読み取れなかったことを表す。フォーム注入用のため全フィールド任意（欠落は空文字）。深いネスト（clients /
          *     projects / periods / technology_stacks）は v1 では抽出せず、ユーザーがフォームで追記する。
          */
         ResumeImportExperience: {
@@ -638,6 +639,11 @@ export interface components {
              * @default
              */
             end_date: string;
+            /**
+             * Is Current
+             * @default false
+             */
+            is_current: boolean;
             /**
              * Start Date
              * @default

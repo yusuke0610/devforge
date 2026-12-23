@@ -99,6 +99,7 @@ describe("applyResumeImportToForm", () => {
             business_description: "受託開発",
             start_date: "2020-04",
             end_date: "2023-03",
+            is_current: false,
             description: "API 開発を担当。",
           },
           {
@@ -106,6 +107,7 @@ describe("applyResumeImportToForm", () => {
             business_description: "自社開発",
             start_date: "2023-04",
             end_date: "",
+            is_current: true,
             description: "設計を担当。",
           },
         ],
@@ -118,11 +120,29 @@ describe("applyResumeImportToForm", () => {
     expect(first.start_date).toBe("2020-04");
     expect(first.end_date).toBe("2023-03");
     expect(first.description).toBe("API 開発を担当。");
-    // end_date 空 = 在籍中フラグを立てる
     expect(first.is_current).toBe(false);
     expect(second.is_current).toBe(true);
     // 深いネストは blank の既定（clients が 1 件用意される）を継承する
     expect(first.clients.length).toBeGreaterThan(0);
+  });
+
+  it("終了年月を読み取れなかっただけの職歴を、在籍中にしない", () => {
+    const result = applyResumeImportToForm(
+      createInitialCareerForm(),
+      importPayload({
+        experiences: [
+          {
+            company: "株式会社サンプル",
+            business_description: "受託開発",
+            start_date: "2020-04",
+            end_date: "",
+            is_current: false,
+            description: "",
+          },
+        ],
+      }),
+    );
+    expect(result.experiences[0]).toMatchObject({ end_date: "", is_current: false });
   });
 
   it("抽出職歴が空なら現フォームの experiences を保持する", () => {
