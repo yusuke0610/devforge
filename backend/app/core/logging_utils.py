@@ -144,6 +144,17 @@ def setup_logging() -> None:
 
 
 def log_event(level: int, event: str, **fields: Any) -> None:
-    """構造化フィールド付きのイベントログを出力する。"""
+    """構造化フィールド付きのイベントログを出力する。
+
+    標準キー以外は出力しない（機密情報の混入防止）。黙って捨てると必要な情報が
+    欠けていることに気づけないため、項目名だけを警告に残す。
+    """
     logger = logging.getLogger("devforge")
     logger.log(level, event, extra={k: v for k, v in fields.items() if k in _STRUCTURED_KEYS})
+    unknown = sorted(fields.keys() - _STRUCTURED_KEYS)
+    if unknown:
+        logger.warning(
+            "log_event に標準キー以外が渡されたため出力しない: event=%s keys=%s",
+            event,
+            ",".join(unknown),
+        )
