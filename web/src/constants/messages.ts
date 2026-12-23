@@ -33,8 +33,6 @@ export const VALIDATION_MESSAGES = {
   PROJECT_END_DATE_REQUIRED: "プロジェクトの終了年月を入力するか、参画中を選択してください。",
   DATE_RANGE_INVALID: "開始日は終了日より前に設定してください。",
   QUALIFICATION_REQUIRED_FIELDS: "資格は取得日と名称を両方入力してください。",
-  RESUME_PDF_REQUIRED: "PDF をアップロードしてください。",
-  RESUME_PDF_SIZE_EXCEEDED: "10 MB 以下の PDF をアップロードしてください。",
 } as const;
 
 /** ネットワーク / API クライアント層の fallback メッセージ */
@@ -52,9 +50,6 @@ export const FALLBACK_MESSAGES = {
   PREVIEW: "プレビューに失敗しました。",
   SAVE: "保存中に不明なエラーが発生しました。",
   DELETE: "削除中に不明なエラーが発生しました。",
-  ANALYSIS: "分析に失敗しました",
-  ANALYSIS_DELETE: "削除に失敗しました",
-  ANALYSIS_RERUN: "再実行に失敗しました",
   DOWNLOAD: "ダウンロードに失敗しました",
   PREVIEW_FETCH: "プレビューの取得に失敗しました",
   AUTH_CHECK: "ログイン状態の確認に失敗しました。",
@@ -187,9 +182,7 @@ export const IMPORT_ASSIST_MESSAGES = {
   TITLE: "ファイルから下書きを取り込む",
   HINT: "フォームの入力欄をクリックして選ぶ（緑枠）と、右の原本上で選択した文字がその欄に流し込まれます。テキスト欄は続けて選択で追記できます。",
   SELECT_FILE: "ファイルから取り込み",
-  RESELECT_FILE: "ファイルを選び直す",
   RENDERING: "ファイルを表示中...",
-  EMPTY: "PDFまたはMarkdownを選ぶと、ここに原本が表示されます。文字をドラッグで選択して入力欄へ流し込めます。",
   /** 空状態のドロップゾーン文言（ドラッグ&ドロップ or クリックで選択）。 */
   DROPZONE: "PDF / Markdown をここにドラッグ＆ドロップ、またはクリックして選択。原本の文字を選ぶと入力欄へ流し込めます。",
   /** ドラッグ中にドロップゾーンへ重ねたときの文言。 */
@@ -207,17 +200,6 @@ export const IMPORT_ASSIST_MESSAGES = {
   ZOOM_IN: "拡大",
   ZOOM_OUT: "縮小",
 } as const;
-
-
-/** 左右 diff で「変更なし領域」を畳んだときの展開ラベル（件数を埋め込む）。 */
-export function foldedSectionLabel(count: number): string {
-  return `変更なし ${count} 項目を表示`;
-}
-
-/** 左右 diff の編集中ペインで、削除された項目の跡に出すプレースホルダ文言。 */
-export function removedStubLabel(text: string): string {
-  return `（削除）${text}`;
-}
 
 /** ダウンロード失敗時のメッセージにファイル名を付与する。 */
 export function downloadFailureMessage(filename: string): string {
