@@ -19,8 +19,7 @@
 ## 主な機能
 
 ### ドキュメント管理
-- **基本情報**: 氏名・記載日・資格の管理
-- **職務経歴書**: 職務要約、自己PR、職務経歴、技術スタックの入力とPDF/Markdown出力
+- **職務経歴書**: 氏名、職務要約、自己PR、職務経歴、技術スタック、資格の入力と PDF / Markdown 出力
 - フォーム入力状態を Redux でページ遷移間に保持（入力途中で別ページに移動しても失われない）
 
 ### PDF 経歴書の取り込み（AI）
@@ -33,12 +32,12 @@
 
 | レイヤー | 技術 |
 |---|---|
-| フロントエンド | React 18, TypeScript, Vite, Redux Toolkit, Recharts, marked |
+| フロントエンド | React 19, TypeScript, Vite, Redux Toolkit, react-pdf, marked |
 | バックエンドAPI | Python 3.13, FastAPI, SQLAlchemy, Pydantic |
 | AI / LLM | Anthropic Claude Haiku（Vertex AI 経由・ADR-0023）、ローカルは Ollama |
 | データベース | Turso (libSQL / SQLite 互換、`sqlalchemy-libsql`) |
-| 認証 | JWT Cookie (PyJWT), bcrypt, GitHub OAuth |
-| PDF出力 | WeasyPrint（職務経歴書）, ReportLab（分析レポート補助） |
+| 認証 | GitHub OAuth, JWT Cookie (PyJWT / RS256) |
+| PDF | 出力: WeasyPrint / 取り込み時のテキスト抽出: pypdf |
 | インフラ | GCP (Cloud Run, Artifact Registry, Secret Manager), Turso, Cloudflare Pages |
 | IaC | OpenTofu（モジュール構成、マルチ環境） |
 | CI/CD | GitHub Actions |
@@ -60,28 +59,17 @@ graph TB
     subgraph "GitHub"
         GitHubActions["GitHub Actions<br/>CI/CD"]
         GitHubOAuth["GitHub OAuth"]
-        GitHubAPI["GitHub API"]
-    end
-
-    subgraph "外部サービス"
-        Stripe["Stripe<br/>Checkout / Webhook"]
-    end
-
-    subgraph "LLM プロバイダ（ユーザー選択式）"
-        Anthropic["Anthropic<br/>Claude"]
-        OpenAI["OpenAI<br/>GPT"]
-        Google["Google<br/>Gemini"]
     end
 
     subgraph "Cloudflare"
-        CFPages["Cloudflare Pages<br/>静的サイトホスティング<br/>（React SPA）"]
+        CFPages["Cloudflare Pages<br/>React SPA の配信<br/>/api・/auth を Cloud Run へ中継"]
     end
 
     subgraph "Turso"
         TursoDB["Turso DB: devforge-{env}<br/>libSQL（nrt リージョン）"]
     end
 
-    subgraph "GCP Project: <PROJECT_ID>"
+    subgraph "GCP Project: {PROJECT_ID}"
         subgraph "Cloud Storage"
             TfstateBucket["GCS: devforge-tfstate-{env}<br/>OpenTofu State"]
         end
@@ -98,14 +86,18 @@ graph TB
             Secrets["ADMIN_TOKEN<br/>JWT_PRIVATE_KEY / JWT_PUBLIC_KEY<br/>INTERNAL_SECRET<br/>TURSO_AUTH_TOKEN<br/>GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET"]
         end
 
+        subgraph "Vertex AI"
+            Claude["Claude Haiku<br/>（PDF 経歴書の読み取り）"]
+        end
+
         subgraph "IAM"
-            SA["サービスアカウント<br/>devforge-{env}"]
+            SA["サービスアカウント<br/>devforge-{env}-run"]
         end
     end
 
     Browser -->|"HTTPS"| CFPages
-    Browser -->|"API リクエスト"| CloudRun
     Browser -->|"OAuth 認証"| GitHubOAuth
+    CFPages -->|"API を中継（INTERNAL_SECRET 付き）"| CloudRun
 
     GitHubActions -->|"npm build → deploy"| CFPages
     GitHubActions -->|"docker push"| AR
@@ -113,14 +105,12 @@ graph TB
 
     CloudRun -->|"libsql HTTPS"| TursoDB
     CloudRun -->|"シークレット取得"| Secrets
-    CloudRun -->|"リポジトリ分析"| GitHubAPI
-    CloudRun -->|"AI 改善提案"| Anthropic
-    CloudRun -->|"AI 改善提案"| OpenAI
-    CloudRun -->|"AI 改善提案"| Google
-    CloudRun -->|"Checkout / Webhook"| Stripe
+    CloudRun -->|"ログイン時のユーザー情報取得"| GitHubOAuth
+    CloudRun -->|"経歴の抽出"| Claude
     AR -->|"イメージ pull"| CloudRun
     SA -->|"実行権限"| CloudRun
     SA -->|"secretAccessor"| Secrets
+    SA -->|"aiplatform.user"| Claude
 ```
 
 ## 使用 OSS / ライセンス表記

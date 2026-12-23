@@ -11,7 +11,7 @@ DevForge の不正アクセス検知・自動遮断・通知の運用手順を�
 | API ヘルスチェック失敗 | `monitoring.googleapis.com/uptime_check/check_passed` | `DevForge API Down`（メール） |
 
 通知チャンネルは `google_monitoring_notification_channel.email` を全アラートで共通利用する。
-通知先は環境ごとの `infra/environments/{dev,stg,prod}/terraform.tfvars` の `alert_email` 変数で指定する。
+通知先は `alert_email` 変数で指定する。公開リポジトリにメールアドレスを残さないよう、`terraform.tfvars` には書かず `TF_VAR_alert_email` で渡す。
 
 ## 検知パイプライン
 
@@ -127,7 +127,7 @@ Notification Channel (Email)
 
 ## 通知チャンネルの保守
 
-- **メールアドレスの変更**: `infra/environments/{env}/terraform.tfvars` の `alert_email` を更新し `tofu apply`。
+- **メールアドレスの変更**: `TF_VAR_alert_email` に新しいアドレスを設定して `tofu apply`。
 - **退職対応**: 個人アドレスは避け、ML（mailing list）を使う運用を推奨。
 - **疎通確認**: GCP Console → Monitoring → Alerting → Notification channels → 「Send Test Notification」。
 
