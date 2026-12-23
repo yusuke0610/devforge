@@ -7,11 +7,13 @@ import type {
   CareerProjectPeriodForm,
 } from "../formTypes";
 
-/** 簡易メール形式（UX 補助）。正本は backend schemas/resume.py の検証。 */
+// 以下の規則の正本は backend の schemas/resume.py。画面でその場で知らせるために同じ規則を持つ。
+// 変えるときは両方を直し、共通の入力例（test/fixtures/resumeValidationCases.json）も更新する。
+/** 簡易メール形式。 */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** GitHub アカウント URL の接頭辞。値があるときだけ前方一致で検証する。 */
 const GITHUB_URL_PREFIX = "https://github.com/";
-/** 年月の形式（UX 補助）。正本は backend schemas/resume.py の YearMonth。 */
+/** 年月の形式（backend の YearMonth）。 */
 const YEAR_MONTH_PATTERN = /^[1-9]\d{3}-(0[1-9]|1[0-2])$/;
 
 /**
