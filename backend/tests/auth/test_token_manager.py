@@ -5,8 +5,6 @@
 - ログアウト時の Cookie 削除属性（max-age=0）
 """
 
-from unittest.mock import AsyncMock, MagicMock, patch
-
 import jwt
 import pytest
 from app.core.security.auth import (
@@ -90,29 +88,16 @@ def test_cookie_samesite_defaults_none_for_non_local_origin(
 # ── Cookie 属性検証（session Cookie の名称・HttpOnly・SameSite）──────────────
 
 
-def test_github_callback_post_sets_session_cookie_with_httponly(client) -> None:
+def test_github_callback_post_sets_session_cookie_with_httponly(client, github) -> None:
     """POST /auth/github/callback が HttpOnly の session Cookie を設定することを確認する。"""
-    token_response = MagicMock()
-    token_response.json.return_value = {"access_token": "github-access-token"}
-    user_response = MagicMock()
-    user_response.json.return_value = {"id": 11111, "login": "cookie-test-user"}
-
     # CSRF 対策の state Cookie をセット（body の state と一致させる）
     client.cookies.set(GITHUB_OAUTH_STATE_COOKIE, "state-from-frontend")
 
-    with patch("httpx.AsyncClient") as mock_cls:
-        mock_http = AsyncMock()
-        mock_http.__aenter__ = AsyncMock(return_value=mock_http)
-        mock_http.__aexit__ = AsyncMock(return_value=False)
-        mock_http.post.return_value = token_response
-        mock_http.get.return_value = user_response
-        mock_cls.return_value = mock_http
-
-        response = client.post(
-            "/auth/github/callback",
-            json={"code": "test-code", "state": "state-from-frontend"},
-            headers={"Origin": "http://localhost:8788"},
-        )
+    response = client.post(
+        "/auth/github/callback",
+        json={"code": "test-code", "state": "state-from-frontend"},
+        headers={"Origin": "http://localhost:8788"},
+    )
 
     assert response.status_code == 200
     # HttpOnly / SameSite は session Cookie 自身のエントリで検証する。

@@ -48,6 +48,7 @@ backend/app/
 │   ├── base.py / user.py / agent_rate_limit.py
 │   ├── master_data.py / resume.py
 ├── services/
+│   ├── auth/                    # GitHub OAuth の外部通信（失敗はドメイン例外で返す）
 │   ├── agent/                   # LLM 利用機能（ADR-0010。チャット・ドラフト生成は ADR-0027 で撤去）
 │   │   ├── model_catalog.py     # エイリアス→provider/実モデル ID（SSoT / Haiku 固定・ADR-0023）
 │   │   ├── output_schema.py     # 構造化出力の共通部品（機械制約の正本）
@@ -70,6 +71,6 @@ backend/app/
 
 ## 主要モジュールのポイント
 
-- **routers/auth/**: パッケージ化されている。auth は `endpoints` / `github_auth` / `oauth_flow` / `token_manager` に責務分割。GitHub OAuth はログイン手段としてのみ使う（スコープ `read:user`。リポジトリ連携は ADR-0027 で撤去）
+- **routers/auth/**: パッケージ化されている。auth は `endpoints` / `github_auth` / `oauth_flow` / `token_manager` に責務分割し、GitHub との通信は `services/auth/github_oauth.py` に置く。GitHub OAuth はログイン手段としてのみ使う（スコープ `read:user`。リポジトリ連携は ADR-0027 で撤去）
 - **非同期タスク基盤は持たない**: GitHub 連携・経歴書ドラフト生成とともに Cloud Tasks / ワーカー / 内部コールバック API / 通知 / Redis 進捗を ADR-0027 で撤去した。現在のエンドポイントはすべて同期で完結する。再導入する場合は新規 ADR を起票し、タスクハンドラの失敗パスで黙って `return` しない（`NonRetryableError` / `RetryableError` を raise して状態遷移をワーカーに任せる）設計を git 履歴から復元する
 - **LLM は services/agent/ のみ**: 残る LLM 利用は PDF 取り込み（ADR-0024）の 1 箇所。不変条件は `.claude/rules/backend/agent.md` を参照
