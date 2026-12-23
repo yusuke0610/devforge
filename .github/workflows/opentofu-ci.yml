@@ -45,25 +45,30 @@ jobs:
         with:
           # 各環境の *.tf は infra/environments/shared/ への symlink が中心なので、
           # 実体側の変更でも全環境を検証する。
+          # tooling は検証の道具立て。flake.lock は OpenTofu の版を決める。
           filters: |
+            tooling: &tooling
+              - '.github/workflows/opentofu-ci.yml'
+              - '.github/actions/setup-opentofu/**'
+              - 'flake.lock'
             infra:
               - 'infra/**'
-              - '.github/workflows/opentofu-ci.yml'
+              - *tooling
             dev:
               - 'infra/environments/dev/**'
               - 'infra/environments/shared/**'
               - 'infra/modules/**'
-              - '.github/workflows/opentofu-ci.yml'
+              - *tooling
             stg:
               - 'infra/environments/stg/**'
               - 'infra/environments/shared/**'
               - 'infra/modules/**'
-              - '.github/workflows/opentofu-ci.yml'
+              - *tooling
             prod:
               - 'infra/environments/prod/**'
               - 'infra/environments/shared/**'
               - 'infra/modules/**'
-              - '.github/workflows/opentofu-ci.yml'
+              - *tooling
 
   opentofu-fmt:
     runs-on: ubuntu-latest
@@ -81,9 +86,7 @@ jobs:
 
       - name: Setup OpenTofu
         if: needs.detect-changes.outputs.infra == 'true'
-        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
-        with:
-          tofu_version: v1.13.11
+        uses: ./.github/actions/setup-opentofu
 
       - name: OpenTofu format check
         if: needs.detect-changes.outputs.infra == 'true'
@@ -105,9 +108,7 @@ jobs:
 
       - name: Setup OpenTofu
         if: needs.detect-changes.outputs.dev == 'true'
-        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
-        with:
-          tofu_version: v1.13.11
+        uses: ./.github/actions/setup-opentofu
 
       - name: OpenTofu init (no backend)
         if: needs.detect-changes.outputs.dev == 'true'
@@ -133,9 +134,7 @@ jobs:
 
       - name: Setup OpenTofu
         if: needs.detect-changes.outputs.stg == 'true'
-        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
-        with:
-          tofu_version: v1.13.11
+        uses: ./.github/actions/setup-opentofu
 
       - name: OpenTofu init (no backend)
         if: needs.detect-changes.outputs.stg == 'true'
@@ -161,9 +160,7 @@ jobs:
 
       - name: Setup OpenTofu
         if: needs.detect-changes.outputs.prod == 'true'
-        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
-        with:
-          tofu_version: v1.13.11
+        uses: ./.github/actions/setup-opentofu
 
       - name: OpenTofu init (no backend)
         if: needs.detect-changes.outputs.prod == 'true'
