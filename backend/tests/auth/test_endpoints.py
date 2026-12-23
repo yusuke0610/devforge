@@ -101,6 +101,16 @@ def test_logout_invalidates_refresh_token(client) -> None:
     assert response.status_code == 401
 
 
+def test_logout_with_broken_token_still_clears_cookies(client) -> None:
+    """トークンを解析できなくても、Cookie を削除してログアウトを完了すること。"""
+    client.cookies.set("session", json.dumps({"refresh_token": "broken-token"}))
+
+    response = client.post("/auth/logout")
+
+    assert response.status_code == 204
+    assert 'session=""' in response.headers["set-cookie"]
+
+
 def test_logout_without_token_returns_204(client) -> None:
     """リフレッシュトークンなしでもログアウトが 204 を返すことを確認する。"""
     response = client.post("/auth/logout")

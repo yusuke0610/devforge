@@ -8,7 +8,6 @@
       "github_oauth_failed": "GitHub認証に失敗しました。もう一度お試しください。",
       "github_oauth_not_configured": "GitHub OAuth が設定されていません。",
       "github_user_info_failed": "GitHubユーザー情報の取得に失敗しました。",
-      "github_code_missing": "GitHub認証コードが取得できませんでした。",
       "oauth_state_invalid": "OAuth state の検証に失敗しました。",
       "cors_origins_not_configured": "CORS_ORIGINS が設定されていません。",
       "invalid_return_to": "戻り先URLが不正です。",
