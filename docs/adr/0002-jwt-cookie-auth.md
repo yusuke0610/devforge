@@ -37,6 +37,8 @@ JWT ペイロードは最小限の構成とし、DB への問い合わせを `su
 
 GitHub OAuth ユーザーは `sub` に `"github:<login>"` 形式のプレフィックスを付与することで、通常ユーザーとの競合を回避する。`username` カラムには UNIQUE 制約を設定しているため一意に取得可能。
 
+> **追記（2026-12-23）**: `sub` は `username` から内部 ID（`users.id`）に変更した（[ADR-0030](./0030-user-id-as-auth-subject.md)）。`"github:"` プレフィックスも廃止済み。
+
 **Cookie 設定**:
 
 | Cookie名 | HttpOnly | Secure | SameSite | path | JS から読める |

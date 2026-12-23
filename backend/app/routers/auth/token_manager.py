@@ -16,6 +16,7 @@ from ...core.security.auth import (
 )
 from ...core.security.csrf import CSRF_COOKIE_NAME, set_csrf_cookie
 from ...core.settings import get_cookie_samesite, get_cookie_secure
+from ...models import User
 from ...repositories import UserRepository
 
 logger = logging.getLogger(__name__)
@@ -89,10 +90,10 @@ def delete_oauth_state_cookie(response: Response) -> None:
     delete_cookie(response, GITHUB_OAUTH_STATE_COOKIE, path="/")
 
 
-def set_auth_cookies(response: Response, username: str, db: Session) -> None:
+def set_auth_cookies(response: Response, user: User, db: Session) -> None:
     """アクセストークン・リフレッシュトークン・CSRF トークンを Cookie にセットし、refresh_jti を DB に保存する。"""
-    access_token = create_access_token(username)
-    refresh_token, jti = create_refresh_token(username)
+    access_token = create_access_token(user.id)
+    refresh_token, jti = create_refresh_token(user.id)
     csrf_token = secrets.token_urlsafe(32)
 
     # 旧 Cookie の残留削除（移行期の互換）
@@ -107,9 +108,7 @@ def set_auth_cookies(response: Response, username: str, db: Session) -> None:
     set_csrf_cookie(response, csrf_token)
 
     # refresh_jti を DB に保存
-    user = UserRepository(db).get_by_username(username)
-    if user:
-        UserRepository(db).update_refresh_jti(user, jti)
+    UserRepository(db).update_refresh_jti(user, jti)
 
 
 def clear_auth_cookies(response: Response) -> None:

@@ -9,6 +9,7 @@ paths:
 
 - **認証方式**: GitHub OAuth のみ。パスワード認証は実装していない（`users` テーブルにパスワード関連カラムは持たない、OAuth 専用設計）
 - **JWT**: `PyJWT[crypto]`、RS256 署名（`JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY`）
+- **ユーザーの識別子は内部 ID（`users.id`）**: JWT の `sub` に入れる（ADR-0030）。`username` は GitHub 側で変わる表示用の値なので、認証や所有者の判定に使わないこと
 - **トークン有効期間**:
   - アクセストークン: 15 分（Cookie 名 `access_token`）
   - リフレッシュトークン: 7 日（Cookie 名 `refresh_token`）

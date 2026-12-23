@@ -9,19 +9,26 @@
 - /auth/github/callback のトークン交換と Cookie 発行
 """
 
+import json
 import logging
 import os
+from http.cookies import SimpleCookie
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 import httpx
+import jwt
 import pytest
+from app.models import User
 from app.routers.auth.oauth_flow import (
     normalize_frontend_url,
     validate_github_oauth_state,
 )
 from app.routers.auth.token_manager import GITHUB_OAUTH_STATE_COOKIE
 from fastapi import HTTPException
+from sqlalchemy import select
+
+from conftest import _test_public_key
 
 
 def _seed_oauth_state(client, state: str) -> None:
@@ -281,6 +288,65 @@ def test_github_callback_logs_user_id_on_first_login(client, github, caplog) -> 
     records = [r for r in caplog.records if r.getMessage() == "github_user_created"]
     assert len(records) == 1
     assert getattr(records[0], "user_id", None)
+
+
+# ── GitHub のユーザー名の変更・再利用 ───────────────────────────────────────
+
+
+def _login(client, github, *, github_id: int, login: str) -> User:
+    """指定した GitHub アカウントでログインし、対応するユーザーを返す。"""
+    github.user = httpx.Response(200, json={"id": github_id, "login": login})
+    _seed_oauth_state(client, "matching-state")
+    response = _post_callback(client)
+    assert response.status_code == 200, response.text
+    assert response.json()["username"] == login
+    db = client._db_session
+    return db.scalars(select(User).where(User.github_id == github_id)).one()
+
+
+def test_tokens_identify_user_by_internal_id(client, github) -> None:
+    """発行するトークンは、変わり得るユーザー名ではなく内部 ID を識別子に使うこと。"""
+    user = _login(client, github, github_id=1, login="octocat")
+
+    cookie = SimpleCookie(f"session={client.cookies['session']}")
+    session = json.loads(cookie["session"].value)
+    for token in (session["access_token"], session["refresh_token"]):
+        payload = jwt.decode(token, _test_public_key, algorithms=["RS256"])
+        assert payload["sub"] == user.id
+
+
+def test_login_after_github_rename_keeps_the_same_user(client, github) -> None:
+    """GitHub でユーザー名を変えても同じユーザーとしてログインし、表示名が新しくなること。"""
+    before = _login(client, github, github_id=1, login="old-name")
+    user_id = before.id
+
+    after = _login(client, github, github_id=1, login="new-name")
+
+    assert after.id == user_id
+    assert after.username == "new-name"
+
+
+def test_login_with_name_released_by_another_user(client, github) -> None:
+    """他の人が手放したユーザー名でもログインでき、元の持ち主のアカウントと混ざらないこと。"""
+    previous = _login(client, github, github_id=1, login="popular-name")
+    previous_id = previous.id
+
+    newcomer = _login(client, github, github_id=2, login="popular-name")
+    assert newcomer.id != previous_id
+
+    # 元の持ち主は、新しい名前で自分のアカウントに戻れる
+    returned = _login(client, github, github_id=1, login="renamed")
+    assert returned.id == previous_id
+    assert returned.username == "renamed"
+
+
+def test_login_with_name_swapped_between_users(client, github) -> None:
+    """2 人が互いの名前に変えても、それぞれ自分のアカウントにログインできること。"""
+    first_id = _login(client, github, github_id=1, login="name-a").id
+    second_id = _login(client, github, github_id=2, login="name-b").id
+
+    assert _login(client, github, github_id=1, login="name-b").id == first_id
+    assert _login(client, github, github_id=2, login="name-a").id == second_id
 
 
 def _failure_reasons(caplog) -> list[str | None]:
