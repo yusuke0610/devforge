@@ -21,7 +21,7 @@ export const blankResumeQualification: ResumeQualificationItem = {
 export const CAPITAL_UNITS: readonly CapitalUnit[] = ["万円", "百万円", "千万円", "億円"];
 
 /** 資本金の単位の既定値（後方互換のため「千万円」）。 */
-export const DEFAULT_CAPITAL_UNIT: CapitalUnit = "千万円";
+const DEFAULT_CAPITAL_UNIT: CapitalUnit = "千万円";
 
 export const careerTechnologyStackCategories: TechnologyStackCategory[] = [
   "language",
