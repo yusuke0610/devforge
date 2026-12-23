@@ -4,6 +4,8 @@ from pathlib import Path
 
 import markdown
 import weasyprint
+from markdown.inlinepatterns import SubstituteTagInlineProcessor
+from weasyprint.urls import URLFetcher, URLFetcherResponse
 
 from ....core.date_utils import JST
 from ...shared.resume_format import CATEGORY_LABELS as _CATEGORY_LABELS
@@ -27,9 +29,30 @@ def _esc(text: str) -> str:
     return _html_escape(str(text))
 
 
+class _BundledFontFetcher(URLFetcher):
+    """同梱フォント以外の取得をすべて拒否する。
+
+    WeasyPrint は既定で file:// や http:// を取得する。利用者の入力を含む HTML を描画するため、
+    制限しないとサーバー内のファイルの埋め込みや、内部ネットワークへのリクエストに使われる。
+    """
+
+    def fetch(self, url: str, headers: dict | None = None) -> URLFetcherResponse:
+        # 前方一致や scheme での判定は `../` や別ファイルを許すため、完全一致だけを通す。
+        if url != _FONT_PATH.as_uri():
+            raise ValueError("PDF 生成で許可していない URL の取得を拒否しました")
+        return super().fetch(url, headers)
+
+
 def _md(text: str) -> str:
-    """Markdownテキストを安全にHTMLに変換する"""
-    return markdown.markdown(str(text), extensions=["tables"])
+    """Markdown テキストを HTML に変換する。入力に含まれる HTML タグは文字として出力する。"""
+    # Markdown インスタンスは変換中の状態を持つため、スレッド間で共有せず毎回作る。
+    md = markdown.Markdown(extensions=["tables"])
+    md.preprocessors.deregister("html_block")
+    md.inlinePatterns.deregister("html")
+    # 表のセル内で改行する手段は <br> しか無いため、これだけは改行として残す。
+    br_tag = SubstituteTagInlineProcessor(r"(?i:<br\s*/?>)", "br")
+    md.inlinePatterns.register(br_tag, "br_tag", 90)
+    return md.convert(str(text))
 
 
 def _fp(*segments) -> str:
@@ -124,7 +147,7 @@ def _build_project_html(project, fp: str) -> str:
     line1_parts: list[str] = []
     period_str = _format_periods(periods)
     if period_str:
-        line1_parts.append(f'<span data-fp="{fp}.periods">{period_str}</span>')
+        line1_parts.append(f'<span data-fp="{fp}.periods">{_esc(period_str)}</span>')
     if name:
         line1_parts.append(f'<span data-fp="{fp}.name">{_esc(name)}</span>')
     line1 = "　／　".join(line1_parts) if line1_parts else ""
@@ -344,7 +367,7 @@ def _build_html(resume: dict) -> str:
             name = _esc(_a(q, "name"))
             raw_date = _a(q, "acquired_date")
             if raw_date and "-" in raw_date:
-                dp = raw_date.split("-")
+                dp = _esc(raw_date).split("-")
                 if len(dp) == 3:
                     ds = f"{dp[0]}年{dp[1].lstrip('0')}月" f"{dp[2].lstrip('0')}日取得"
                 elif len(dp) == 2:
@@ -392,7 +415,8 @@ def build_resume_pdf(resume: dict) -> bytes:
     )
 
     # target 未指定の write_pdf は bytes を返す（None は出力先を渡したときのみ）。
-    pdf_bytes = weasyprint.HTML(string=full_html).write_pdf()
+    html = weasyprint.HTML(string=full_html, url_fetcher=_BundledFontFetcher())
+    pdf_bytes = html.write_pdf()
     if pdf_bytes is None:
         raise RuntimeError("PDF の生成に失敗しました")
     return pdf_bytes
