@@ -79,7 +79,7 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | [pydantic](https://github.com/pydantic/pydantic) | 2.14.4 | MIT |
 | [pydyf](https://www.courtbouillon.org/pydyf) | 0.12.1 | BSD License |
 | [PyJWT](https://github.com/jpadilla/pyjwt) | 2.15.1 | MIT |
-| [pypdf](https://github.com/py-pdf/pypdf) | 6.21.4 | BSD-3-Clause |
+| [pypdf](https://github.com/py-pdf/pypdf) | 7.4.2 | BSD-3-Clause |
 | [python-dotenv](https://github.com/theskumar/python-dotenv) | 1.2.4 | BSD-3-Clause |
 | [python-multipart](https://github.com/Kludex/python-multipart) | 0.0.32 | Apache-2.0 |
 | [reportlab](https://www.reportlab.com/) | 5.0.1 | BSD License |
