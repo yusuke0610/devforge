@@ -22,8 +22,6 @@ export const ERROR_CODES = [
   "AUTH_REQUIRED",
   // バリデーション
   "VALIDATION_ERROR",
-  // 外部 API
-  "QIITA_RATE_LIMITED",
   // Agent（LLM / ADR-0010。ADR-0027 以降は PDF 取り込みのみが使う）
   "AGENT_LLM_ERROR",
   "AGENT_PARSE_ERROR",
