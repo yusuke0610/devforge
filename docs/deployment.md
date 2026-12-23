@@ -2,78 +2,148 @@
 
 GCP への本番デプロイ手順、OpenTofu によるインフラ構成、CI/CD、ブランチ保護を扱います。
 
-## 本番デプロイ（GCP）
+## 環境を新しく作る手順
 
-### 1. 事前準備
+`dev` → `stg` → `prod` の順に、環境ごとに実施します。作成後の通常のデプロイは GitHub Actions が行います（「CI/CD」を参照）。
+
+### 環境ごとの値
+
+| 項目 | dev | stg | prod |
+|---|---|---|---|
+| GCP プロジェクト / Cloudflare Pages 名の正本 | `infra/environments/dev/terraform.tfvars` | `infra/environments/stg/terraform.tfvars` | `infra/environments/prod/terraform.tfvars` |
+| tfstate バケット | `devforge-tfstate-dev` | `devforge-tfstate-stg` | `devforge-tfstate-prod` |
+| Pages プロジェクト（配信 URL） | `devforge-dev`（`https://devforge-dev.pages.dev`） | `devforge-stg`（`https://devforge-stg.pages.dev`） | `devforge`（`https://devforge.pages.dev`） |
+| デプロイ元ブランチ | `dev` | `stg` | `main` |
+| GitHub Secrets（GCP の鍵） | `GCP_SA_KEY` | `GCP_SA_KEY_STG` | `GCP_SA_KEY_PROD` |
+| GitHub Secrets（Cloud Run の URL） | `CLOUD_RUN_URL_DEV` | `CLOUD_RUN_URL_STG` | `CLOUD_RUN_URL_PROD` |
+
+### 1. GCP の事前準備
 
 ```bash
-export PROJECT_ID=<your-gcp-project-id>   # 例: devforge-prod-xxxxxxxx
+export PROJECT_ID=<terraform.tfvars の project_id>
 export ENV=<dev|stg|prod>
 export REGION=asia-northeast1
 
-# gcloud 認証
+# gcloud 認証（ADC は tofu と GCS backend が使う）
 gcloud auth login
+gcloud auth application-default login
 gcloud config set project ${PROJECT_ID}
 
-# 必要な GCP API を有効化
-gcloud services enable artifactregistry.googleapis.com
-gcloud services enable run.googleapis.com
-gcloud services enable secretmanager.googleapis.com
-```
+# tofu 自身が動くために必要な API だけを手動で有効化する。
+# Cloud Run や Secret Manager などアプリが使う API は tofu が有効化する
+# （正本: infra/modules/devforge_stack/main.tf の required_apis）
+gcloud services enable serviceusage.googleapis.com cloudresourcemanager.googleapis.com \
+  iam.googleapis.com
 
-### 2. OpenTofu でインフラを構築する
-
-CLI は Nix 管理。`nix develop` シェル内で `tofu` を利用する（または `make infra-*` ターゲットを使う）。
-
-```bash
-# GCS tfstate バケットを作成（初回のみ）
+# tfstate 用バケット（初回のみ）
 gcloud storage buckets create gs://devforge-tfstate-${ENV} \
   --location=${REGION} --uniform-bucket-level-access
 
-# インフラ構築
-nix develop --command bash -c "cd infra/environments/${ENV} && tofu init && tofu plan && tofu apply"
+# GitHub Actions がデプロイに使うサービスアカウント。権限は tofu が付与するため、
+# 先に作っておくこと（terraform.tfvars の deployer_service_account_email と同じ名前）
+gcloud iam service-accounts create devforge-github-deploy
 ```
 
-構成: `infra/environments/{dev|stg|prod}`, `infra/modules/`
-モジュールの詳細・運用ルール・state 移行については下記「インフラ構成（OpenTofu）」を参照。
+### 2. Claude の利用を申請する（Vertex AI Model Garden）
 
-### 3. Docker イメージをビルドして push する
+PDF 取り込みは Vertex AI 経由で Claude を使います（ADR-0015）。API の有効化とは別に、**GCP プロジェクトごとにモデルの利用申請が必要で、OpenTofu では自動化できません**。済んでいないと PDF 取り込みだけが 502 で失敗します。
 
-> **注意**: Apple Silicon Mac（M1/M2/M3）は必ず `--platform linux/amd64` を付けること。
-> 省略すると Cloud Run で `exec format error` が発生する。
+1. Google Cloud コンソールで対象のプロジェクトを選び、Vertex AI の Model Garden を開く
+2. `Claude Haiku 4.5` を検索して開き、「有効にする」から申請フォームに入力して規約に同意する
+3. モデルのページで、`asia-southeast1`（Singapore。`VERTEX_ANTHROPIC_LOCATION` の既定値）で使えることを確認する
+
+使うモデルの正本は `backend/app/services/agent/model_catalog.py` です。モデルを変えたときは、新しいモデルでも申請してください。
+
+### 3. OpenTofu でインフラを作る
+
+CLI は Nix devshell の `tofu` を使います。先に次の値を環境変数で渡します。
 
 ```bash
-# Docker → Artifact Registry の認証設定（初回のみ）
-gcloud auth configure-docker ${REGION}-docker.pkg.dev
-
-# ビルド → タグ付け → push
-docker build --platform linux/amd64 -t devforge-${ENV} ./backend
-docker tag devforge-${ENV} ${REGION}-docker.pkg.dev/${PROJECT_ID}/devforge-${ENV}/devforge-${ENV}:latest
-docker push ${REGION}-docker.pkg.dev/${PROJECT_ID}/devforge-${ENV}/devforge-${ENV}:latest
+export TF_VAR_turso_api_token="$(turso auth token)"   # 事前準備: docs/data-model.md
+export TF_VAR_cloudflare_api_token=<Cloudflare API トークン>
+export TF_VAR_cloudflare_account_id=<Cloudflare アカウント ID>
+export TF_VAR_alert_email=<アラートの通知先>
 ```
 
-### 4. Cloud Run にデプロイする
+Cloud Run はシークレットの値（version）が無いと起動できません。**初回だけ、シークレットの入れ物と DB を先に作り、値を入れてから全体を適用します。**
 
 ```bash
-gcloud run deploy devforge-${ENV} \
-  --image ${REGION}-docker.pkg.dev/${PROJECT_ID}/devforge-${ENV}/devforge-${ENV}:latest \
-  --region ${REGION} \
-  --platform managed
+cd infra/environments/${ENV}
+nix develop --command tofu init
 
-# デプロイ確認（URL取得）
-gcloud run services describe devforge-${ENV} --region ${REGION} \
-  --format "value(status.url)"
+# (1) シークレットの入れ物と Turso の DB だけを先に作る
+nix develop --command tofu apply \
+  -target='module.devforge_stack.module.cloud_run.google_secret_manager_secret.app' \
+  -target='module.devforge_stack.module.turso'
+
+# (2) 下記「シークレットの値を登録する」を実施する
+
+# (3) 全体を適用する。2 回目以降の変更はこれだけでよい
+nix develop --command tofu plan
+nix develop --command tofu apply
 ```
 
-秘密情報（`ADMIN_TOKEN` 等）は Secret Manager 経由の環境変数注入を推奨。
-GitHub OAuth の `state` は backend 側 Cookie で検証されるため、`CORS_ORIGINS` と Cookie 設定を環境に合わせて揃えること。
+初回の Cloud Run は公開の hello イメージで起動します。アプリのイメージは手順 5 で反映されます。
 
-### 5. トラブルシューティング
+#### シークレットの値を登録する
+
+Cloud Run が常に参照するもの（正本: `infra/modules/cloud_run/main.tf` の `local.required_secret_env`）と、`enable_github_oauth = true`（現在は全環境）のときに参照するものです。値は環境ごとに別のものを使ってください。
+
+| シークレット | 値の用意 |
+|---|---|
+| `devforge-<env>-jwt-private-key` / `devforge-<env>-jwt-public-key` | `make generate-keys` で生成した鍵の組 |
+| `devforge-<env>-admin-token` | `openssl rand -hex 32` |
+| `devforge-<env>-internal-secret` | `openssl rand -hex 32`。**同じ値を手順 4 で Cloudflare Pages にも登録する** |
+| `devforge-<env>-turso-auth-token` | `turso db tokens create devforge-<env>`（[data-model.md](./data-model.md)「Turso セットアップ」） |
+| `devforge-<env>-github-client-id` / `devforge-<env>-github-client-secret` | 環境ごとに登録した GitHub OAuth App の値 |
+
+```bash
+# 値は引数に書かず標準入力から渡す（シェルの履歴に残さない）。末尾の改行は値に含めない
+openssl rand -hex 32 | tr -d '\n' | gcloud secrets versions add devforge-${ENV}-admin-token --data-file=-
+
+# 登録した値を後から取り出す（手順 4 で internal-secret を Pages に登録するときなど）
+gcloud secrets versions access latest --secret=devforge-${ENV}-internal-secret
+```
+
+GitHub OAuth App の Authorization callback URL は `<配信 URL>/github/callback` です。
+
+### 4. Cloudflare Pages と GitHub を設定する
+
+1. Cloudflare ダッシュボードの Pages プロジェクト → Settings → Environment Variables に `INTERNAL_SECRET` を登録する（手順 3 と同じ値。無いと API がすべて 403 になる）
+2. GitHub Secrets に、環境ごとの GCP の鍵と Cloud Run の URL（上の表）、全環境共通の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` を登録する
+
+```bash
+# Cloud Run の URL（CLOUD_RUN_URL_* に登録する値）
+gcloud run services describe devforge-${ENV} --region ${REGION} --format "value(status.url)"
+```
+
+### 5. アプリをデプロイする
+
+リポジトリ変数 `DEPLOY_ENABLED` を `true` にし（「自動デプロイの有効化・停止」を参照）、対象ブランチへ push します。`prod` の前に `stg` で動作を確認してください。
+
+CI を使わず手元からイメージを反映する場合は次のとおりです。
+
+> **注意**: 本番は `linux/amd64` です。イメージの中で Nix build をするため、Apple Silicon の Mac では amd64 のエミュレーションが成立しません。CI でビルドしてください。
+
+```bash
+gcloud auth configure-docker ${REGION}-docker.pkg.dev   # 初回のみ
+
+IMAGE=${REGION}-docker.pkg.dev/${PROJECT_ID}/devforge-${ENV}/devforge-${ENV}:$(git rev-parse HEAD)
+# build context はリポジトリルート（Dockerfile が flake.nix を参照するため / ADR-0021）
+docker build -f backend/Dockerfile -t ${IMAGE} .
+docker push ${IMAGE}
+gcloud run deploy devforge-${ENV} --image ${IMAGE} --region ${REGION}
+```
+
+### トラブルシューティング
 
 | エラー | 原因 | 対処 |
 |---|---|---|
 | `Error 403: ... is disabled` | GCP API が未有効 | `gcloud services enable <API名>` |
-| `exec format error` | Apple Silicon で `--platform linux/amd64` が未指定 | 上記手順3でビルドし直す |
+| `exec format error` | arm64 でビルドしたイメージを配備した | CI（amd64）でビルドし直す |
+| Cloud Run が `secret ... versions/latest was not found` で起動しない | シークレットの値が未登録 | 手順 3 の表のシークレットをすべて登録する |
+| API がすべて 403 になる | Cloudflare Pages の `INTERNAL_SECRET` が未登録、または値が不一致 | 手順 4 の値を Secret Manager と揃える |
+| PDF 取り込みだけが 502 になる | Claude の利用申請が未完了 | 手順 2 を実施する |
 | `deletion protection is enabled` | OpenTofu destroy 時 | リソースの `deletion_protection = false` に変更 → `apply` → `destroy` |
 
 ## インフラ構成（OpenTofu）
@@ -85,33 +155,38 @@ GCP インフラストラクチャを OpenTofu で管理しています。CLI �
 ```text
 infra/
 ├── environments/
-│   ├── dev/          # 開発環境
-│   ├── stg/          # ステージング環境
-│   └── prod/         # 本番環境
+│   ├── shared/       # 全環境共通の定義（各環境からは symlink で参照）
+│   ├── dev/          # 開発環境（固有なのは backend.tf と terraform.tfvars だけ）
+│   ├── stg/          # ステージング環境（同上）
+│   └── prod/         # 本番環境（同上）
 └── modules/
+    ├── devforge_stack/      # 下のモジュールを束ねる（各環境が呼ぶのはこれだけ）
     ├── artifact_registry/   # Docker イメージリポジトリ
     ├── cloud_run/           # Cloud Run サービス + Secret Manager
-    ├── cloudflare/          # Cloudflare Pages + DNS
+    ├── cloudflare/          # Cloudflare Pages
     ├── monitoring/          # Cloud Monitoring アラート
-    └── service_account/     # Cloud Run 用サービスアカウント
+    ├── service_account/     # Cloud Run 用サービスアカウント
+    └── turso/               # Turso の DB
 ```
 
 ### モジュール
 
 | モジュール | 概要 |
 |---|---|
-| `service_account` | Cloud Run ランタイム用のサービスアカウント |
+| `devforge_stack` | 下のモジュールの組み合わせと、必要な GCP API の有効化 |
+| `service_account` | Cloud Run ランタイム用のサービスアカウントと、デプロイ用アカウントへの権限付与 |
 | `artifact_registry` | Docker イメージの Artifact Registry リポジトリ |
 | `cloud_run` | Cloud Run サービス、Secret Manager シークレット、IAM |
-| `cloudflare` | Cloudflare Pages プロジェクトと DNS レコード |
-| `monitoring` | Cloud Run エラーレート等のアラート設定 |
+| `cloudflare` | Cloudflare Pages プロジェクト |
+| `monitoring` | 死活・エラー率・認証失敗などのアラート（[runbooks/alert-policies.md](./runbooks/alert-policies.md)） |
+| `turso` | Turso (libSQL) の DB 本体 |
 
-> **DB は Turso (libSQL) に移行済み**。GCS の SQLite バックアップ用バケット (`storage` モジュール) は廃止済み。Turso のリソースは OpenTofu 外（`turso CLI` 手動）で管理（[data-model.md](./data-model.md) の「Turso CLI セットアップ」参照）。
+> Turso の DB 本体は OpenTofu で管理します。auth token だけは、state に残さないため CLI で発行して Secret Manager に登録します（[data-model.md](./data-model.md)「Turso セットアップ」）。
 
 ### バージョン管理
 
 - OpenTofu 本体: 各環境の `versions.tf` で `required_version` を固定（~> 1.8）
-- インフラテンプレート: 各環境の `terraform.tfvars` で `template_version` を管理
+- インフラテンプレート: 各環境の `terraform.tfvars` の `template_version`（output に出すだけの目印で、リソースには影響しない）
 
 ### ローカル検証コマンド
 
@@ -136,28 +211,11 @@ GCS backend を使用しているため、`tofu init` 時にバックエンド�
 nix develop --command bash -c "cd infra/environments/dev && tofu init && tofu plan"
 ```
 
-Cloud Run サービスを OpenTofu で初回作成する場合は、`modules/cloud_run/main.tf` の `local.bootstrap_image` に定義された公開 hello イメージで起動します。Artifact Registry にアプリイメージが push されていなくても初回 apply が成立します。
-
-GitHub Actions はその後 `gcloud run deploy` で新しいリビジョンを配備します。OpenTofu では Cloud Run の `image` 差分を無視するため、後続の `apply` で CI 配備済みイメージへ巻き戻しません。
-
-Secret Manager は secret 本体だけでなく secret version が必要です。Cloud Run は以下の secret を**常に注入する**（`infra/modules/cloud_run/main.tf` の `local.required_secret_env`）ため、起動前にすべての version を追加してください。version が無いと Cloud Run が起動に失敗します。
-
-- `devforge-<env>-admin-token`
-- `devforge-<env>-jwt-private-key` / `devforge-<env>-jwt-public-key`（`make generate-keys` で生成）
-- `devforge-<env>-internal-secret`
-- `devforge-<env>-turso-auth-token`
-- `devforge-<env>-stripe-secret-key` / `devforge-<env>-stripe-webhook-secret`（クレジット課金 / ADR-0012 Phase 2）
-
-以下は条件付きで、有効化した環境だけ version を追加すれば足ります（無効なら未投入でもデプロイ・起動可能）。
-
-- GitHub OAuth（`enable_github_oauth = true`）: `devforge-<env>-github-client-id` / `devforge-<env>-github-client-secret`
-- OpenAI（`enable_extra_llm_providers = true` / ADR-0013）: `devforge-<env>-openai-api-key`
-
-Anthropic（Claude）と Gemini は Vertex AI（サービスアカウント → ADC 認証）経由のため API キーの secret は不要です（ADR-0015 で `anthropic-api-key` / `google-api-key` の注入を廃止済み）。
+Cloud Run の `image` の差分は OpenTofu では無視します。GitHub Actions が配備したイメージを、後の `apply` で巻き戻さないためです。
 
 ### 運用ルール
 
-- `dev` → `stg` → `prod` の順で `template_version` を更新
+- `dev` → `stg` → `prod` の順に `plan` を確認して `apply` する
 - `main` マージ前に GitHub Actions の `OpenTofu CI` が成功していることを確認
 
 ### State 移行（resume_stack からの移行）
@@ -223,7 +281,12 @@ gh variable delete DEPLOY_ENABLED            # 停止
 3. 以下を有効化
    - `Require a pull request before merging`
    - `Require status checks to pass before merging`
-     - `test`
+     - `tests / test-web`
+     - `tests / test-backend`
+     - `tests / test-e2e`
+     - `tests / codegen-drift`
+     - `tests / lint-ssot`
+     - `tests / smoke-backend`
      - `opentofu-fmt`
      - `opentofu-validate-dev`
      - `opentofu-validate-stg`
