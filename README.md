@@ -69,7 +69,7 @@ graph TB
         TursoDB["Turso DB: devforge-{env}<br/>libSQL（nrt リージョン）"]
     end
 
-    subgraph "GCP Project: <PROJECT_ID>"
+    subgraph "GCP Project: {PROJECT_ID}"
         subgraph "Cloud Storage"
             TfstateBucket["GCS: devforge-tfstate-{env}<br/>OpenTofu State"]
         end
