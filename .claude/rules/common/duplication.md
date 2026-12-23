@@ -79,6 +79,7 @@ CLAUDE.md にある通り「PEP8 を守るな、PEP8 を理解した上で抽象
 1. **エラーコード**: backend の `app/core/errors.py` を Single Source of Truth とし、web の `utils/appError.ts` は OpenAPI 経由で同期できないか検討する
 2. **環境変数名**: backend の `app/core/settings.py` で定義したフィールド名を、infra 側 (`infra/modules/cloud_run/main.tf` の `env` ブロック) と CI (`.github/workflows/ci.yml`) で参照する。リテラル文字列のコピペは避ける
 3. **手順書 / README / docs**: 重複しがちな手順は `docs/` に正本を置き、README からはリンクで参照する
+4. **技術カテゴリの表示名**: backend の `CATEGORY_LABELS`（PDF / Markdown）と web の `careerTechnologyStackCategoryLabels`（画面）は言語境界の複製として残し、一致を `backend/tests/test_technology_category_sync.py` が検証する
 
 ## 検知の運用
 
