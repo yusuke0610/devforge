@@ -10,7 +10,13 @@ import asyncio
 import json
 
 import pytest
-from app.services.agent.llm.base import AgentResponseParseError, LLMClient, LLMError, LLMResult
+from app.services.agent.llm.base import (
+    AgentResponseParseError,
+    LLMClient,
+    LLMError,
+    LLMOutputTruncatedError,
+    LLMResult,
+)
 from app.services.agent.resume_import import import_service
 from app.services.agent.resume_import.import_service import run_resume_import
 
@@ -111,3 +117,15 @@ def test_run_resume_import_llm_error_on_retry_carries_usage(monkeypatch) -> None
     assert len(fake.calls) == 2
     assert excinfo.value.usage is not None
     assert excinfo.value.usage.input_tokens == 10  # 1 回目のみ確定
+
+
+def test_run_resume_import_does_not_retry_truncated_output(monkeypatch) -> None:
+    """出力の途切れは再生成しても直らないため、1 回目でそのまま伝播すること。"""
+    fake = _mock_llm(
+        monkeypatch, [LLMOutputTruncatedError("truncated"), _import_json(full_name="山田 太郎")]
+    )
+
+    with pytest.raises(LLMOutputTruncatedError):
+        _run(run_resume_import("haiku", "抽出済みテキスト"))
+
+    assert len(fake.calls) == 1

@@ -16,7 +16,11 @@ from ..core.security.dependencies import limiter
 from ..db import get_db
 from ..models import User
 from ..schemas.agent import ResumeImportResponse
-from ..services.agent.llm.base import AgentResponseParseError, LLMError
+from ..services.agent.llm.base import (
+    AgentResponseParseError,
+    LLMError,
+    LLMOutputTruncatedError,
+)
 from ..services.agent.resume_import.import_service import run_resume_import
 from ..services.agent.resume_import.text_extract import (
     PdfExtractionError,
@@ -78,6 +82,13 @@ async def import_resume_pdf(
     # 構造化抽出（Claude Haiku 固定 / ADR-0023）。失敗契約は ADR-0010 の Agent エラー契約に従う
     try:
         result = await run_resume_import("haiku", text)
+    except LLMOutputTruncatedError:
+        # LLMError の派生のため先に判定する。再実行しても直らないので入力側の問題として伝える
+        raise_app_error(
+            status_code=422,
+            code=ErrorCode.VALIDATION_ERROR,
+            message=get_error("agent.import_output_truncated"),
+        )
     except LLMError:
         raise_app_error(
             status_code=502,

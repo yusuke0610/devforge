@@ -123,6 +123,17 @@ def test_import_pdf_llm_failure_returns_502(client: TestClient, monkeypatch) -> 
     assert res.json()["code"] == "AGENT_LLM_ERROR"
 
 
+def test_import_pdf_truncated_output_returns_422(client: TestClient, monkeypatch) -> None:
+    """出力が途切れた場合は、一部だけを返さず、文章量が多いことを 422 で伝える。"""
+    from app.services.agent.llm.base import LLMOutputTruncatedError
+
+    _mock_llm(monkeypatch, error=LLMOutputTruncatedError("truncated"))
+    res = _upload(client, _text_pdf())
+    assert res.status_code == 422
+    assert res.json()["code"] == "VALIDATION_ERROR"
+    assert "最後まで読み取れませんでした" in res.json()["message"]
+
+
 def test_import_pdf_parse_failure_returns_502(client: TestClient, monkeypatch) -> None:
     """LLM 応答が不正 JSON（リトライ後も失敗）は 502 AGENT_PARSE_ERROR。"""
     _mock_llm(monkeypatch, response="not a json at all")

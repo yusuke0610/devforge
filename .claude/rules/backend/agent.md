@@ -30,7 +30,7 @@ backend/
 │       ├── _utils.py              # 各機能の _parse_* 共通ヘルパ
 │       ├── rate_limit.py          # ユーザ単位の日次上限（AGENT_DAILY_LIMIT）
 │       ├── llm/
-│       │   ├── base.py            # LLMClient 抽象・LLMError・AgentResponseParseError
+│       │   ├── base.py            # LLMClient 抽象・LLMError・LLMOutputTruncatedError・AgentResponseParseError
 │       │   ├── anthropic_client.py # Claude Haiku（本番 / Vertex AI(ADC)）
 │       │   ├── ollama_client.py   # ローカル開発（LLM_LOCAL_OLLAMA）
 │       │   ├── retry.py           # 「呼び出し → パース → 違反時 1 回だけ再生成」の共通ループ
@@ -119,6 +119,8 @@ ADR-0013 のマルチプロバイダ（Anthropic / Gemini / OpenAI）は **ADR-0
 ```
 
 超過した文字列を切り詰めて返すことは**禁止**（途中で切れた経歴書は品質として不可）。
+出力上限で途切れた応答も同じ扱いにする。途切れた tool input は後半が欠けたまま検証を通るため、
+`anthropic_client.py` が `stop_reason` を見て、中身を読む前にエラーにする。
 
 ## エラー契約（変えてはいけない）
 
@@ -126,6 +128,7 @@ ADR-0013 のマルチプロバイダ（Anthropic / Gemini / OpenAI）は **ADR-0
 |---|---|---|
 | LLM 呼び出し失敗 | 502 | `AGENT_LLM_ERROR` |
 | LLM 応答のパース / スキーマ違反（リトライ後も失敗） | 502 | `AGENT_PARSE_ERROR` |
+| LLM の出力が上限で途切れた（`LLMOutputTruncatedError`。再実行しても直らないためリトライしない） | 422 | `VALIDATION_ERROR` |
 | レート制限超過（分単位） | 429 | — |
 | 日次上限超過（`AGENT_DAILY_LIMIT`） | 429 | `AGENT_DAILY_LIMIT_EXCEEDED` |
 

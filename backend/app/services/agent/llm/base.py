@@ -45,6 +45,14 @@ class LLMError(Exception):
         self.usage = usage
 
 
+class LLMOutputTruncatedError(LLMError):
+    """出力がトークン上限で途切れた。
+
+    入力が長い限り再実行しても同じ結果になるため、リトライの対象にしない。
+    router は「文章量が多い」ことを 422 で伝える。
+    """
+
+
 class AgentResponseParseError(Exception):
     """LLM 応答の JSON パースまたはスキーマ検証に失敗。
 

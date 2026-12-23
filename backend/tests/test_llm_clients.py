@@ -119,6 +119,7 @@ def test_anthropic_client_returns_text_and_usage(monkeypatch) -> None:
     )
     response = SimpleNamespace(
         content=[block],
+        stop_reason="tool_use",
         usage=SimpleNamespace(input_tokens=110, output_tokens=22),
     )
     _patch_anthropic(monkeypatch, response=response)
@@ -166,6 +167,7 @@ def test_anthropic_client_no_tool_use_block_raises(monkeypatch) -> None:
 
     response = SimpleNamespace(
         content=[SimpleNamespace(type="text")],
+        stop_reason="end_turn",
         usage=SimpleNamespace(input_tokens=10, output_tokens=0),
     )
     _patch_anthropic(monkeypatch, response=response)
@@ -175,6 +177,53 @@ def test_anthropic_client_no_tool_use_block_raises(monkeypatch) -> None:
             client.generate("s", [{"role": "user", "content": "x"}],
                             build_import_output_schema(), "claude-haiku-4-5")
         )
+
+
+@pytest.mark.parametrize("stop_reason", ["max_tokens", "model_context_window_exceeded"])
+def test_anthropic_client_truncated_output_raises(monkeypatch, stop_reason: str) -> None:
+    """出力上限で途切れた応答は、読めた分があっても専用エラーにする。
+
+    途切れた tool input は後半のフィールドが欠けた dict になり、そのまま返すと
+    「職歴の無い経歴書」として正常に扱われてしまうため。
+    """
+    from app.services.agent.llm.anthropic_client import AnthropicClient
+    from app.services.agent.llm.base import LLMOutputTruncatedError
+
+    response = SimpleNamespace(
+        content=[SimpleNamespace(type="tool_use", input={"full_name": "山田 太郎"})],
+        stop_reason=stop_reason,
+        usage=SimpleNamespace(input_tokens=110, output_tokens=16000),
+    )
+    _patch_anthropic(monkeypatch, response=response)
+    client = AnthropicClient()
+    with pytest.raises(LLMOutputTruncatedError):
+        asyncio.run(
+            client.generate("s", [{"role": "user", "content": "x"}],
+                            build_import_output_schema(), "claude-haiku-4-5")
+        )
+
+
+def test_anthropic_client_bounds_total_wait(monkeypatch) -> None:
+    """SDK 内部の再試行も含めた待ち時間に上限があり、超えたら LLMError になる。"""
+    from app.services.agent.llm import anthropic_client
+    from app.services.agent.llm.anthropic_client import AnthropicClient
+
+    async def never_returns(**kwargs):
+        await asyncio.Event().wait()
+
+    create = _patch_anthropic(monkeypatch)
+    create.side_effect = never_returns
+    monkeypatch.setattr(anthropic_client, "_TIMEOUT_SECONDS", 0.01)
+    client = AnthropicClient()
+
+    async def run() -> None:
+        # 上限が効かない場合にテストが止まらないよう、外側にも制限を置く
+        async with asyncio.timeout(1):
+            await client.generate("s", [{"role": "user", "content": "x"}],
+                                  build_import_output_schema(), "claude-haiku-4-5")
+
+    with pytest.raises(LLMError, match="Anthropic API error"):
+        asyncio.run(run())
 
 
 # ---- OllamaClient ----
