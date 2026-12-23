@@ -6,13 +6,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI, HTTPException, Request, Response  # noqa: E402
+from fastapi import FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from slowapi.errors import RateLimitExceeded  # noqa: E402
 from slowapi.middleware import SlowAPIMiddleware  # noqa: E402
-from starlette.middleware.base import BaseHTTPMiddleware  # noqa: E402
 
 from .core import env_keys  # noqa: E402
 from .core.errors import (  # noqa: E402
@@ -27,7 +26,9 @@ from .core.security.csrf import CSRFMiddleware  # noqa: E402
 from .core.security.dependencies import limiter  # noqa: E402
 from .core.settings import get_cors_origins, get_environment, get_internal_secret  # noqa: E402
 from .db.bootstrap import bootstrap  # noqa: E402
+from .middleware.internal_secret import InternalSecretMiddleware  # noqa: E402
 from .middleware.request_id import RequestIDMiddleware  # noqa: E402
+from .middleware.security_headers import SecurityHeadersMiddleware  # noqa: E402
 from .routers import (  # noqa: E402
     agent_router,
     auth_router,
@@ -127,60 +128,6 @@ async def _unhandled_exception_handler(request: Request, exc: Exception):
             error_id=error_id,
         ).model_dump(exclude_none=True),
     )
-
-
-# INTERNAL_SECRET 検証をスキップするパス（ヘルスチェックのみ）
-_INTERNAL_SECRET_SKIP_PATHS = {"/health"}
-_INTERNAL_SECRET_HEADER = "x-internal-secret"
-
-
-class InternalSecretMiddleware(BaseHTTPMiddleware):
-    """Cloudflare Pages 以外からの直接アクセスを遮断するミドルウェア。
-
-    CF Pages の Functions が X-Internal-Secret ヘッダーを付与し、
-    Cloud Run 側で値を照合することで多層防御を実現する。
-    local 環境（ENVIRONMENT=local）では検証をスキップする。
-    """
-
-    def __init__(self, app, secret: str, env: str) -> None:
-        super().__init__(app)
-        self._secret = secret
-        self._skip = env == "local"
-
-    async def dispatch(self, request: Request, call_next) -> Response:
-        if self._skip or request.url.path in _INTERNAL_SECRET_SKIP_PATHS:
-            return await call_next(request)
-
-        incoming = request.headers.get(_INTERNAL_SECRET_HEADER, "")
-        # secrets.compare_digest で timing-safe 比較する
-        import secrets as _secrets
-
-        if not self._secret or not _secrets.compare_digest(incoming, self._secret):
-            return JSONResponse(status_code=403, content={"detail": "forbidden"})
-
-        return await call_next(request)
-
-
-class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """レスポンスにセキュリティヘッダーを付与するミドルウェア。"""
-
-    async def dispatch(self, request: Request, call_next) -> Response:
-        response = await call_next(request)
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["X-XSS-Protection"] = "1; mode=block"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; "
-            "script-src 'self'; "
-            "style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data: blob:; "
-            "font-src 'self'; "
-            "connect-src 'self' https://api.github.com https://github.com; "
-            "frame-ancestors 'none'"
-        )
-        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
-        return response
 
 
 app.add_middleware(SecurityHeadersMiddleware)
