@@ -43,19 +43,27 @@ jobs:
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         with:
+          # 各環境の *.tf は infra/environments/shared/ への symlink が中心なので、
+          # 実体側の変更でも全環境を検証する。
           filters: |
             infra:
               - 'infra/**'
               - '.github/workflows/opentofu-ci.yml'
             dev:
               - 'infra/environments/dev/**'
+              - 'infra/environments/shared/**'
               - 'infra/modules/**'
+              - '.github/workflows/opentofu-ci.yml'
             stg:
               - 'infra/environments/stg/**'
+              - 'infra/environments/shared/**'
               - 'infra/modules/**'
+              - '.github/workflows/opentofu-ci.yml'
             prod:
               - 'infra/environments/prod/**'
+              - 'infra/environments/shared/**'
               - 'infra/modules/**'
+              - '.github/workflows/opentofu-ci.yml'
 
   opentofu-fmt:
     runs-on: ubuntu-latest
