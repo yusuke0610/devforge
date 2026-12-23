@@ -40,7 +40,6 @@ module "devforge_stack" {
   environment                    = var.environment
   project_id                     = var.project_id
   app_name                       = var.app_name
-  template_version               = var.template_version
   region                         = var.region
   deployer_service_account_email = var.deployer_service_account_email
 
