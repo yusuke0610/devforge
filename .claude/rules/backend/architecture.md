@@ -23,7 +23,9 @@ backend/app/
 │       ├── csrf.py
 │       └── dependencies.py
 ├── middleware/
-│   └── request_id.py    # リクエスト ID 付与
+│   ├── internal_secret.py   # Cloudflare Pages を経由しない直接アクセスの拒否
+│   ├── request_id.py        # リクエスト ID 付与
+│   └── security_headers.py  # セキュリティヘッダーの付与
 ├── db/                  # DB 接続・bootstrap・migration 補助
 │   ├── database.py
 │   ├── bootstrap.py
