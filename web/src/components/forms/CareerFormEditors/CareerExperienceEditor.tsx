@@ -70,6 +70,7 @@ export function CareerExperienceEditor({
   focusNonce = 0,
 }: CareerExperienceEditorProps) {
   const fieldDirty = dirty?.fields;
+  const periodError = validateDateRange(exp.start_date, exp.end_date, exp.is_current);
 
   /** この経歴の指定フィールドがバリデーション失敗対象か */
   const expField = (field: "company" | "business_description" | "start_date" | "end_date" | "description") =>
@@ -210,9 +211,9 @@ export function CareerExperienceEditor({
             </label>
           )}
         </div>
-        {validateDateRange(exp.start_date, exp.end_date, exp.is_current) && (
+        {periodError && (
           <p className={shared.error} style={{ fontSize: "0.85rem" }}>
-            {validateDateRange(exp.start_date, exp.end_date, exp.is_current)}
+            {periodError}
           </p>
         )}
 
