@@ -23,6 +23,7 @@
 | [ADR-0023](./0023-remove-billing-multiprovider.md) | プリペイド課金・マルチプロバイダの撤去と Haiku 無料一本化 | LLM / Agent | 課金の壁を撤去し Haiku 無料一本化 + ユーザ単位レート制限へ縮退。Anthropic は Vertex(ADC) 維持、Gemini/OpenAI/Stripe を撤去 |
 | [ADR-0024](./0024-pdf-resume-import.md) | 手持ち PDF 経歴書のフォーム流し込み（AI 抽出の再導入） | LLM / Agent | 空フォーム離脱の解消。テキスト埋め込み PDF を pypdf 抽出 + Haiku 構造化で Resume 互換 payload に。同期・DB 非更新でフォーム注入（#524）へ渡す。ADR-0004→0008 で撤去した AI 抽出を ADR-0010 の不変条件で再導入 |
 | [ADR-0027](./0027-simplify-to-resume-builder.md) | GitHub 連携・Agent チャットの撤去と経歴書ビルダーへの縮小 | プロダクト / 機能整理 | 「入力 → 出力」に絞る。GitHub 連携・ドラフト生成・チャットと、それ専用の非同期タスク・通知・Redis・トークン暗号化を全量撤去。ログイン（0002）と PDF 取り込み（0024）は存続 |
+| [ADR-0028](./0028-nix-provided-docker-runtime.md) | ローカル Docker 実行環境の Nix 提供（Docker Desktop 非依存化） | 開発プロセス / 品質 | macOS の Docker 実行環境（Colima + CLI）を devshell で提供。初回の `docker` 実行時に VM を起動し、状態はプロジェクト専用に分離 |
 
 ## 全 ADR 一覧
 
@@ -58,6 +59,7 @@
 | [ADR-0025](./0025-resume-draft-form-injection.md) | 経歴書ドラフトのフォーム流し込み（payload の JSON 公開） | Superseded by ADR-0027 | LLM / Agent | 継承: 0010（DB 非更新）、0018・0020（生成設計は不変）。手本: 0024（注入機構 #524）。実装: #525。0026 が注入のマージ規則（配列の置換）を改訂 | P4・P5・P6 |
 | [ADR-0026](./0026-resume-draft-project-scope.md) | 経歴書ドラフトのプロジェクト明細化と候補選択制への縮小 | Superseded by ADR-0027 | LLM / Agent | 改訂: 0018（出力単位・キャッシュ保存内容）、0025（注入のマージ規則）。継承: 0010（DB 非更新）、0016（機械=幅/人間=深さ）、0020（非同期構造は不変）。手本: 0022（縮小/撤去の判断軸） | P4・P5・P6・P1 |
 | [ADR-0027](./0027-simplify-to-resume-builder.md) | GitHub 連携・Agent チャットの撤去と経歴書ビルダーへの縮小 | Accepted | プロダクト / 機能整理 | Supersedes: 0010（チャット。不変条件は 0024 へ継承）・0016・0018・0020・0025・0026。存続: 0002・0024。手本: 0022・0008 | P6・P1・P5 |
+| [ADR-0028](./0028-nix-provided-docker-runtime.md) | ローカル Docker 実行環境の Nix 提供（Docker Desktop 非依存化） | Accepted | 開発プロセス / 品質 | 関連: 0021（devshell 集約を Docker まで拡張）、0014（flake.lock の追従） | P7・P6 |
 
 ## テーマ別の決定系統
 
@@ -130,6 +132,7 @@ graph LR
     D0021["0021<br/>Nix フル化(.venv廃止)"]
     D0014 -.->|"依存固定運用を継承"| D0021
     D0017 -.->|"uv 非管理前提を更新"| D0021
+    D0021 -.->|"devshell 集約を拡張"| D0028["0028<br/>Docker 実行環境の Nix 提供"]
 ```
 
 「正本を 1 つに定め、複製との乖離は機械で検知する」（0007）、「依存は固定し、追従は自動化する」（0014）、「テストの検出力自体を計測する」（0017）、「テストを先に書くプロセスを機械ゲートで支える」（0019。0017 の事後計測と対になる事前プロセス）という、**プロダクト機能ではなく開発体験そのものへの投資**の系統。`docs/metrics/ai-friendliness.md` はこの系統の効果を月次で観測するダッシュボード。0021 は 0014 の依存固定運用を継承しつつ、backend の Python 環境を Nix でフルマネージド化して `.venv` を廃止した（devshell / CI / 本番 Dockerfile の 3 経路を flake + uv.lock に一元化。0017 の「uv 非管理・requirements.txt が lockfile」前提も更新済み）。

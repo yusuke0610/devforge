@@ -1,6 +1,6 @@
 .PHONY: help \
 	setup install-hooks install-backend install-web generate-keys \
-	dev dev-build dev-down dev-web preview-web dev-proxy dev-proxy-only stripe-webhook \
+	dev dev-build dev-down docker-stop dev-web preview-web dev-proxy dev-proxy-only stripe-webhook \
 	test test-backend test-web mutation-backend mutation-web \
 	lint lint-backend typecheck-backend lint-web lint-web-messages lint-env-keys lint-adr-index lint-tdd lint-fix \
 	format format-check \
@@ -21,7 +21,7 @@
 # いない環境でも make が通るように、素の実行はしないこと。
 #   $(NIX)      … 単一コマンドをそのまま実行する（例: tofu fmt / stripe listen）
 #   $(NIX_BASH) … シェル式を渡す（cd や && を含む場合。引数は " " で囲む）
-# docker / rm / find / bash のみに依存するスクリプトはラップ不要（各所のコメント参照）。
+# rm / find / bash のみに依存するスクリプトはラップ不要（各所のコメント参照）。
 NIX      := nix develop --command
 NIX_BASH := $(NIX) bash -c
 
@@ -40,6 +40,7 @@ help:
 	@echo "  dev               docker-compose で API を起動"
 	@echo "  dev-build         再ビルドして起動"
 	@echo "  dev-down          docker-compose を停止"
+	@echo "  docker-stop       Docker 用 VM (Colima) を停止してメモリを解放 (macOS のみ)"
 	@echo "  dev-web      Frontend 開発サーバーを起動 (Vite / localhost:5173)"
 	@echo "  preview-web  ビルド済みを wrangler でローカル提供 (HMR なし / localhost:8788)"
 	@echo "  stripe-webhook    Stripe Webhook を localhost:8000 へ転送 (要 stripe login / whsec を .env へ)"
@@ -120,14 +121,19 @@ generate-keys:
 # ローカル開発
 # ------------------------------------------------------------------ #
 
+# docker は devshell が提供する（ADR-0028）。macOS では初回実行時に Colima の VM が自動起動する。
 dev:
-	docker compose up
+	$(NIX) docker compose up
 
 dev-build:
-	docker compose up --build
+	$(NIX) docker compose up --build
 
 dev-down:
-	docker compose down
+	$(NIX) docker compose down
+
+# macOS の Docker 用 VM（Colima）を停止してメモリを解放する。イメージとボリュームは残る。
+docker-stop:
+	$(NIX_BASH) "if [ \$$(uname -s) = Darwin ]; then colima stop; else echo 'Linux ではホストの Docker Engine を使うため停止対象はありません'; fi"
 
 stripe-webhook:
 	$(NIX) stripe listen --forward-to localhost:8000/api/billing/webhook
@@ -240,7 +246,7 @@ build-web:
 	$(NIX_BASH) "cd web && npm run build"
 
 build-backend:
-	docker build ./backend -t devforge-api
+	$(NIX) docker build -f backend/Dockerfile -t devforge-api .
 
 deploy-web:
 	$(NIX_BASH) "cd web && CLOUD_RUN_URL='$(CLOUD_RUN_URL)' npm run build && npm run deploy"
@@ -323,7 +329,9 @@ infra-validate: infra-validate-dev infra-validate-stg infra-validate-prod
 # クリーンアップ
 # ------------------------------------------------------------------ #
 
+# VM が停止中でもコンテナは残っており、次の起動時に restart ポリシーで復活するため down は省略しない。
+# 省略するのは、macOS で VM を一度も作っていない場合だけ（掃除のために VM を新規作成しない）。
 clean:
-	docker-compose down
+	$(NIX_BASH) "if [ \$$(uname -s) = Darwin ] && [ ! -d \"\$$COLIMA_HOME/_lima/colima\" ]; then echo 'Docker 用 VM が未作成のため compose down を省略します'; else docker compose down; fi"
 	rm -rf backend/.pytest_cache backend/.ruff_cache
 	find . -type d -name __pycache__ -not -path "./.venv/*" -not -path "./web/node_modules/*" | xargs rm -rf

@@ -100,6 +100,66 @@
           name = "devforge-backend-runtime";
           paths = [ backendEnv pkgs.curl pkgs.cacert ] ++ (map lib.getLib weasyPrintLibs);
         };
+
+        # --- ローカル Docker 実行環境（ADR-0028 / macOS のみ） ---
+        # Docker Desktop に依存せず、Colima の VM 上の dockerd を使う。
+        # devshell の `docker` はこのラッパーで、VM が停止していれば起動してから本物の
+        # docker CLI（compose / buildx 同梱）へ引き渡す。cd（direnv）や `nix develop` だけでは
+        # VM を起動しないため、lint / test しか使わない間はメモリを消費しない。
+        # COLIMA_HOME / DOCKER_HOST / DOCKER_CONFIG は shellHook が設定する。
+        dockerOnDemand = pkgs.writeShellApplication {
+          name = "docker";
+          text = ''
+            docker=${pkgs.docker-client}/bin/docker
+
+            # VM が不要な呼び出しと、利用者が接続先を明示的に変えた場合は素通しする。
+            # 接続先はサブコマンドより前のグローバルオプションだけを見る
+            # （`docker run ... sh -c` の -c を --context と取り違えないため）。
+            # DOCKER_CONTEXT は DOCKER_HOST が優先されて効かないため、判定に含めない
+            [ $# -gt 0 ] || exec "$docker"
+            skip_value=
+            for arg in "$@"; do
+              if [ -n "$skip_value" ]; then
+                skip_value=
+                continue
+              fi
+              case "$arg" in
+                -H* | --host | --host=* | -c* | --context | --context=*) exec "$docker" "$@" ;;
+                -v | --version | --help | help | completion) exec "$docker" "$@" ;;
+                -l | --log-level | --config | --tlscacert | --tlscert | --tlskey) skip_value=1 ;;
+                -*) ;;
+                *) break ;;
+              esac
+            done
+            if [ "''${DOCKER_HOST:-}" != "unix://$COLIMA_HOME/default/docker.sock" ]; then
+              exec "$docker" "$@"
+            fi
+
+            # 再起動後などに古いソケットが残るため、ファイルの有無ではなく応答で判定する
+            if ! "$docker" version --format '{{.Server.Version}}' >/dev/null 2>&1; then
+              echo "Docker 実行環境（Colima）を起動します。初回は VM イメージの取得に数分かかります" >&2
+              # COLIMA_HOME が存在しないと Colima は黙って ~/.colima に切り替わり、
+              # 他プロジェクトの VM を操作してしまうため、必ず先に作る
+              mkdir -p "$COLIMA_HOME"
+              # - flock: 並行実行時の二重起動を防ぐ（-o: 常駐する VM プロセスにロックを継がせない）
+              # - env -u: devshell の WeasyPrint 用ライブラリパスを VM プロセスに持ち込まない
+              # - PATH: Colima は起動処理の中で docker を呼ぶ。このラッパーが再帰的に呼ばれると
+              #   自分のロックを待って固まるため、本物の CLI を先に見せる
+              # - --activate / --ssh-config=false: グローバルな docker context と ~/.ssh/config を変更しない
+              # - --mount none: compose は bind mount を使わないため、ホームディレクトリを VM に
+              #   共有しない（既定はホーム全体を書き込み可で共有）。bind mount が要るようになったら見直す
+              ${pkgs.flock}/bin/flock -o "$COLIMA_HOME/start.lock" \
+                env -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH -u DYLD_FALLBACK_LIBRARY_PATH \
+                PATH="${pkgs.docker-client}/bin:$PATH" \
+                ${pkgs.colima}/bin/colima start \
+                  --runtime docker --vm-type vz --cpus 4 --memory 4 \
+                  --mount none --mount-inotify=false \
+                  --activate=false --ssh-config=false >&2
+            fi
+
+            exec "$docker" "$@"
+          '';
+        };
       in
       {
         # 本番イメージ（backend/Dockerfile）から nix build で参照する出力（ADR-0021 Phase 3）
@@ -143,7 +203,13 @@
             gh                 # GitHub CLI
             curl
             gnumake
-          ]);
+          ])
+          # --- Docker 実行環境（ADR-0028） ---
+          # Linux はホストの Docker Engine を使うため含めない
+          ++ lib.optionals pkgs.stdenv.isDarwin [
+            dockerOnDemand
+            pkgs.colima      # VM の停止・状態確認用（起動は docker ラッパーが行う）
+          ];
 
           # WeasyPrint が共有ライブラリを発見できるよう動的リンカーのパスを設定
           # macOS の dyld は LD_LIBRARY_PATH を無視するため DYLD_* も設定する
@@ -152,6 +218,15 @@
             export DYLD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath weasyPrintLibs}:''${DYLD_LIBRARY_PATH:-}"
             export DYLD_FALLBACK_LIBRARY_PATH="${pkgs.lib.makeLibraryPath weasyPrintLibs}:''${DYLD_FALLBACK_LIBRARY_PATH:-}"
 
+            ${lib.optionalString pkgs.stdenv.isDarwin ''
+              # Docker 実行環境（ADR-0028）。Docker Desktop（~/.docker）や他プロジェクトの
+              # Colima（~/.colima）と混ざらないよう、VM・ソケット・CLI 設定を専用の場所に置く
+              export COLIMA_HOME="$HOME/.colima-devforge"
+              export DOCKER_HOST="unix://$COLIMA_HOME/default/docker.sock"
+              export DOCKER_CONFIG="$COLIMA_HOME/docker-config"
+              mkdir -p "$COLIMA_HOME"
+              unset COLIMA_PROFILE LIMA_HOME DOCKER_CONTEXT
+            ''}
             echo ""
             echo "DevForge 開発環境"
             echo "  Python : $(python3 --version) (nix build: devforge-backend-env)"
@@ -162,6 +237,9 @@
             echo "  Turso  : $(turso --version 2>/dev/null | head -1)"
             echo "  Stripe : $(stripe version 2>/dev/null | head -1)"
             echo "  gh     : $(gh --version | head -1)"
+            ${lib.optionalString pkgs.stdenv.isDarwin ''
+              echo "  Docker : $(docker --version) (Colima / 初回の docker 実行時に自動起動)"
+            ''}
             echo ""
             echo "セットアップ: make setup"
             echo ""
