@@ -1,10 +1,7 @@
 """職務経歴書（Resume）の Pydantic スキーマ。
 
-FE 同期: 本モジュールの各 Item / レスポンス型は ``web/src/types.ts`` の Career 系 type
-（``ResumeQualification`` / ``CareerTechnologyStack`` / ``TeamMember`` / ``ProjectTeam`` /
-``CareerProject`` / ``CareerClient`` / ``CareerExperience`` 等）と対になる DTO。
-言語境界のため codegen 未導入の手動同期で運用している（エラーコードの errors.py と同方針）。
-フィールドを増減・rename する場合は対応する FE type も同時に更新すること。
+FE 同期: web の型は本モジュールから生成する（ADR-0007）。変更したら ``make codegen-types`` を
+実行し、``web/src/api/generated.ts`` を同じ PR でコミットすること。
 
 非IT経歴: ``Experience.is_it_company=False`` のとき取引先/プロジェクトを持たず
 ``Experience.description``（詳細）のみ使う。
