@@ -3,12 +3,10 @@
 ユニット部:
 - state 検証
 - frontend URL のスキーム / netloc / CORS_ORIGINS 検証
-- Cookie からの URL 解決
 
 統合部:
 - /auth/github/login-url の authorization_url / state / redirect_uri
-- /auth/github/login の 303 リダイレクト
-- /auth/github/callback (GET / POST) のトークン交換と Cookie 発行
+- /auth/github/callback のトークン交換と Cookie 発行
 """
 
 import os
@@ -18,7 +16,6 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from app.routers.auth.oauth_flow import (
     normalize_frontend_url,
-    resolve_frontend_url_from_cookie,
     validate_github_oauth_state,
 )
 from app.routers.auth.token_manager import GITHUB_OAUTH_STATE_COOKIE
@@ -125,39 +122,6 @@ def test_normalize_frontend_url_allowed_origin_succeeds() -> None:
     assert result == "https://allowed.example.com/dashboard"
 
 
-# ── cookie からの URL 解決テスト ────────────────────────────────────────
-
-
-def test_resolve_frontend_url_from_cookie_valid() -> None:
-    """有効な Cookie URL が正規化されて返ること。"""
-    with patch(
-        "app.routers.auth.oauth_flow.get_cors_origins",
-        return_value=["https://example.com"],
-    ):
-        result = resolve_frontend_url_from_cookie("https://example.com/")
-    assert result == "https://example.com/"
-
-
-def test_resolve_frontend_url_from_cookie_none_returns_default() -> None:
-    """Cookie が None の場合はデフォルト URL が返ること。"""
-    with patch(
-        "app.routers.auth.oauth_flow.get_cors_origins",
-        return_value=["https://default.example.com"],
-    ):
-        result = resolve_frontend_url_from_cookie(None)
-    assert result == "https://default.example.com/"
-
-
-def test_resolve_frontend_url_from_cookie_invalid_returns_default() -> None:
-    """Cookie に不正な URL がある場合はデフォルト URL が返ること。"""
-    with patch(
-        "app.routers.auth.oauth_flow.get_cors_origins",
-        return_value=["https://default.example.com"],
-    ):
-        result = resolve_frontend_url_from_cookie("ftp://bad-url.com")
-    assert result == "https://default.example.com/"
-
-
 # ── GitHub OAuth エンドポイント統合テスト ────────────────────────────────
 
 
@@ -226,104 +190,6 @@ def test_github_login_url_uses_callback_base_url_when_set(client) -> None:
     parsed = urlparse(response.json()["authorization_url"])
     redirect_uri = parse_qs(parsed.query)["redirect_uri"][0]
     assert redirect_uri == "https://devforge-dev-XXXXX-an.a.run.app/github/callback"
-
-
-def test_github_login_redirect_to_github(client) -> None:
-    """GET /auth/github/login が GitHub の認可 URL に 303 リダイレクトすることを確認する。"""
-    response = client.get(
-        "/auth/github/login",
-        params={"return_to": "http://localhost:8788/index.html"},
-        headers={
-            "Host": "devforge-dev-XXXXX-an.a.run.app",
-            "X-Forwarded-Proto": "https",
-        },
-        follow_redirects=False,
-    )
-
-    assert response.status_code == 303
-    assert "https://github.com/login/oauth/authorize" in response.headers["location"]
-    parsed = urlparse(response.headers["location"])
-    redirect_uri = parse_qs(parsed.query)["redirect_uri"][0]
-    assert redirect_uri == "http://localhost:8788/github/callback"
-
-
-def test_github_callback_redirect_returns_error_when_code_missing(client) -> None:
-    """GET /auth/github/callback は code が無い場合、トークン交換せずエラー付きでフロントへリダイレクトする。
-
-    state はフロントの sessionStorage で検証する設計のため、サーバー側では検証しない。
-    """
-    with patch("httpx.AsyncClient") as mock_async_client:
-        response = client.get(
-            "/auth/github/callback",
-            follow_redirects=False,
-        )
-
-    assert response.status_code == 200
-    assert mock_async_client.call_count == 0
-    # 200 + HTML リダイレクト: デフォルトフロント (CORS_ORIGINS[0]) に github_error 付きで戻る
-    assert "localhost:8788" in response.text
-    assert "github_error=" in response.text
-
-
-def test_github_callback_redirect_sets_auth_cookie(client) -> None:
-    """GET /auth/github/callback は state 照合に成功すると認証 Cookie を発行する。
-
-    認可開始時に発行された state Cookie とコールバックの state query が一致する場合のみ
-    トークン交換に進み、デフォルトフロント (CORS_ORIGINS[0]) へリダイレクトする。
-    """
-    token_response = MagicMock()
-    token_response.json.return_value = {"access_token": "github-access-token"}
-    user_response = MagicMock()
-    user_response.json.return_value = {"id": 12345, "login": "octocat"}
-
-    _seed_oauth_state(client, "valid-state")
-
-    with patch("httpx.AsyncClient") as mock_cls:
-        mock_http = AsyncMock()
-        mock_http.__aenter__ = AsyncMock(return_value=mock_http)
-        mock_http.__aexit__ = AsyncMock(return_value=False)
-        mock_http.post.return_value = token_response
-        mock_http.get.return_value = user_response
-        mock_cls.return_value = mock_http
-
-        response = client.get(
-            "/auth/github/callback?code=test-code&state=valid-state",
-            follow_redirects=False,
-        )
-
-    assert response.status_code == 200
-    # 200 + HTML リダイレクト: フロントエンド URL が HTML 本文に含まれていることを確認する
-    assert "localhost:8788" in response.text
-    assert "access_token=" in response.headers["set-cookie"]
-    # 使い捨ての state Cookie が Max-Age=0 で破棄されること（リプレイ防止）
-    state_cookie = _find_set_cookie(response, GITHUB_OAUTH_STATE_COOKIE)
-    assert state_cookie, "state Cookie の削除 Set-Cookie が存在すること"
-    assert "max-age=0" in state_cookie.lower()
-
-
-def test_github_callback_redirect_rejects_mismatched_state(client) -> None:
-    """GET /auth/github/callback は state 不一致だとトークン交換せずエラーへリダイレクトする。
-
-    Cookie の state と query の state が食い違う場合、外部 API を一切叩かず CSRF を防ぐ。
-    """
-    _seed_oauth_state(client, "real-state")
-
-    with patch("httpx.AsyncClient") as mock_async_client:
-        response = client.get(
-            "/auth/github/callback?code=test-code&state=attacker-state",
-            follow_redirects=False,
-        )
-
-    # HTML リダイレクト（200）で github_error を返し、トークン交換には進まない
-    assert response.status_code == 200
-    assert mock_async_client.call_count == 0
-    assert "github_error=" in response.text
-    # 認証 Cookie は発行されない
-    assert "access_token=" not in response.headers.get("set-cookie", "")
-    # 失敗経路でも state Cookie は Max-Age=0 で破棄され、リプレイ窓を残さない
-    state_cookie = _find_set_cookie(response, GITHUB_OAUTH_STATE_COOKIE)
-    assert state_cookie, "state Cookie の削除 Set-Cookie が存在すること"
-    assert "max-age=0" in state_cookie.lower()
 
 
 def test_github_callback_post_rejects_missing_state_cookie(client) -> None:

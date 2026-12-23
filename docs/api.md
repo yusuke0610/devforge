@@ -12,9 +12,7 @@ REST API エンドポイント一覧と、バックエンド／フロントエ�
 - `POST /auth/logout`: ログアウト
 - `POST /auth/refresh`: リフレッシュトークンでアクセストークンを更新
 - `GET /auth/github/login-url`: GitHub OAuth 開始URL取得
-- `GET /auth/github/login`: GitHub OAuth 認可URLへリダイレクト
-- `GET /auth/github/callback`: GitHub OAuth コールバック（GitHub→backend）
-- `POST /auth/github/callback`: 互換用コールバック
+- `POST /auth/github/callback`: GitHub から受け取った code と state を検証し、認証 Cookie を発行（GitHub の戻り先は web の `/github/callback`）
 
 ### 職務経歴書
 - `POST /api/resumes`: 作成（1ユーザー1件。既存時は `409`）
