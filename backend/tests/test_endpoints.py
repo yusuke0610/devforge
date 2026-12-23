@@ -1,4 +1,5 @@
 import pytest
+from app.repositories import ResumeRepository
 from fastapi.testclient import TestClient
 
 from conftest import auth_header, make_resume_payload
@@ -337,6 +338,56 @@ def test_resume_get_by_id(client: TestClient) -> None:
     resp = client.get(f"/api/resumes/{resume_id}", headers=headers)
     assert resp.status_code == 200
     assert resp.json()["career_summary"] == "サマリー"
+
+
+@pytest.mark.parametrize("value", ["2020年4月", "2021/04", "2021-13"])
+def test_resume_with_invalid_date_returns_422(client: TestClient, value: str) -> None:
+    """不正な年月は、作成でも更新でも 422 で拒否し、保存済みの内容を変えない。"""
+    headers = auth_header(client, "invaliddateuser")
+    invalid = make_resume_payload(qualifications=[{"acquired_date": value, "name": "資格"}])
+
+    created = client.post("/api/resumes", json=invalid, headers=headers)
+    assert created.status_code == 422
+    assert created.json()["code"] == "VALIDATION_ERROR"
+    assert client.get("/api/resumes/latest", headers=headers).status_code == 404
+
+    resume = client.post("/api/resumes", json=make_resume_payload(), headers=headers).json()
+    updated = client.put(f"/api/resumes/{resume['id']}", json=invalid, headers=headers)
+    assert updated.status_code == 422
+    latest = client.get("/api/resumes/latest", headers=headers).json()
+    assert latest["qualifications"] == resume["qualifications"]
+
+
+def test_resume_duplicate_create_returns_409(client: TestClient) -> None:
+    headers = auth_header(client, "duplicateuser")
+    first = client.post("/api/resumes", json=make_resume_payload(), headers=headers)
+    assert first.status_code == 201
+
+    second = client.post("/api/resumes", json=make_resume_payload(), headers=headers)
+
+    assert second.status_code == 409
+    assert second.json()["message"] == "職務経歴書は既に存在します。"
+
+
+def test_resume_concurrent_create_returns_409(client: TestClient, monkeypatch) -> None:
+    """存在確認の直後に別のリクエストが作成を終えていた場合も、500 ではなく 409 にする。"""
+    headers = auth_header(client, "concurrentuser")
+    first = client.post("/api/resumes", json=make_resume_payload(), headers=headers)
+    assert first.status_code == 201
+    actual_get_current = ResumeRepository.get_current
+    calls: list[ResumeRepository] = []
+
+    def _get_current(self: ResumeRepository):
+        """最初の存在確認だけ「まだ無い」と答え、一意制約の違反を実 DB で起こす。"""
+        calls.append(self)
+        return None if len(calls) == 1 else actual_get_current(self)
+
+    monkeypatch.setattr(ResumeRepository, "get_current", _get_current)
+
+    second = client.post("/api/resumes", json=make_resume_payload(), headers=headers)
+
+    assert second.status_code == 409
+    assert client.get("/api/resumes/latest", headers=headers).json() == first.json()
 
 
 def test_resume_not_found(client: TestClient) -> None:

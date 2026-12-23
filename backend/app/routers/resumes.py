@@ -8,7 +8,7 @@ from ..core.messages import get_error, get_success
 from ..core.security.auth import get_current_user
 from ..db import get_db
 from ..models import Resume, User
-from ..repositories import ResumeRepository
+from ..repositories import DocumentAlreadyExistsError, ResumeRepository
 from ..schemas import (
     ResumeCreate,
     ResumeResponse,
@@ -62,10 +62,10 @@ def create_resume(
     repository = ResumeRepository(db, current_user.id)
     try:
         return repository.create(sort_resume_payload(payload.model_dump()))
-    except ValueError as exc:
+    except DocumentAlreadyExistsError as exc:
         raise HTTPException(
             status_code=409,
-            detail=get_error(str(exc), document="職務経歴書"),
+            detail=get_error("document.already_exists", document="職務経歴書"),
         ) from exc
 
 
