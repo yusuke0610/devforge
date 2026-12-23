@@ -97,6 +97,7 @@ def test_import_pdf_success_returns_extracted_payload(client: TestClient, monkey
     assert body["career_summary"] == "バックエンドエンジニアとして 5 年。"
     assert len(body["experiences"]) == 1
     assert body["experiences"][0]["company"] == "株式会社サンプル"
+    assert body["experiences"][0]["is_current"] is True
 
 
 def test_import_pdf_rejects_non_pdf(client: TestClient, monkeypatch) -> None:

@@ -51,6 +51,7 @@ test.describe("PDF 経歴書インポート", () => {
               business_description: "受託開発",
               start_date: "2020-04",
               end_date: "2023-03",
+              is_current: false,
               description: "API 開発を担当。",
             },
           ],
