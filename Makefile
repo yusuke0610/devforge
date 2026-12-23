@@ -227,7 +227,7 @@ format-check:
 # ------------------------------------------------------------------ #
 
 # jscpd は npx 経由で実行する（devShell の nodejs_22 を利用）。
-# 設定は .jscpd.json、出力は report/dupe/。Phase 1 は warn-only（threshold=0）。
+# 設定は .jscpd.json、出力は report/dupe/。Phase 1 は warn-only（threshold=100）。
 dupe-check:
 	$(NIX_BASH) "mkdir -p report/dupe && npx --yes jscpd@4 --config .jscpd.json"
 
