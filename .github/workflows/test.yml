@@ -324,7 +324,6 @@ jobs:
           JWT_PUBLIC_KEY=${PUB_ESC}
           CORS_ORIGINS=http://localhost:5173
           ENVIRONMENT=local
-          LLM_LOCAL_OLLAMA=1
           EOF
 
       - name: イメージを build してスタックを起動

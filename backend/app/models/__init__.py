@@ -1,6 +1,5 @@
 """SQLAlchemy モデル。"""
 
-from .agent_usage import AgentDailyUsage
 from .master_data import MQualification, MTechnologyStack
 from .resume import (
     Resume,
@@ -16,7 +15,6 @@ from .resume import (
 from .user import User
 
 __all__ = [
-    "AgentDailyUsage",
     "MQualification",
     "MTechnologyStack",
     "Resume",

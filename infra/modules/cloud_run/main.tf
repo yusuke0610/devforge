@@ -8,8 +8,6 @@ locals {
     "jwt-public-key",
     "internal-secret",
     "turso-auth-token",
-    # Anthropic（Claude Haiku）は Vertex AI（SA→ADC）経由でキー注入不要（ADR-0015/0023）。
-    # OpenAI / Gemini はマルチプロバイダ撤去（ADR-0023）でシークレットも削除した。
     # "field-encryption-key"（GitHub トークン暗号化用の Fernet 鍵）は ADR-0027 で撤去した。
   ]
   required_secret_env = {
@@ -86,16 +84,6 @@ resource "google_cloud_run_v2_service" "app" {
       }
 
       env {
-        name  = "GCP_PROJECT_ID"
-        value = var.project_id
-      }
-      # Anthropic（Claude Haiku）を叩く Vertex AI（SA→ADC）のロケーション（ADR-0015/0023）。
-      # Claude は Tokyo 未提供のため Singapore。GCP_PROJECT_ID を共用。
-      env {
-        name  = "VERTEX_ANTHROPIC_LOCATION"
-        value = var.vertex_anthropic_location
-      }
-      env {
         # Cloud Logging 向け JSON フォーマットを有効化
         name  = "LOG_FORMAT"
         value = "json"
@@ -105,8 +93,6 @@ resource "google_cloud_run_v2_service" "app" {
         name  = "LOG_LEVEL"
         value = "INFO"
       }
-      # DevForge Agent（ADR-0010・ADR-0013）。プロバイダ選択はモデルエイリアスに
-      # 紐づくため、本番では LLM プロバイダ env を持たない（LLM_LOCAL_OLLAMA も未設定＝無効）。
 
       dynamic "env" {
         for_each = local.required_secret_env

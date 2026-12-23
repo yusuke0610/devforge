@@ -161,14 +161,10 @@ export async function toApiError(response: Response, fallbackMessage: string): P
 }
 
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  // FormData（multipart アップロード）のときは Content-Type を指定しない。
-  // ブラウザが boundary 付きの multipart/form-data を自動設定するため、明示すると壊れる。
-  const isFormData =
-    typeof FormData !== "undefined" && options.body instanceof FormData;
   const response = await fetchWithAuth(path, {
     ...options,
     headers: {
-      ...(isFormData ? {} : { "Content-Type": "application/json" }),
+      "Content-Type": "application/json",
       ...((options.headers as Record<string, string>) ?? {}),
     },
   });

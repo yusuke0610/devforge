@@ -15,7 +15,6 @@ _PROTECTED_ENDPOINTS: list[tuple[str, str]] = [
     ("delete", "/api/resumes"),
     ("get", f"/api/resumes/{DUMMY_UUID}/pdf"),
     ("get", f"/api/resumes/{DUMMY_UUID}/markdown"),
-    ("post", "/api/agent/resume-import/pdf"),
 ]
 
 

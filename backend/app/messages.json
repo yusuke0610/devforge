@@ -37,14 +37,6 @@
     },
     "master_data": {
       "not_found": "{item}が見つかりません。"
-    },
-    "agent": {
-      "llm_failed": "AI の応答取得に失敗しました。しばらくしてからもう一度お試しください。",
-      "parse_failed": "AI の応答を解釈できませんでした。もう一度お試しください。",
-      "daily_limit_exceeded": "本日の AI 利用回数の上限に達しました。明日また利用できます。",
-      "import_invalid_pdf": "PDF を読み取れませんでした。ファイルが壊れていないか確認して、もう一度お試しください。",
-      "import_scanned_pdf": "テキストを含む PDF のみ対応しています。スキャン画像の PDF は読み取れないため、お手数ですが手入力をお願いします。",
-      "import_too_large": "ファイルサイズが大きすぎます。10MB 以下の PDF をアップロードしてください。"
     }
   },
   "success": {

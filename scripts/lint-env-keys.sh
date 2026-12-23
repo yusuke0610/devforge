@@ -13,7 +13,7 @@
 #   (2) env 名（逆方向）: docker-compose.yml / infra/modules/cloud_run/main.tf に
 #       書かれた env 名がすべて env_keys.py に存在するか。rename / 削除時に downstream へ
 #       旧名が残留する drift と typo を検知する。本番注入経路（cloud_run）は環境変数ごとに
-#       注入要否が異なる（ローカル専用の OLLAMA_* 等がある）ため、正方向（すべて注入
+#       注入要否が異なる（ローカル専用のものがある）ため、正方向（すべて注入
 #       されているか）は検証できず逆方向のみ検証する。
 #   (3) リテラル参照禁止: backend/app が os.getenv("XXX") / os.environ["XXX"] /
 #       os.environ.get("XXX") の文字列リテラルで env を参照していないか
@@ -24,8 +24,7 @@
 #       BE が新コードを追加して FE 未反映の drift は型エラーにならない。それを補う。
 #
 # 対象外（意図的）:
-#   - .github/workflows/ci.yml: 実 API を CI から呼ばないため（env_keys.py の
-#     OPENAI_API_KEY コメント参照）
+#   - .github/workflows/ci.yml: 実 API を CI から呼ばないため
 #   - docs/api.md の環境変数表: 手動同期のまま（doc drift は実害が小さい）
 #
 # 正本:
