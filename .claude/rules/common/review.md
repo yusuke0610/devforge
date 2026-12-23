@@ -53,6 +53,7 @@ PR 後の CodeRabbit 指摘対応・手動レビュー・`/code-review` の結�
 - 依存を更新する差分では、`make ci` に含まれない脆弱性ゲート（`node web/scripts/audit-check.mjs` / CI の pip-audit）もローカルで回したか（`make ci` green でも CI の npm audit ステップで落ちる。Renovate PR 一括取り込みの RV で検出）
 - CVE 対策で推移的依存を `backend/pyproject.toml` に明示固定するとき、親依存の直後に置き脆弱版・修正版をコメントに残しているか（fastapi→starlette / PyJWT→cryptography の既存配置に揃える。certifi / dnspython を親から離れた位置に追加した実例。依存脆弱性修正の RV で検出）
 - 新規環境変数の 4 箇所同期（`backend/app/core/env_keys.py` のコメント手順）
+- CI の変更検知フィルタ（paths-filter）に、ジョブが検証する成果物の材料がすべて入っているか（`flake.nix` / `flake.lock` が漏れ、本番イメージの材料が変わっても smoke-backend が skip されていた実例。PR #668 で発覚）
 - ADR の新規作成・ステータス変更に対する `docs/adr/README.md` 索引の更新漏れ
 - **手順・フローを変えたら、それを記述している他の docs / rules も同じ差分で更新する**（RV 導入時に `rules/common/tdd.md` の「`make ci` → stage」と CLAUDE.md のモデル切り替えタイミングが drift した実例）
 - docs / rules に書いてある事実と差分の実装が矛盾していないか
