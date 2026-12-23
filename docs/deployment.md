@@ -176,11 +176,11 @@ Anthropic（Claude）と Gemini は Vertex AI（サービスアカウント → 
 
 ### アプリケーション CI（`.github/workflows/ci.yml`）
 
-- **実行タイミング**: `pull_request` / `push`（target: `dev` / `stg` / `main`、`web/**` / `backend/**` / `flake.nix` / `flake.lock` などの変更時）
+- **実行タイミング**: `pull_request` / `push`（target: `dev` / `stg` / `main`、`web/**` / `backend/**` と、テストの実行に使う `flake.nix` / `docker-compose.yml` / `Makefile` などの変更時。対象の正本は `ci.yml` の `app` フィルタ）
 - **テスト内容**:
   - web: `npm run lint`, `npm run test`, `npm run build`, E2E（Playwright / Chromium）
   - backend: `ruff check`, `pytest`
-- **自動デプロイ**（リポジトリ変数 `DEPLOY_ENABLED` が `true` の間だけ。`dev` / `stg` / `main` への push を、それぞれ dev / stg / prod 環境へ反映。`flake.nix` / `flake.lock` だけの変更では実行しない）:
+- **自動デプロイ**（リポジトリ変数 `DEPLOY_ENABLED` が `true` の間だけ。`dev` / `stg` / `main` への push を、それぞれ dev / stg / prod 環境へ反映。`flake.nix` / `docker-compose.yml` / `Makefile` などだけの変更では実行しない。対象の正本は `ci.yml` の `deploy` フィルタ）:
   - フロントエンド → Cloudflare Pages へデプロイ
   - バックエンド → Artifact Registry へイメージ push → Cloud Run デプロイ
   - GitHub Actions 実行用サービスアカウントには、Cloud Run runtime SA に対する `roles/iam.serviceAccountUser` が必要
