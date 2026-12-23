@@ -218,12 +218,6 @@ Cloud Run の `image` の差分は OpenTofu では無視します。GitHub Actio
 - `dev` → `stg` → `prod` の順に `plan` を確認して `apply` する
 - `main` マージ前に GitHub Actions の `OpenTofu CI` が成功していることを確認
 
-### State 移行（resume_stack からの移行）
-
-各 environment には `moved` ブロックを定義してあり、`module.resume_stack.*` から新しい module address への state 移行は `tofu plan/apply` 時に自動で処理されます。
-
-既に旧構成に対して `apply` を途中まで実行してしまった場合は、最新の設定を反映してから再度 `plan` を実行してください。`resume_stack` 配下の既存 state が残っているリソースは自動で移動され、実際に削除済みのリソースだけが再作成対象として残ります。
-
 ### Terraform からの移行メモ
 
 - 本リポジトリは Terraform から OpenTofu に切り替え済み。`.tf` ファイル本体の構文は互換のためそのまま使用可能。

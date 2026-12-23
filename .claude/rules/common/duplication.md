@@ -94,7 +94,7 @@ PR 前に 1 度走らせて、新規重複が増えていないか確認する�
 
 ### symlink 採用に伴う計測の前提（infra）
 
-`infra/environments/{dev,stg,prod}/{main,variables,versions,moved,outputs}.tf` は `../shared/<file>.tf` への symlink で 1 ファイルに物理統合してある。jscpd は symlink 経由で同一ファイルを 3 回スキャンすると 100% 重複として誤検出するため、`.jscpd.json` の `ignore` ですべて明示除外している（漏れは `make lint-infra` が検知する）。同じ理由で、`.claude/CLAUDE.md` への symlink である `AGENTS.md` も計測対象に入れない。
+`infra/environments/{dev,stg,prod}/{main,variables,versions,outputs}.tf` は `../shared/<file>.tf` への symlink で 1 ファイルに物理統合してある。jscpd は symlink 経由で同一ファイルを 3 回スキャンすると 100% 重複として誤検出するため、`.jscpd.json` の `ignore` ですべて明示除外している（漏れは `make lint-infra` が検知する）。同じ理由で、`.claude/CLAUDE.md` への symlink である `AGENTS.md` も計測対象に入れない。
 
 そのため `make dupe-check` の HCL 重複率は「真の重複ゼロ」ではなく「symlink 除外後の重複ゼロ」を意味する。`infra/environments/shared/` 配下の正本だけがスキャン対象になっている前提で読むこと。新規に環境別 symlink を増やす場合は同様に `.jscpd.json` に追記する。
 
