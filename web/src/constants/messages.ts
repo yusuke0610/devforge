@@ -51,6 +51,7 @@ export const FALLBACK_MESSAGES = {
   PDF_DOWNLOAD: "PDFダウンロード中に不明なエラーが発生しました。",
   MARKDOWN_DOWNLOAD: "Markdownダウンロードに失敗しました。",
   PREVIEW: "プレビューに失敗しました。",
+  LOAD: "読み込みに失敗しました。",
   SAVE: "保存中に不明なエラーが発生しました。",
   DELETE: "削除中に不明なエラーが発生しました。",
   ANALYSIS: "分析に失敗しました",
@@ -131,6 +132,9 @@ export const UI_MESSAGES = {
   COPYRIGHT: "© 2026 DevForge",
   // 職務経歴書ページのタイトル見出し
   CAREER_RESUME_TITLE: "職務経歴書",
+  // 職務経歴書を読み込めなかったときの表示
+  RESUME_LOAD_FAILED: "職務経歴書を読み込めませんでした",
+  RELOAD: "再読み込み",
   // 職務経歴書ヘッダーのアイコンボタン（aria-label / title 用）
   RESUME_PREVIEW: "プレビュー",
   RESUME_EXPORT_PDF: "PDF出力",
