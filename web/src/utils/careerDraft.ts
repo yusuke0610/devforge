@@ -1,4 +1,4 @@
-import type { CareerFormState } from "../payloadBuilders";
+import type { CareerFormState } from "../formTypes";
 import { logger } from "./logger";
 
 /**

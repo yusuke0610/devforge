@@ -51,7 +51,9 @@ web/src/
 │   ├── deepEqual.ts             # フォーム dirty 判定用の再帰等価比較（useCareerDirty が使う）
 │   └── pdfjs.ts
 ├── constants/ + constants.ts    # 定数定義
-├── formTypes.ts / formMappers.ts / payloadBuilders.ts  # フォーム入出力変換
+├── formTypes.ts                 # フォームの型
+├── formMappers.ts / payloadBuilders.ts  # フォーム入出力変換（API → フォーム / フォーム → API）
+├── validation/careerValidation.ts  # フォームの入力検証（どの項目のエラーかを返す）
 ├── test/ + test-setup.ts        # vitest セットアップ
 └── styles/
 ```

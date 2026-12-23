@@ -6,12 +6,13 @@ import {
   blankCareerTechnologyStack,
   blankTeamMember,
 } from "../../constants";
-import type { CareerProjectFieldKey, CareerProjectPeriodFieldKey } from "../../formTypes";
-import {
-  validatePeriods,
-  type CareerProjectForm,
-  type CareerProjectPeriodForm,
-} from "../../payloadBuilders";
+import type {
+  CareerProjectFieldKey,
+  CareerProjectForm,
+  CareerProjectPeriodFieldKey,
+  CareerProjectPeriodForm,
+} from "../../formTypes";
+import { validatePeriods } from "../../validation/careerValidation";
 import type { TechnologyStackCategory, TechnologyStackItem } from "../../api/types";
 
 /**

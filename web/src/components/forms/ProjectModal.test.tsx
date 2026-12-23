@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { ProjectModal } from "./ProjectModal";
 import { VALIDATION_MESSAGES } from "../../constants/messages";
-import type { CareerProjectForm } from "../../payloadBuilders";
+import type { CareerProjectForm } from "../../formTypes";
 import type { UseResumeImportAssistReturn } from "../../hooks/career/useResumeImportAssist";
 
 // 取り込みパネルは react-pdf / pdf.js を遅延ロードするため、ProjectModal の単体テストでは

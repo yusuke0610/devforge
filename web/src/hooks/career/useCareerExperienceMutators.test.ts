@@ -7,7 +7,7 @@ import {
   blankCareerExperience,
   blankCareerProject,
 } from "../../constants";
-import type { CareerFormState } from "../../payloadBuilders";
+import type { CareerFormState } from "../../formTypes";
 import { useCareerExperienceMutators } from "./useCareerExperienceMutators";
 
 /**

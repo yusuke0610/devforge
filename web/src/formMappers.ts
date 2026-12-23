@@ -6,7 +6,7 @@ import {
   blankCareerTechnologyStack,
   blankResumeQualification,
 } from "./constants";
-import type { CareerFormState } from "./payloadBuilders";
+import type { CareerFormState } from "./formTypes";
 import type { ResumeResponse } from "./api/types";
 
 /**

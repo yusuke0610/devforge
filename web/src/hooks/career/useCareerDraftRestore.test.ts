@@ -2,7 +2,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 import { createInitialCareerForm } from "../../formMappers";
-import type { CareerFormState } from "../../payloadBuilders";
+import type { CareerFormState } from "../../formTypes";
 import { loadCareerDraft, saveCareerDraft } from "../../utils/careerDraft";
 import { useCareerDraftRestore } from "./useCareerDraftRestore";
 
