@@ -15,8 +15,7 @@ from conftest import auth_header, make_resume_payload
 )
 def test_endpoints_require_auth(client: TestClient, method: str, path: str) -> None:
     resp = getattr(client, method)(path)
-    # POST は CSRF チェックが先行して 403、GET は認証チェックで 401 が返る
-    assert resp.status_code in (401, 403)
+    assert resp.status_code == 401
 
 
 # ── CRUD: Resume ────────────────────────────────────────────────
