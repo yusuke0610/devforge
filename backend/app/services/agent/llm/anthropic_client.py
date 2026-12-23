@@ -15,10 +15,10 @@ from ....core import settings
 from ..output_schema import TOOL_NAME, build_tool_definition
 from .base import LLMClient, LLMError, LLMResult, require_gcp_project, wrap_api_error
 
-# operations JSON（最大 4500 文字のテキスト置換 + 説明文）に十分な上限
+# 1 回の応答で生成できる上限。抽出結果（経歴書全体の JSON）がこれを超えると途中で切れる
 _MAX_TOKENS = 4096
 _TIMEOUT_SECONDS = 60.0
-# 職務経歴書の改善提案は事実忠実性が最優先のため低温度に固定する
+# 経歴書の抽出は事実忠実性が最優先のため低温度に固定する
 _TEMPERATURE = 0.2
 
 
@@ -68,7 +68,7 @@ class AnthropicClient(LLMClient):
         if block is None:
             raise LLMError("Anthropic API が tool_use 応答を返しませんでした")
         # 履歴契約（前回応答を JSON 文字列で持ち回す）を維持するため再シリアライズして返す。
-        # usage はクレジット課金（ADR-0012）の根拠となるため実測値をそのまま返す
+        # usage は観測用に実測値をそのまま返す
         return LLMResult(
             text=json.dumps(block.input, ensure_ascii=False),
             input_tokens=response.usage.input_tokens,

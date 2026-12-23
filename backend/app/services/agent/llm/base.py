@@ -35,9 +35,9 @@ class LLMError(Exception):
     プロバイダ固有の例外は各クライアントで本例外にラップする。
     呼び出し側（router）は本例外を 502 + ``AGENT_LLM_ERROR`` にマッピングする。
 
-    リトライ前の試行で消費済みトークンがある状態で本例外が起きた場合、課金漏れを
-    防ぐため確定済みの使用量を ``usage`` に載せて伝播する（``llm/retry.py`` が設定 /
-    ADR-0012）。通常の発生時（消費前の失敗）は ``None``。
+    リトライ前の試行で消費済みトークンがある状態で本例外が起きた場合、確定済みの使用量を
+    ``usage`` に載せて伝播する（観測用。``llm/retry.py`` が設定）。
+    通常の発生時（消費前の失敗）は ``None``。
     """
 
     def __init__(self, message: str = "", *, usage: AgentUsage | None = None) -> None:
@@ -61,7 +61,7 @@ class AgentResponseParseError(Exception):
 class LLMResult:
     """LLM 1 回呼び出しの結果（応答テキスト + 実トークン使用量）。
 
-    トークン数はクレジット課金（ADR-0012）の根拠となる実測値。
+    トークン数は観測用の実測値（課金は ADR-0023 で撤去）。
     使用量を返せないプロバイダ（Ollama 等のローカル実装）は 0 を返す。
     """
 

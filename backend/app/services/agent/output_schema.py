@@ -14,8 +14,10 @@ maxLength は JSON Schema 仕様どおり Unicode 文字数（日本語の len()
 
 from typing import cast
 
-TOOL_NAME = "propose_revision"
-TOOL_DESCRIPTION = "職務経歴書フィールドの改善案・説明・次の依頼候補を返す"
+# LLM に渡す tool の名前と説明。モデルが役割を判断する材料になるため、
+# プロンプト（prompts/agent_resume_import.md）の「抽出・転記」と食い違わせないこと。
+TOOL_NAME = "extract_resume"
+TOOL_DESCRIPTION = "職務経歴書のテキストから抽出した氏名・職務要約・自己PR・職歴を返す"
 
 # 経歴書フィールドの文字数上限（SSoT。schemas/resume.py の max_length と一致させる。
 # チャット撤去（ADR-0027）前はスコープごとの編集許可フィールドを兼ねていた名残でスコープ単位の構造）

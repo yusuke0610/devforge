@@ -1,7 +1,6 @@
 """LLM 呼び出し → パース → （失敗時）1 回リトライ → usage 合算、の共通オーケストレーション。
 
-LLM を呼ぶ各モジュール（当初はチャット・ドラフト・PDF 取り込み・スキル表示名提案の 4 つ。
-ADR-0027 以降は resume_import のみ）で一言一句同じだった
+LLM を呼ぶモジュール（現在は resume_import のみ / ADR-0027）に共通する
 「1 回目呼び出し → パース → 出力契約違反時に同一文言のフィードバックで
 リトライメッセージを組み立て → 2 回目呼び出し → パース」という制御フローを集約する。
 リトライ回数（1 回のみ）・``LLMError`` / ``AgentResponseParseError`` への ``usage``
@@ -24,14 +23,14 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
 # リトライ時に LLM へフィードバックするエラー文の上限（レジュメ本文等を含む
-# ValidationError でリトライプロンプトが肥大化するのを防ぐ）。4 モジュール共通の値。
+# ValidationError でリトライプロンプトが肥大化するのを防ぐ）。
 _MAX_RETRY_ERROR_LENGTH = 500
 
 
 def _build_retry_feedback(error: Exception) -> dict[str, str]:
     """出力契約違反のフィードバックメッセージ（user ロール）を組み立てる。
 
-    4 モジュールで一言一句同じ文言（.claude/rules/backend/agent.md「エラー契約」）。
+    リトライの契約は .claude/rules/backend/agent.md「エラー契約」を参照。
     """
     return {
         "role": "user",
