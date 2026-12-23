@@ -98,6 +98,6 @@ async def authenticate_github_user(
             username=github_login,
             github_id=github_id,
         )
-        log_event(logging.INFO, "github_user_created", username=user.username)
+        log_event(logging.INFO, "github_user_created", user_id=user.id)
 
     return TokenResponse(username=user.username, is_github_user=True)
