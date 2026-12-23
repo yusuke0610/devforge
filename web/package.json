@@ -73,6 +73,7 @@
     "source-map-js": "^1.2.2",
     "body-parser": "^2.4.0",
     "zod": "^4.6.6",
-    "cross-spawn": "^7.1.2"
+    "cross-spawn": "^7.1.2",
+    "es-toolkit": "^1.53.1"
   }
 }

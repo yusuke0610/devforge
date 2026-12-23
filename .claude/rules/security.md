@@ -89,7 +89,7 @@ backend 内で文字列リテラル `os.getenv("XXX")` を使うことは禁止�
 ### 依存関係
 
 - `pip audit` / `safety` で定期的に CVE チェックを行う
-- CI に `pip-audit` を組み込むことを推奨（High 以上を fail 条件にする）
+- backend 依存の監査は `scripts/audit-backend.sh`（pip-audit）が正本で、CI の `test-backend` が実行する。修正版が無く到達不能と確認できた advisory だけ、同スクリプトの許容リストに理由と期限を付けて一時的に許容する
 
 ---
 

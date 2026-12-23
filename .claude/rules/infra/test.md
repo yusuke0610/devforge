@@ -58,7 +58,7 @@ nix develop --command bash -c "tofu -chdir=infra/environments/dev plan"
 
 ## デプロイフロー
 
-GitHub Actions が `dev` ブランチ push 時に自動実行:
+GitHub Actions が `dev` ブランチ push 時に自動実行（リポジトリ変数 `DEPLOY_ENABLED` が `true` の間だけ。`docs/deployment.md` 参照）:
 
 1. web → Cloudflare Pages
 2. backend → Docker → Artifact Registry → Cloud Run
