@@ -45,9 +45,12 @@ resource "google_monitoring_alert_policy" "auth_failed_alert" {
       threshold_value = 1000
       duration        = "60s"
 
+      # ALIGN_SUM でログの件数を合計する（ALIGN_COUNT はデータ点の数しか数えず、閾値に届かない）。
+      # 系列は reason ラベルやリビジョンごとに分かれるため、REDUCE_SUM で合算してから判定する。
       aggregations {
-        alignment_period   = "300s"
-        per_series_aligner = "ALIGN_COUNT"
+        alignment_period     = "300s"
+        per_series_aligner   = "ALIGN_SUM"
+        cross_series_reducer = "REDUCE_SUM"
       }
     }
   }
