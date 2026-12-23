@@ -104,16 +104,6 @@ class LLMClient(ABC):
 # メッセージ・ログ形式を 1 箇所に集約し、クライアント間でのドリフトを防ぐ（ADR-0013）。
 
 
-def require_api_key(value: str, label: str) -> str:
-    """API キーの空判定を一元化する。空なら LLMError、非空ならそのまま返す。
-
-    label は環境変数名（例: ``ANTHROPIC_API_KEY``）。値そのものはログ・例外に含めない。
-    """
-    if not value:
-        raise LLMError(f"{label} が設定されていません")
-    return value
-
-
 def require_gcp_project(value: str) -> str:
     """Vertex AI クライアント（Anthropic）の GCP プロジェクト ID を検証する。
 
