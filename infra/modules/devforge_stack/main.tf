@@ -8,13 +8,14 @@
 locals {
   stack_name = "${var.app_name}-${var.environment}"
 
-  # Cloud Run / Artifact Registry / Secret Manager / Monitoring / Logging の依存 API
+  # Cloud Run / Artifact Registry / Secret Manager / Monitoring / Logging / Vertex AI の依存 API
   required_apis = [
     "artifactregistry.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",
     "monitoring.googleapis.com",
     "logging.googleapis.com",
+    "aiplatform.googleapis.com", # PDF 取り込みの Claude 呼び出し（ADR-0015 / ADR-0024）
   ]
 }
 
