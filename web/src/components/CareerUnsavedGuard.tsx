@@ -6,7 +6,7 @@ import type { CareerFormState } from "../payloadBuilders";
 
 /**
  * formCache に入っている unknown 値が CareerFormState として安全に使える形か検証する。
- * useCareerDirty / buildClean は form.experiences.map(...) など配列・文字列フィールドへ
+ * useCareerDirty は form.experiences.map(...) など配列・文字列フィールドへ
  * ネストアクセスするため、最低限その先頭構造を確認してから渡す（不正値での実行時クラッシュを防ぐ）。
  */
 function isCareerFormState(value: unknown): value is CareerFormState {
