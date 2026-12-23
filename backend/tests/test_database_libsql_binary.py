@@ -8,7 +8,7 @@ SQLAlchemy の LargeBinary 型が bind_processor を組み立てる時に参照�
 import importlib
 
 import pytest
-from sqlalchemy import LargeBinary
+from sqlalchemy import LargeBinary, event
 
 
 @pytest.fixture()
@@ -26,6 +26,13 @@ def test_libsql_dialect_has_binary_shim(libsql_engine):
     """libsql ドライバに Binary シムが当たっていること。"""
     assert libsql_engine.dialect.driver == "libsql"
     assert libsql_engine.dialect.dbapi.Binary is bytes
+
+
+def test_libsql_engine_converts_constraint_errors(libsql_engine):
+    """制約違反の変換（test_database_libsql_integrity.py）が、アプリの engine にも効いていること。"""
+    from app.db import database
+
+    assert event.contains(libsql_engine, "handle_error", database._to_integrity_error)
 
 
 def test_large_binary_bind_processor_passes_bytes_through(libsql_engine):
