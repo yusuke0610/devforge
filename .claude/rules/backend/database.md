@@ -11,6 +11,7 @@ paths:
 - 子テーブルは親（アカウント / ドキュメント）起点で管理し、`user_id` 等を不要に冗長保持しないこと
 - マイグレーション: Alembic（`backend/alembic_migrations/versions/`）。詳細は下記「マイグレーション運用」を参照
 - **`IntegrityError` 後の再 SELECT は `None` を判定する**: ユニーク制約衝突後の再取得で、他セッションが先に commit していたケースを想定する。再 SELECT が `None` を返したら明示的に `RuntimeError` を上げ、戻り値型が non-Optional な関数で握りつぶさないこと
+- **libSQL ドライバは制約違反を `ValueError` で上げる**: `app/db/database.py` の `apply_libsql_compat()` が `IntegrityError` に変換しているので、repository では標準どおり `except IntegrityError` を使う。engine を別に作る場合は同じ関数を適用すること（標準 SQLite を使う pytest では差異が出ない）
 
 ## マイグレーション運用
 
