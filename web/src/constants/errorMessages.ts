@@ -8,7 +8,7 @@ type RecoveryAction = {
 /**
  * エラーコード → メッセージ + 回復アクションのマップ。
  *
- * キーは `frontend/src/constants/errorCodes.ts` の `ErrorCodeKey` で型縛り。
+ * キーは `web/src/constants/errorCodes.ts` の `ErrorCodeKey` で型縛り。
  * backend `backend/app/core/errors.py:ErrorCode` に新しいコードを追加した場合、
  * ERROR_CODES と本マップの両方に同時追加が必要（型エラーで漏れを検出）。
  */

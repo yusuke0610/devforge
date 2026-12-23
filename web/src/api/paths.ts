@@ -17,7 +17,7 @@
  * ## 関連
  *
  * - backend router 定義: `backend/app/routers/*`
- * - 旧来のリテラル参照: `frontend/src/api/*.ts`（本定数経由に置換済み）
+ * - 利用側: `web/src/api/*.ts`
  */
 
 export const PATHS = {
