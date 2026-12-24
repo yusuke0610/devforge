@@ -1,0 +1,29 @@
+{
+  "resume": {
+    "full_name": { "label": "氏名", "max": 120 },
+    "email": { "label": "メールアドレス", "max": 255 },
+    "github_url": { "label": "GitHub URL", "max": 255 },
+    "career_summary": { "label": "職務要約", "max": 2000 },
+    "self_pr": { "label": "自己PR", "max": 2000 }
+  },
+  "experiences": {
+    "company": { "label": "会社名", "max": 120 },
+    "business_description": { "label": "事業内容", "max": 200 },
+    "description": { "label": "職務経歴の詳細", "max": 4500 }
+  },
+  "clients": {
+    "name": { "label": "案件名", "max": 200 },
+    "vacation_description": { "label": "休暇の詳細", "max": 4500 }
+  },
+  "projects": {
+    "name": { "label": "プロジェクト名", "max": 200 },
+    "role": { "label": "プロジェクトの役割", "max": 200 },
+    "description": { "label": "プロジェクトの詳細", "max": 4500 }
+  },
+  "technology_stacks": {
+    "name": { "label": "スキルセット", "max": 120 }
+  },
+  "qualifications": {
+    "name": { "label": "資格名", "max": 120 }
+  }
+}

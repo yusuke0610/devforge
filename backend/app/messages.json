@@ -22,12 +22,52 @@
     },
     "validation": {
       "invalid_input": "入力内容を確認してください。",
+      "required": "{field}を入力してください。",
+      "too_long": "{field}は{max}文字以内で入力してください。",
+      "invalid_field": "{field}の入力内容を確認してください。",
       "year_month_invalid": "年月は YYYY-MM の形式で入力してください。",
       "date_range_invalid": "開始日は終了日より前に設定してください。",
       "start_date_required": "開始年月を入力してください。",
       "end_date_required": "在職中でない場合は終了年月を入力してください。",
       "email_invalid": "メールアドレスの形式が正しくありません。",
-      "github_url_invalid": "GitHub の URL は https://github.com/ で始まる形式で入力してください。"
+      "github_url_invalid": "GitHub の URL は https://github.com/ で始まる形式で入力してください。",
+      "fields": {
+        "full_name": "氏名",
+        "email": "メールアドレス",
+        "github_url": "GitHub URL",
+        "career_summary": "職務要約",
+        "self_pr": "自己PR",
+        "experiences": {
+          "company": "会社名",
+          "business_description": "事業内容",
+          "employee_count": "従業員数",
+          "capital": "資本金",
+          "description": "職務経歴の詳細"
+        },
+        "clients": {
+          "name": "案件名",
+          "vacation_description": "休暇の詳細"
+        },
+        "projects": {
+          "name": "プロジェクト名",
+          "role": "プロジェクトの役割",
+          "description": "プロジェクトの詳細"
+        },
+        "team": {
+          "total": "体制の全体人数"
+        },
+        "members": {
+          "role": "体制の役割",
+          "count": "体制の人数"
+        },
+        "technology_stacks": {
+          "name": "スキルセット"
+        },
+        "qualifications": {
+          "name": "資格名",
+          "acquired_date": "資格の取得日"
+        }
+      }
     },
     "server": {
       "internal_error": "サーバーエラーが発生しました。しばらくしてから再度お試しください。",

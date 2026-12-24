@@ -1,6 +1,8 @@
 import { useMemo, type ReactNode, type Ref } from "react";
 import { renderMarkdown } from "../../utils/markdown";
 import shared from "../../styles/shared.module.css";
+import type { TextLimit } from "../../validation/textLimits";
+import { MaxLengthError } from "../ui/MaxLengthError";
 import styles from "./MarkdownTextarea.module.css";
 
 type Props = {
@@ -22,6 +24,8 @@ type Props = {
   textareaRef?: Ref<HTMLTextAreaElement>;
   /** バリデーション失敗フィールドとして強調するか（aria-invalid を付与） */
   invalid?: boolean;
+  /** 文字数の上限。渡すと、超えている間は入力欄の下に理由を出す */
+  limit?: TextLimit;
   /** 親（モーダル等）の高さいっぱいに伸長するか（既定 false でインライン用途は不変） */
   fill?: boolean;
 };
@@ -39,6 +43,7 @@ export function MarkdownTextarea({
   labelAdornment,
   textareaRef,
   invalid,
+  limit,
   fill = false,
 }: Props) {
   const renderedHtml = useMemo(() => renderMarkdown(value), [value]);
@@ -69,6 +74,7 @@ export function MarkdownTextarea({
           />
         )}
       </div>
+      {limit && <MaxLengthError limit={limit} value={value} />}
     </div>
   );
 }

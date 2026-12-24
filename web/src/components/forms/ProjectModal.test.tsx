@@ -1,9 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { ProjectModal } from "./ProjectModal";
-import { VALIDATION_MESSAGES } from "../../constants/messages";
+import { maxLengthMessage, VALIDATION_MESSAGES } from "../../constants/messages";
 import type { CareerProjectForm } from "../../formTypes";
 import type { UseResumeImportAssistReturn } from "../../hooks/career/useResumeImportAssist";
+import type { CareerProjectField } from "../../validation/careerValidation";
 
 // 取り込みパネルは react-pdf / pdf.js を遅延ロードするため、ProjectModal の単体テストでは
 // スタブに差し替える。ここでは「ファイルがある時だけ右カラムに再掲されるか」だけを検証する。
@@ -129,5 +130,54 @@ describe("ProjectModal", () => {
     ) as HTMLInputElement | null;
     expect(startInput).not.toBeNull();
     expect(document.activeElement).toBe(startInput);
+  });
+
+  /** 期間以外の入力欄も autoFocus で示せること */
+  it.each<{ autoFocus: CareerProjectField; value: string }>([
+    { autoFocus: { field: "name" }, value: "案件の名前" },
+    { autoFocus: { field: "role" }, value: "案件の役割" },
+    { autoFocus: { field: "description" }, value: "案件の詳細" },
+    { autoFocus: { field: "technology_stack", stackIndex: 1 }, value: "2 件目の技術" },
+  ])("autoFocus が $autoFocus.field なら、その入力欄だけを強調してフォーカスする", ({ autoFocus, value }) => {
+    render(
+      <ProjectModal
+        project={{
+          ...emptyProject,
+          name: "案件の名前",
+          role: "案件の役割",
+          description: "案件の詳細",
+          technology_stacks: [
+            { category: "language", name: "1 件目の技術" },
+            { category: "language", name: "2 件目の技術" },
+          ],
+        }}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+        techStackNamesByCategory={new Map()}
+        autoFocus={autoFocus}
+      />,
+    );
+    const input = screen.getByDisplayValue(value);
+    expect(document.activeElement).toBe(input);
+    expect([...document.querySelectorAll('[aria-invalid="true"]')]).toEqual([input]);
+  });
+
+  /** 上限を超えている間、モーダルの中で理由が分かること */
+  it("文字数の上限を超えると、入力欄の下に理由を出す", () => {
+    render(
+      <ProjectModal
+        project={emptyProject}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+        techStackNamesByCategory={new Map()}
+      />,
+    );
+    const name = screen.getByLabelText("プロジェクト名");
+    fireEvent.change(name, { target: { value: "あ".repeat(201) } });
+    const message = maxLengthMessage("プロジェクト名", 200, 201);
+    expect(screen.getByText(message)).toBeInTheDocument();
+
+    fireEvent.change(name, { target: { value: "あ".repeat(200) } });
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
   });
 });

@@ -21,6 +21,7 @@ import { useResumeImportAssist } from "../../hooks/career/useResumeImportAssist"
 import { useDocumentForm } from "../../hooks/useDocumentForm";
 import { clearCareerDraft, loadCareerDraft, saveCareerDraft } from "../../utils/careerDraft";
 import { buildCareerPayload } from "../../payloadBuilders";
+import { TEXT_LIMITS } from "../../validation/textLimits";
 import { useCareerFormValidationFocus } from "../../hooks/career/useCareerFormValidationFocus";
 import { useQualifications, useTechnologyStacks } from "../../hooks/useMasterData";
 import { useCareerExportActions } from "../../hooks/career/useCareerExportActions";
@@ -218,6 +219,7 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
               : UI_MESSAGES.FIELD_CAREER_SUMMARY
           }
           value={form[editingField]}
+          limit={TEXT_LIMITS.resume[editingField]}
           onChange={(v) => onChangeField(editingField, v)}
           onClose={() => setEditingField(null)}
           assist={assist}
