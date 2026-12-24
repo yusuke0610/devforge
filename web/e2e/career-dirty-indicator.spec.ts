@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { setupAuth, waitForAuthenticatedLayout } from "./helpers/auth";
+import { buildResume, mockResumeApi } from "./helpers/mocks";
 
 /**
  * 職務経歴書の未保存マーク（🔴）E2E。
@@ -10,62 +11,29 @@ import { setupAuth, waitForAuthenticatedLayout } from "./helpers/auth";
  * 3. 保存（PUT /api/resumes/{id}）→ baseline 更新で 🔴 が全消失
  */
 
-/** 職務経歴書の API モックをまとめてセットする */
+const EXPERIENCE = {
+  company: "株式会社A",
+  business_description: "受託開発",
+  start_date: "2020-04",
+  end_date: null,
+  is_current: true,
+  employee_count: "100",
+  capital: "1",
+  clients: [] as unknown[],
+};
+
+/** 保存済みの経歴書を開ける状態にし、更新（PUT）は送られた内容をそのまま返す。 */
 async function setupResumeApi(page: Page) {
-  const baseResume = {
-    id: "resume-1",
-    full_name: "山田 太郎",
-    email: "yamada@example.com",
-    github_url: "",
-    career_summary: "サマリー",
-    self_pr: "自己PR",
-    experiences: [
-      {
-        company: "株式会社A",
-        business_description: "受託開発",
-        start_date: "2020-04",
-        end_date: null,
-        is_current: true,
-        employee_count: "100",
-        capital: "1",
-        clients: [],
-      },
-    ],
-    qualifications: [],
-  };
-
-  // マスタデータ
-  await page.route("**/api/master-data/qualification", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
-  );
-  await page.route("**/api/master-data/technology-stack", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
-  );
-
-  // 最新取得
-  await page.route("**/api/resumes/latest", (route) =>
-    route.fulfill({
+  const resume = buildResume({ experiences: [EXPERIENCE] });
+  await mockResumeApi(page, resume);
+  await page.route("**/api/resumes/resume-1", async (route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(baseResume),
-    }),
-  );
-
-  // 更新（PUT）。レスポンスは編集後の値で返す前提だが、テストでは保存後 🔴 が消えれば良いので
-  // request 内容をそのまま baseline として返す。
-  await page.route("**/api/resumes/resume-1", async (route) => {
-    if (route.request().method() === "PUT") {
-      const body = JSON.parse(route.request().postData() ?? "{}");
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ ...baseResume, ...body }),
-      });
-      return;
-    }
-    await route.fallback();
+      body: JSON.stringify({ ...resume, ...route.request().postDataJSON() }),
+    });
   });
-
 }
 
 test.describe("職務経歴書 未保存マーク", () => {
@@ -75,53 +43,22 @@ test.describe("職務経歴書 未保存マーク", () => {
   });
 
   test("ProjectModal でフィールドを編集すると即時にフォームへ反映され 🔴 が出る", async ({ page }) => {
-    // baseResume を上書きして 1 件のプロジェクトを持たせる
-    const baseResumeWithProject = {
-      id: "resume-1",
-      full_name: "山田 太郎",
-      email: "yamada@example.com",
-      github_url: "",
-      career_summary: "サマリー",
-      self_pr: "自己PR",
-      experiences: [
-        {
-          company: "株式会社A",
-          business_description: "受託開発",
-          start_date: "2020-04",
-          end_date: null,
-          is_current: true,
-          employee_count: "100",
-          capital: "1",
-          clients: [
-            {
-              name: "クライアントA",
-              has_client: true,
-              projects: [
-                {
-                  name: "既存プロジェクト",
-                  start_date: "2021-04",
-                  end_date: "2022-03",
-                  is_current: false,
-                  role: "Eng",
-                  description: "",
-                  team: { total: "5", members: [] },
-                  technology_stacks: [],
-                  phases: [],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-      qualifications: [],
+    // 経歴書を、案件を 1 件持つものに差し替える
+    const project = {
+      name: "既存プロジェクト",
+      start_date: "2021-04",
+      end_date: "2022-03",
+      is_current: false,
+      role: "Eng",
+      description: "",
+      team: { total: "5", members: [] },
+      technology_stacks: [],
+      phases: [],
     };
-    await page.unroute("**/api/resumes/latest");
-    await page.route("**/api/resumes/latest", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(baseResumeWithProject),
-      }),
+    const client = { name: "クライアントA", has_client: true, projects: [project] };
+    await mockResumeApi(
+      page,
+      buildResume({ experiences: [{ ...EXPERIENCE, clients: [client] }] }),
     );
 
     await page.goto("/career");
@@ -144,14 +81,7 @@ test.describe("職務経歴書 未保存マーク", () => {
 
   test("新規ユーザー（DB データなし）で氏名を編集すると 🔴 が表示される", async ({ page }) => {
     // 初回ログインで職務経歴データがないユーザー（loadLatest が 404）を再現
-    await page.unroute("**/api/resumes/latest");
-    await page.route("**/api/resumes/latest", (route) =>
-      route.fulfill({
-        status: 404,
-        contentType: "application/json",
-        body: JSON.stringify({ code: "NOT_FOUND", message: "not found" }),
-      }),
-    );
+    await mockResumeApi(page, null);
 
     await page.goto("/career");
     await waitForAuthenticatedLayout(page);
@@ -168,14 +98,7 @@ test.describe("職務経歴書 未保存マーク", () => {
     page,
   }) => {
     // /api/resumes/latest を 404 にして「初回ログインで職務経歴データがないユーザー」を再現する
-    await page.unroute("**/api/resumes/latest");
-    await page.route("**/api/resumes/latest", (route) =>
-      route.fulfill({
-        status: 404,
-        contentType: "application/json",
-        body: JSON.stringify({ code: "NOT_FOUND", message: "not found" }),
-      }),
-    );
+    await mockResumeApi(page, null);
 
     // コンソール警告/エラーを収集する
     const consoleIssues: string[] = [];

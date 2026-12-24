@@ -1,7 +1,8 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
 import { UI_MESSAGES, charCountLabel } from "../src/constants/messages";
 import { setupAuth, waitForAuthenticatedLayout } from "./helpers/auth";
+import { buildResume, mockResumeApi } from "./helpers/mocks";
 
 /**
  * 自己PR・職務要約の専用入力モーダル E2E。
@@ -13,36 +14,10 @@ import { setupAuth, waitForAuthenticatedLayout } from "./helpers/auth";
  * 3. × で閉じると、入力値がフォーム側プレビューに反映されている
  */
 
-/** 職務経歴書の最小 API モック（マスタ・最新取得）。 */
-async function setupResumeApi(page: Page) {
-  await page.route("**/api/master-data/qualification", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
-  );
-  await page.route("**/api/master-data/technology-stack", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
-  );
-  await page.route("**/api/resumes/latest", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        id: "resume-1",
-        full_name: "山田 太郎",
-        email: "yamada@example.com",
-        github_url: "",
-        career_summary: "初期サマリー",
-        self_pr: "初期自己PR",
-        experiences: [],
-        qualifications: [],
-      }),
-    }),
-  );
-}
-
 test.describe("職務経歴書 自己PR・職務要約モーダル", () => {
   test.beforeEach(async ({ page }) => {
     await setupAuth(page);
-    await setupResumeApi(page);
+    await mockResumeApi(page, buildResume({ career_summary: "初期サマリー", self_pr: "初期自己PR" }));
     await page.goto("/career");
     await waitForAuthenticatedLayout(page);
   });
