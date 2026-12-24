@@ -262,6 +262,7 @@ gh variable delete DEPLOY_ENABLED            # 停止
   - `tofu fmt -check -recursive`
   - `tofu init -backend=false`
   - `tofu validate`
+- **OpenTofu の版**: 手元の devshell と同じく `flake.lock` が決める（`.github/actions/setup-opentofu`）。版を上げるときは `flake.lock` を更新する
 
 ## ブランチ保護
 

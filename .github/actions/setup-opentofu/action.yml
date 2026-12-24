@@ -1,0 +1,19 @@
+name: Setup OpenTofu
+description: flake.lock が固定する版（手元の devshell と同じ版）の OpenTofu を PATH に入れる
+
+runs:
+  using: composite
+  steps:
+    - name: Install Nix
+      uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      with:
+        # nixpkgs の GitHub 取得でレート制限に当たらないようにする
+        github_access_token: ${{ github.token }}
+
+    # devshell 全体は backend の Python 環境も作るため時間がかかる。OpenTofu だけを取り出す。
+    - name: Add OpenTofu to PATH
+      shell: bash
+      run: |
+        tofu_dir=$(nix build --inputs-from . --no-link --print-out-paths nixpkgs#opentofu)
+        echo "$tofu_dir/bin" >> "$GITHUB_PATH"
+        "$tofu_dir/bin/tofu" version
