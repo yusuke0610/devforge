@@ -178,20 +178,17 @@ def auth_header(client, username: str = "testuser", *, github_id: int | None = N
     """
     db = client._db_session
     repo = UserRepository(db)
-    if not repo.get_by_username(username):
-        repo.create(username, email=f"{username}@example.com")
+    user = repo.get_by_username(username) or repo.create(username, email=f"{username}@example.com")
 
-    access_token = create_access_token(username)
-    refresh_token, jti = create_refresh_token(username)
+    access_token = create_access_token(user.id)
+    refresh_token, jti = create_refresh_token(user.id)
     csrf_token = secrets.token_urlsafe(32)
 
     # refresh_jti を DB に保存（/auth/refresh の jti 照合テストで必要）
-    user = repo.get_by_username(username)
-    if user:
-        user.refresh_jti = jti
-        if github_id is not None:
-            user.github_id = github_id
-        db.commit()
+    user.refresh_jti = jti
+    if github_id is not None:
+        user.github_id = github_id
+    db.commit()
 
     session_payload = json.dumps({"access_token": access_token, "refresh_token": refresh_token})
     client.cookies.set("session", session_payload)

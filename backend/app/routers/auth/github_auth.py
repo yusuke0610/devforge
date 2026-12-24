@@ -1,7 +1,7 @@
 """
-GitHub ログインの処理（GitHub ユーザーの取得 → DB upsert）と、失敗時の HTTP エラーへの変換を担うモジュール。
+GitHub ログインの処理をつなぎ、失敗時の HTTP エラーへの変換を担うモジュール。
 
-GitHub との通信は services/auth/github_oauth.py が担う。
+GitHub との通信は services/auth/github_oauth.py、ユーザーの対応付けは services/auth/github_account.py が担う。
 """
 
 import logging
@@ -14,8 +14,8 @@ from ...core.errors import ErrorCode, raise_app_error
 from ...core.logging_utils import log_event
 from ...core.messages import get_error
 from ...core.settings import get_github_client_id, get_github_client_secret
-from ...repositories import UserRepository
-from ...schemas import TokenResponse
+from ...models import User
+from ...services.auth.github_account import resolve_github_account
 from ...services.auth.github_oauth import (
     GitHubOAuthError,
     GitHubUnavailableError,
@@ -55,7 +55,7 @@ def _raise_oauth_failure(exc: GitHubOAuthError) -> NoReturn:
     )
 
 
-async def authenticate_github_user(db: Session, code: str, redirect_uri: str) -> TokenResponse:
+async def authenticate_github_user(db: Session, code: str, redirect_uri: str) -> User:
     """GitHub OAuth コードを使ってユーザーを認証する。初回ログインならユーザーを作成する。
 
     redirect_uri は認可リクエストで指定したものと同じ値を渡すこと。
@@ -80,10 +80,4 @@ async def authenticate_github_user(db: Session, code: str, redirect_uri: str) ->
     except GitHubOAuthError as exc:
         _raise_oauth_failure(exc)
 
-    repo = UserRepository(db)
-    user = repo.get_by_github_id(github_user.id)
-    if not user:
-        user = repo.create_github_user(username=github_user.login, github_id=github_user.id)
-        log_event(logging.INFO, "github_user_created", user_id=user.id)
-
-    return TokenResponse(username=user.username, is_github_user=True)
+    return resolve_github_account(db, github_user)

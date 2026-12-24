@@ -22,6 +22,8 @@ nix develop --command bash -c "cd web && npm run test:e2e"
 
 ### ルートモックの注意点（重要）
 
+API のモックは `e2e/helpers/mocks.ts` にまとめてある。新しいモックもまずそこに置き、spec に `page.route` を直接書くのは、そのテストだけの応答が要るときに限る。
+
 Playwright のルートハンドラーは **LIFO（後登録優先）**。登録順序を必ず守ること:
 
 1. **最初**にキャッチオール（低優先）を登録する

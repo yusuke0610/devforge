@@ -10,7 +10,7 @@ import type {
   CareerProjectForm,
   CareerProjectPeriodForm,
   TeamMemberForm,
-} from "./payloadBuilders";
+} from "./formTypes";
 
 export const blankResumeQualification: ResumeQualificationItem = {
   acquired_date: "",
@@ -39,6 +39,10 @@ export const careerTechnologyStackCategories: TechnologyStackCategory[] = [
   "ai_agent",
 ];
 
+/**
+ * 技術カテゴリの表示名。PDF / Markdown（backend の `CATEGORY_LABELS`）と同じにする
+ * （一致は backend の test_technology_category_sync.py が検証する）。
+ */
 export const careerTechnologyStackCategoryLabels: Record<TechnologyStackCategory, string> = {
   language: "言語",
   framework: "FW",
@@ -50,7 +54,7 @@ export const careerTechnologyStackCategoryLabels: Record<TechnologyStackCategory
   vcs: "バージョン管理",
   ci_cd: "CI/CD",
   project_tool: "プロジェクトツール",
-  monitoring: "監視ツール",
+  monitoring: "監視・可観測性",
   middleware: "ミドルウェア",
   ai_agent: "AIエージェント",
 };

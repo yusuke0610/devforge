@@ -1,13 +1,16 @@
 import { useEffect, useRef } from "react";
 
-import type { CareerProjectForm, CareerProjectPeriodForm } from "../../payloadBuilders";
 import {
   careerTechnologyStackCategories,
   careerTechnologyStackCategoryLabels,
   phaseOptions,
   teamRoleOptions,
 } from "../../constants";
-import type { CareerProjectPeriodFieldKey } from "../../formTypes";
+import type {
+  CareerProjectForm,
+  CareerProjectPeriodFieldKey,
+  CareerProjectPeriodForm,
+} from "../../formTypes";
 import { useProjectModalForm } from "../../hooks/career/useProjectModalForm";
 import { useFocusOnMatch } from "../../hooks/useFocusOnMatch";
 import type { UseResumeImportAssistReturn } from "../../hooks/career/useResumeImportAssist";

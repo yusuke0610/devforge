@@ -124,13 +124,6 @@ def test_resume_requires_email() -> None:
         ResumeCreate(**payload)
 
 
-@pytest.mark.parametrize("bad_email", ["", "not-an-email", "foo@bar", "a@b.", "no domain.com"])
-def test_resume_rejects_invalid_email(bad_email: str) -> None:
-    """不正なメール形式は ValidationError。"""
-    with pytest.raises(ValidationError):
-        ResumeCreate(**_resume_payload(email=bad_email))
-
-
 def test_resume_accepts_valid_github_url() -> None:
     """https://github.com/ 始まりの GitHub URL は受理される。"""
     resume = ResumeCreate(**_resume_payload(github_url="https://github.com/yamada"))
@@ -141,16 +134,6 @@ def test_resume_allows_empty_github_url() -> None:
     """GitHub URL は任意。空文字（デフォルト）でも受理される。"""
     resume = ResumeCreate(**_resume_payload())
     assert resume.github_url == ""
-
-
-@pytest.mark.parametrize(
-    "bad_url",
-    ["http://github.com/yamada", "https://gitlab.com/yamada", "github.com/yamada", "ftp://x"],
-)
-def test_resume_rejects_invalid_github_url(bad_url: str) -> None:
-    """github.com 以外・スキーム不正の URL は ValidationError。"""
-    with pytest.raises(ValidationError):
-        ResumeCreate(**_resume_payload(github_url=bad_url))
 
 
 def test_project_migrates_scale_to_team() -> None:

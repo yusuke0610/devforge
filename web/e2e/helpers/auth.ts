@@ -1,40 +1,10 @@
 import type { Page } from "@playwright/test";
 
-/** テスト用認証済みユーザー情報 */
-export const TEST_USER = {
-  username: "e2e-test-user",
-  is_github_user: true,
-};
+import { mockSignedIn } from "./mocks";
 
-/**
- * 認証済み状態をセットアップする。
- *
- * Playwright のルートは LIFO（後登録が優先）。
- * 汎用キャッチオールを先に、具体的なモックを後から登録することで
- * 具体的なモックが優先される。
- */
+/** 認証済み状態をセットアップする。ほかの API のモックより先に呼ぶ。 */
 export async function setupAuth(page: Page) {
-  // ① キャッチオール（最低優先）: localhost:8000 への全リクエストを 404 で即返し
-  // LoadingOverlay が残り続けるのを防ぐ。
-  // **/api/** は Vite の src/api/*.ts も傍受するため、ホスト名で絞り込む
-  await page.route("http://localhost:8000/**", (route) =>
-    route.fulfill({
-      status: 404,
-      contentType: "application/json",
-      body: JSON.stringify({ code: "NOT_FOUND", message: "not found" }),
-    }),
-  );
-
-  // ② 具体的なモック（キャッチオールより後に登録 = 高優先）
-
-  // 認証 API をモック（最高優先）
-  await page.route("**/auth/me", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(TEST_USER),
-    }),
-  );
+  await mockSignedIn(page);
 }
 
 /**

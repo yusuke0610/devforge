@@ -1,12 +1,11 @@
-import type { ClientMutationHandlers } from "../../../formTypes";
+import type {
+  CareerClientForm,
+  CareerProjectForm,
+  ClientMutationHandlers,
+} from "../../../formTypes";
 import type { ClientDirty } from "../../../hooks/career/useCareerDirty";
 import { useFocusOnMatch } from "../../../hooks/useFocusOnMatch";
-import {
-  validateDateRange,
-  type CareerClientForm,
-  type CareerFieldLocator,
-  type CareerProjectForm,
-} from "../../../payloadBuilders";
+import { validateDateRange, type CareerFieldLocator } from "../../../validation/careerValidation";
 import { UI_MESSAGES } from "../../../constants/messages";
 import shared from "../../../styles/shared.module.css";
 import styles from "../CareerResumeForm.module.css";
@@ -59,6 +58,11 @@ export function ClientEditor({
 
   const vacationStartRef = useFocusOnMatch<HTMLInputElement>(vacationField("start_date"));
   const vacationEndRef = useFocusOnMatch<HTMLInputElement>(vacationField("end_date"));
+  const vacationPeriodError = validateDateRange(
+    client.vacation_start_date,
+    client.vacation_end_date,
+    client.vacation_is_current,
+  );
 
   return (
     <div className={shared.entry}>
@@ -163,17 +167,9 @@ export function ClientEditor({
               </label>
             )}
           </div>
-          {validateDateRange(
-            client.vacation_start_date,
-            client.vacation_end_date,
-            client.vacation_is_current,
-          ) && (
+          {vacationPeriodError && (
             <p className={shared.error} style={{ fontSize: "0.85rem" }}>
-              {validateDateRange(
-                client.vacation_start_date,
-                client.vacation_end_date,
-                client.vacation_is_current,
-              )}
+              {vacationPeriodError}
             </p>
           )}
           <label>

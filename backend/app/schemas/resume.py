@@ -56,9 +56,7 @@ def _validate_period(start: str, end: str, is_current: bool) -> str:
 
 
 class ResumeQualificationItem(BaseModel):
-    # 取得年月・名称ともに必須（保存時にフロント payloadBuilders も必須を強制する）。
-    # PDF インポートで日付が無い場合はプレビュー用 ImportQualificationItem が許容し、
-    # 保存前にユーザーがフォームで日付を補完する運用とする。
+    # 取得年月・名称ともに必須（保存時に web の validation/careerValidation.ts も必須を強制する）。
     acquired_date: YearMonth = Field(min_length=1)
     name: str = Field(min_length=1, max_length=120)
 
@@ -225,7 +223,8 @@ class Experience(BaseModel):
         return self
 
 
-# 簡易メール形式（RFC 5322 完全準拠ではなく UX 優先の最小チェック）。FE 側 payloadBuilders と一致させる。
+# 簡易メール形式（RFC 5322 完全準拠ではなく UX 優先の最小チェック）。
+# web の validation/careerValidation.ts と一致させる。
 _EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 # GitHub アカウント URL の接頭辞。値があるときのみ前方一致で検証する。
 _GITHUB_URL_PREFIX = "https://github.com/"
