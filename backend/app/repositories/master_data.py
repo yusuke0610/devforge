@@ -15,14 +15,6 @@ class MTechnologyStackRepository(BaseMasterRepository):
 
     _model = MTechnologyStack
 
-    def list_by_category(self, category: str) -> list[MTechnologyStack]:
-        statement = (
-            select(MTechnologyStack)
-            .where(MTechnologyStack.category == category)
-            .order_by(MTechnologyStack.sort_order, MTechnologyStack.name)
-        )
-        return list(self.db.scalars(statement).all())
-
     # category 列を持つため基底の create/update をあえて拡張シグネチャで上書きする。
     # MTechnologyStackRepository 型で直接呼ぶ箇所のみが使い、基底経由の多態呼び出しは無いため
     # Liskov 非互換は意図的（reportIncompatibleMethodOverride を局所抑制）。

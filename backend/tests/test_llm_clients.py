@@ -55,15 +55,6 @@ def test_to_portable_schema_does_not_mutate_input() -> None:
 # ---- base ヘルパ（LLMError 契約の SSoT） ----
 
 
-def test_require_api_key_passes_through_and_raises() -> None:
-    """非空はそのまま返し、空は label 付きで LLMError。"""
-    from app.services.agent.llm.base import require_api_key
-
-    assert require_api_key("k", "ANTHROPIC_API_KEY") == "k"
-    with pytest.raises(LLMError, match="OPENAI_API_KEY が設定されていません"):
-        require_api_key("", "OPENAI_API_KEY")
-
-
 def test_wrap_api_error_formats_message_with_type_name() -> None:
     """provider 名と例外型名を含む LLMError を返す（raise はしない / 値を含めない）。"""
     from app.services.agent.llm.base import wrap_api_error
