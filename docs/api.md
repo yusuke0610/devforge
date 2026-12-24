@@ -70,7 +70,7 @@ REST API エンドポイント一覧と、バックエンド／フロントエ�
 
 | 変数 | 用途 |
 |---|---|
-| `ENVIRONMENT` | 環境名（`local` / `dev` / `stg` / `prod`） |
+| `ENVIRONMENT` | 環境名（`local` / `dev` / `stg` / `prod`）。未設定なら `local`。空文字は `local` とみなさず、`INTERNAL_SECRET` が必須になる |
 | `APP_VERSION` | アプリケーションバージョン（ログ・メトリクス用） |
 | `LOG_LEVEL` | ログレベル（`DEBUG` / `INFO` / `WARNING` / `ERROR`） |
 | `LOG_FORMAT` | ログフォーマット（`json` / `text`） |
