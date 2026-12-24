@@ -75,35 +75,6 @@
   flex-shrink: 0;
 }
 
-.hint {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
-.actions {
-  display: flex;
-  gap: 0.8rem;
-  flex-wrap: wrap;
-}
-
-.authLink {
-  text-align: center;
-  margin-top: 0.5rem;
-}
-
-.authLink button {
-  background: none;
-  color: var(--accent);
-  text-decoration: underline;
-  padding: 0;
-  font-weight: 500;
-}
-
-.authLink button:hover {
-  color: var(--accent-hover);
-}
-
 .pageHeader {
   position: sticky;
   top: 0;

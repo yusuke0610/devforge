@@ -84,9 +84,6 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 
 | ライブラリ | バージョン | ライセンス |
 |---|---|---|
-| [autopep8](https://github.com/hhatto/autopep8) | 2.3.2 | MIT License |
-| [black](https://github.com/psf/black) | 26.10.1 | MIT |
-| [isort](https://pycqa.github.io/isort/index.html) | 8.0.1 | MIT |
 | [mutmut](https://github.com/boxed/mutmut) | 3.8.0 | BSD-3-Clause |
 | [pytest](https://docs.pytest.org/en/latest/) | 9.1.1 | MIT |
 | [pytest-cov](https://pypi.org/project/pytest-cov/) | 7.1.0 | MIT |

@@ -17,7 +17,6 @@
   --text-primary: #2d2a26;
   --text-secondary: #3d3830;
   --text-muted: #6b5d4f;
-  --text-hint: #9a8e80;
   --text-disabled: #bfb5a8;
 
   /* Borders */
@@ -72,15 +71,7 @@
   --skeleton-highlight: #f7f4f0;
   --github-bg: #24292e;
   --github-hover: #3b4249;
-  --photo-placeholder-bg: #f5f0ea;
   --overlay-bg: rgba(0, 0, 0, 0.5);
-
-  /* Contribution heatmap（GitHub の緑の四角・濃淡 0–4） */
-  --contrib-l0: #ebedf0;
-  --contrib-l1: #9be9a8;
-  --contrib-l2: #40c463;
-  --contrib-l3: #30a14e;
-  --contrib-l4: #216e39;
 }
 
 [data-theme="dark"] {
@@ -95,7 +86,6 @@
   --text-primary: #e7e5e4;
   --text-secondary: #d6d3d1;
   --text-muted: #a8a29e;
-  --text-hint: #78716c;
   --text-disabled: #78716c;
 
   --border: #44403c;
@@ -140,15 +130,7 @@
   --skeleton-highlight: #4a4643;
   --github-bg: #1a1a1a;
   --github-hover: #2d2d2d;
-  --photo-placeholder-bg: #292524;
   --overlay-bg: rgba(0, 0, 0, 0.7);
-
-  /* Contribution heatmap（GitHub の緑の四角・濃淡 0–4） */
-  --contrib-l0: #2d2a26;
-  --contrib-l1: #0e4429;
-  --contrib-l2: #006d32;
-  --contrib-l3: #26a641;
-  --contrib-l4: #39d353;
 }
 
 * {

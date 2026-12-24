@@ -34,7 +34,6 @@ dependencies = [
     "certifi==2026.11.20",
     "slowapi==0.1.10",
     "ruff==0.17.6",
-    "autopep8==2.3.2",
     "markdown==3.10.3",
     # CVE-2026-55073 対策で 70.0 へ更新（69.0 が脆弱）
     "weasyprint==70.0",
@@ -48,8 +47,6 @@ dependencies = [
     # CVE-2026-150312（細工した PDF によるメモリ枯渇）対策で 7.2.0 以上へ更新済み
     "pypdf==7.4.2",
     "pydyf==0.12.1",
-    "isort==8.0.1",
-    "black==26.10.1",
     "pytest-cov==7.1.0",
     # ミューテーションテスト（週次 CI: .github/workflows/mutation.yml / ADR-0017）
     "mutmut==3.8.0",
@@ -84,9 +81,6 @@ only_mutate = [
 line-length = 100
 target-version = "py313"
 src = ["app", "tests", "alembic_migrations"]
-
-[tool.black]
-line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
