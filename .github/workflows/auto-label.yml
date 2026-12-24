@@ -9,7 +9,7 @@ name: Auto Label
 
 on:
   # 同一リポジトリの feature ブランチ運用が前提。fork からの PR は read-only token に
-  # なり labeler がラベルを付与できない点に留意（必要になれば pull_request_target を検討）。
+  # なり labeler がラベルを付与できない点に留意（pull_request_target は公開リポジトリでは既定でブロックされる）。
   pull_request:
     types: [opened, reopened, synchronize, edited] # edited = タイトル変更時の再判定
   issues:
