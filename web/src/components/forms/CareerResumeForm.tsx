@@ -38,6 +38,7 @@ import layout from "./CareerResumeForm.module.css";
 import { CareerFormToolbar } from "./sections/CareerFormToolbar";
 import { CareerBasicInfoSection } from "./sections/CareerBasicInfoSection";
 import { CareerExperienceSection } from "./sections/CareerExperienceSection";
+import { CareerLoadError } from "./sections/CareerLoadError";
 import { CareerQualificationsSection } from "./sections/CareerQualificationsSection";
 import { CareerSelfPrSection } from "./sections/CareerSelfPrSection";
 
@@ -66,6 +67,8 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
     baseline,
     documentId: resumeId,
     loading,
+    loadError,
+    reload,
     saving,
     deleting,
     error: formError,
@@ -101,7 +104,8 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
   // 未ログイン入力 → ログイン往復してきたユーザーの退避ドラフトをフォームへ橋渡しする。
   useCareerDraftRestore({
     isAuthenticated,
-    loading,
+    // 読み込みに失敗した間は既存の経歴書の有無が分からないため、復元も新規保存も待つ。
+    loading: loading || loadError !== null,
     documentId: resumeId,
     setForm,
     save,
@@ -113,15 +117,30 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
    * これによりプレビュー/ダウンロード/連携メニューなど任意のログイン導線を踏んでも
    * 入力が失われず、ログイン往復後に復元できる。氏名が空のうちは意味のあるドラフトでないため退避しない
    * （空ドラフトでログイン後に自動保存が空振りするのを防ぐ）。
+   *
+   * 経歴書を読み込めないままログアウトすると、ドラフトはまだフォームへ渡っていない。
+   * 空のフォームを見て消してしまわないよう、先にドラフトをフォームへ戻す。
    */
+  const draftPendingRef = useRef(false);
   useEffect(() => {
-    if (isAuthenticated) return;
+    if (isAuthenticated) {
+      draftPendingRef.current = loading || loadError !== null;
+      return;
+    }
+    if (draftPendingRef.current) {
+      draftPendingRef.current = false;
+      const draft = loadCareerDraft();
+      if (draft) {
+        setForm(draft);
+        return;
+      }
+    }
     if (form.full_name.trim()) {
       saveCareerDraft(form);
     } else {
       clearCareerDraft();
     }
-  }, [isAuthenticated, form]);
+  }, [isAuthenticated, loading, loadError, form, setForm]);
 
   const { items: techStackOptions, loading: techLoading } = useTechnologyStacks();
   const { items: qualificationOptions, loading: qualLoading } = useQualifications();
@@ -184,6 +203,8 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
     persistDraft: saveCareerDraft,
     openMarkdownField: setEditingField,
   });
+
+  if (loadError) return <CareerLoadError message={loadError} onReload={reload} />;
 
   return (
     <>
