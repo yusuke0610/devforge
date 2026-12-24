@@ -144,7 +144,7 @@
   align-items: center;
   justify-content: center;
   gap: 1.2rem;
-  background: var(--bg-overlay, rgba(255, 255, 255, 0.85));
+  background: color-mix(in srgb, var(--bg-page) 85%, transparent);
 }
 
 .loadingSpinner {
