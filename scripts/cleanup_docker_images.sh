@@ -1,10 +1,10 @@
 #!/bin/bash
-# Artifact Registry の古い Docker イメージを削除するスクリプト。
+# Artifact Registry の古い Docker イメージを確認・削除するスクリプト。
 #
-# Terraform の cleanup_policies が自動で消すのは untagged のイメージだけで、
-# CI がコミット SHA のタグを付けたイメージは残り続ける。このスクリプトは両方を対象にする:
-#   - タグ付きイメージ: UPDATE_TIME 降順で最新 3 件を保持、それ以外を削除
-#   - タグなし (untagged) イメージ: 1 日 (86400 秒) 以上経過したものを削除
+# 削除は Artifact Registry が自動で行う（正本: infra/modules/artifact_registry/main.tf）。
+# このスクリプトは同じ条件を使い、適用前に削除対象を確認するときと、すぐに削除したいときに使う:
+#   - イメージごとに、作成日時の新しい順で最新 3 件を残す
+#   - それ以外で、作成から 1 日 (86400 秒) 以上経過したものを、タグの有無によらず削除する
 #
 # 対象: 指定リージョンの全 Docker リポジトリ
 #
@@ -39,8 +39,8 @@ done
 
 # ── 設定 ──────────────────────────────────────────────────────────────
 
-KEEP_COUNT=3           # タグ付きイメージの保持件数（Terraform の keep_count と同値）
-MAX_AGE_SECS=86400     # untagged 削除までの経過秒数（1 日）
+KEEP_COUNT=3           # イメージごとの保持件数（OpenTofu の keep_count と同値）
+MAX_AGE_SECS=86400     # 削除までの経過秒数（1 日。OpenTofu の older_than と同値）
 LOCATION="asia-northeast1"
 
 PROJECT_ID=$(gcloud config get-value project 2>/dev/null)
@@ -65,13 +65,14 @@ echo ""
 
 # ISO 8601 タイムスタンプ ("2024-01-15T10:00:00Z" 等) を UNIX エポック秒に変換する。
 # macOS (BSD date) と Linux (GNU date) の両方に対応するため python3 を使用する。
+# 読めない日時は失敗させ、スクリプトごと止める（古いイメージとみなすと、誤って削除するため）。
 to_epoch() {
   python3 -c "
 from datetime import datetime, timezone
 s = '$1'.replace('Z', '').split('+')[0].split('.')[0]
 dt = datetime.strptime(s, '%Y-%m-%dT%H:%M:%S').replace(tzinfo=timezone.utc)
 import calendar; print(calendar.timegm(dt.timetuple()))
-" 2>/dev/null || echo 0
+"
 }
 
 NOW_EPOCH=$(python3 -c "import time; print(int(time.time()))")
@@ -104,15 +105,13 @@ while IFS= read -r repo_full; do
 
   echo "─── リポジトリ: $repo_name ($registry) ───────────────────────────────"
 
-  # CREATE_TIME 降順でイメージ一覧を取得
-  # UPDATE_TIME はタグ操作で変わるため「最後に push された順」を表さない。
-  # CREATE_TIME（初回 push 時刻）を使うことで Terraform の most_recent_versions と同じ基準になる。
-  # --include-tags: タグ情報を含める（untagged 判定に必要）
-  # 1 ダイジェストが複数タグを持つ場合、1 行に TAGS がまとめて返される
+  # イメージごとに、作成日時の新しい順で一覧を取得する。
+  # updateTime はタグの付け替えで変わり「最後に push された順」を表さないため、createTime を使う。
+  # TAGS は空のことがある。read は連続するタブを 1 つにまとめて列がずれるので、最後の列に置く。
   images_raw=$(gcloud artifacts docker images list "$registry" \
     --include-tags \
-    --sort-by="~CREATE_TIME" \
-    --format="value(IMAGE,TAGS,DIGEST,CREATE_TIME)" \
+    --sort-by="package,~createTime" \
+    --format="value(package,version,createTime,tags.list())" \
     2>/dev/null) || {
     echo "  警告: イメージ一覧の取得に失敗しました。スキップします。"
     echo ""
@@ -125,41 +124,28 @@ while IFS= read -r repo_full; do
     continue
   fi
 
-  # seen_digests: 処理済みダイジェストをスペース区切りで追跡する（bash 3.2 compat）
-  seen_digests=" "
-  tagged_kept=0
+  current_img=""
+  rank=0
   repo_delete=()
 
-  while IFS=$'\t' read -r img_path tags digest update_time; do
+  while IFS=$'\t' read -r img_path digest create_time tags; do
     [[ -z "$img_path" ]] && continue
-    [[ -z "$digest"   ]] && continue
 
-    # 同一ダイジェストの重複行（タグごとに行が分かれるケース）をスキップ
-    if echo "$seen_digests" | grep -qF " $digest "; then
-      continue
+    if [[ "$img_path" != "$current_img" ]]; then
+      current_img="$img_path"
+      rank=0
     fi
-    seen_digests="$seen_digests$digest "
+    rank=$((rank + 1))
 
-    short_digest="${digest:0:19}..."
-
-    if [[ -z "$tags" ]]; then
-      # ── untagged ──────────────────────────────────────────────────
-      img_epoch=$(to_epoch "$update_time")
-      if [[ "$img_epoch" -lt "$CUTOFF_EPOCH" ]]; then
-        repo_delete+=("$img_path@$digest")
-        echo "  削除対象 [untagged, 経過 $(( (NOW_EPOCH - img_epoch) / 3600 ))h]: $short_digest"
-      else
-        echo "  保持     [untagged, 新しい]: $short_digest"
-      fi
+    label="${img_path##*/} ${digest:0:19}... [${tags:-タグなし}]"
+    img_epoch=$(to_epoch "$create_time")
+    if [[ "$rank" -le "$KEEP_COUNT" ]]; then
+      echo "  保持     [最新 $rank/$KEEP_COUNT]: $label"
+    elif [[ "$img_epoch" -ge "$CUTOFF_EPOCH" ]]; then
+      echo "  保持     [作成から 1 日未満]: $label"
     else
-      # ── tagged ────────────────────────────────────────────────────
-      tagged_kept=$((tagged_kept + 1))
-      if [[ "$tagged_kept" -le "$KEEP_COUNT" ]]; then
-        echo "  保持     [tagged $tagged_kept/$KEEP_COUNT]: $tags"
-      else
-        repo_delete+=("$img_path@$digest")
-        echo "  削除対象 [tagged, 古い $tagged_kept]: $tags"
-      fi
+      repo_delete+=("$img_path@$digest")
+      echo "  削除対象 [経過 $(( (NOW_EPOCH - img_epoch) / 86400 )) 日]: $label"
     fi
   done <<< "$images_raw"
 

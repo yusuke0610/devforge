@@ -130,7 +130,9 @@ jobs:
         run: |
           IMAGE=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO }}/${{ env.SERVICE }}
           # build context はリポジトリルート（Dockerfile が flake.nix を参照するため / ADR-0021 Phase 3）
-          docker build -f backend/Dockerfile -t ${IMAGE}:${{ github.sha }} -t ${IMAGE}:latest --build-arg APP_VERSION=${{ env.APP_VERSION }} .
+          # 既定では attestation なども別のイメージとして登録され、1 回のデプロイが 3 件と数えられる。
+          # 最新 3 件を残す自動削除（infra/modules/artifact_registry）で前の版まで消えるため、付けない。
+          docker build --provenance=false -f backend/Dockerfile -t ${IMAGE}:${{ github.sha }} -t ${IMAGE}:latest --build-arg APP_VERSION=${{ env.APP_VERSION }} .
           docker push ${IMAGE}:${{ github.sha }}
           docker push ${IMAGE}:latest
 

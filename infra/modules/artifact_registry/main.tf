@@ -4,15 +4,14 @@ resource "google_artifact_registry_repository" "app" {
   repository_id = var.stack_name
   format        = "DOCKER"
 
-  # 古いイメージの蓄積による GCP コスト削減のためクリーンアップポリシーを設定する。
-  # dry_run = false で実際の削除が有効になっている。
-  # 変更時は一時的に true に戻して terraform plan で影響範囲を確認すること。
+  # 作成から 1 日以上たち、最新 3 件にも入らないイメージを、タグの有無によらず自動で削除する。
+  # CI は全イメージにコミット SHA のタグを付けるため、タグなしだけを対象にすると古いものが残り続ける。
+  # 条件を変えるときは scripts/cleanup_docker_images.sh も合わせ、dry-run で削除対象を確認してから適用する
+  # （plan には、どのイメージが消えるかは表示されない）。
   cleanup_policy_dry_run = false
 
-  # 最新 3 件は、下の削除条件に当てはまっても残す。
-  # KEEP は削除の例外を決めるだけで、ほかのイメージを消すわけではない。CI は全イメージに
-  # コミット SHA のタグを付けるため、古いタグ付きイメージは残り続ける
-  # （手動の掃除: scripts/cleanup_docker_images.sh）。
+  # 削除条件に当てはまっても、最新 3 件は残す（KEEP が DELETE より優先される）。前の版へ戻すために使う。
+  # 1 回のデプロイを 1 件として数えられるよう、deploy.yml は --provenance=false でビルドする。
   cleanup_policies {
     id     = "keep-latest-3"
     action = "KEEP"
@@ -21,12 +20,11 @@ resource "google_artifact_registry_repository" "app" {
     }
   }
 
-  # タグなし（untagged）かつ 1 日以上経過したイメージを削除する
   cleanup_policies {
-    id     = "delete-old-untagged"
+    id     = "delete-old"
     action = "DELETE"
     condition {
-      tag_state  = "UNTAGGED"
+      tag_state  = "ANY"
       older_than = "86400s"
     }
   }
