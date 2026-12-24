@@ -26,6 +26,7 @@ from pydantic import (
 
 from ..core.date_utils import to_jst
 from ..core.messages import get_error
+from .shared import TechnologyStackCategory
 
 # 年は 4 桁に限る（1000 年未満は DB から戻すときに 4 桁にならず、応答の検証で落ちる）。
 _YEAR_MONTH_PATTERN = re.compile(r"[1-9][0-9]{3}-(0[1-9]|1[0-2])")
@@ -64,21 +65,7 @@ class ResumeQualificationItem(BaseModel):
 
 
 class TechnologyStackItem(BaseModel):
-    category: Literal[
-        "language",
-        "framework",
-        "os",
-        "db",
-        "cloud_provider",
-        "container",
-        "iac",
-        "vcs",
-        "ci_cd",
-        "project_tool",
-        "monitoring",
-        "middleware",
-        "ai_agent",
-    ]
+    category: TechnologyStackCategory
     name: str = Field(min_length=1, max_length=120)
 
     model_config = ConfigDict(from_attributes=True)

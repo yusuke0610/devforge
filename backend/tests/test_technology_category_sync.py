@@ -7,7 +7,9 @@
 import re
 from typing import get_args
 
-from app.schemas.resume import TechnologyStackItem
+from app.db.seed import seed_master_data
+from app.repositories import MTechnologyStackRepository
+from app.schemas.shared import TechnologyStackCategory
 from app.services.shared.resume_format import CATEGORY_LABELS
 
 from web_source import read_web_source
@@ -26,5 +28,11 @@ def test_category_labels_match_web() -> None:
 
 def test_every_category_has_label() -> None:
     """API が受け付けるカテゴリすべてに表示名があること。"""
-    categories = get_args(TechnologyStackItem.model_fields["category"].annotation)
-    assert set(categories) == set(CATEGORY_LABELS)
+    assert set(get_args(TechnologyStackCategory)) == set(CATEGORY_LABELS)
+
+
+def test_seed_uses_known_categories(db_session) -> None:
+    """初期データは API の検証を通らないため、想定外のカテゴリが混ざっていないこと。"""
+    seed_master_data(db_session)
+    seeded = {item.category for item in MTechnologyStackRepository(db_session).list_all()}
+    assert seeded <= set(get_args(TechnologyStackCategory))
