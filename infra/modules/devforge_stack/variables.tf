@@ -29,11 +29,6 @@ variable "region" {
   default     = "asia-northeast1"
 }
 
-variable "template_version" {
-  description = "Infrastructure template version（環境 output・ドキュメント用。リソース定義では未使用）。"
-  type        = string
-}
-
 variable "deployer_service_account_email" {
   description = "デプロイ用サービスアカウントのメールアドレス。設定されている場合のみ runtime SA への actAs と Artifact Registry writer / Cloud Run developer ロールを付与する。"
   type        = string
