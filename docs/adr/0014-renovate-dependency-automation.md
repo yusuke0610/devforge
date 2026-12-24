@@ -75,3 +75,9 @@ Dependabot / Renovate のいずれも未導入だったため、依存更新を�
 > **追記（2026-07-16）**: ADR-0021 の Accepted 昇格に伴い、対象 manager の pip(requirements) → pep621 置き換えを反映した（設定の正本は `.github/renovate.json5`）。
 >
 > **追記（2026-08-22）**: pep621 の `rangeStrategy: "pin"` が `requires-python` にも及び、`==3.13.15` への pin PR が Nix build を壊したため、`requires-python` を `enabled: false` で除外した（設定の正本は `.github/renovate.json5`）。
+>
+> **追記（2026-12-24）**: 2026-10-26 以降、更新 PR が作られていなかったため、原因を調べて次のとおり見直した。
+>
+> - **PR の上限**: 2026-10-26 から 12-15 までは、開いたままの PR が `prConcurrentLimit` の 8 件に達していた。上限は変えない。PR をためると更新が止まるので、マージするか閉じる。
+> - **作成する時間帯**: 12-21（月）は、PR を作れる 0〜9 時に Renovate が動いた形跡がなかった。Mend が実行する時刻は指定できないため、`schedule` を月曜の終日に広げた。Mend は、時間切れやメモリ不足で失敗したリポジトリの定期実行を週 1 回まで減らす。月曜に PR が作られないときは、Mend の画面でリポジトリの状態を確認する。
+> - **脆弱性の PR**: `vulnerabilityAlerts` は GitHub の Dependabot alerts を情報源にする。調査した時点では無効で、脆弱性の PR は導入以来 1 件も作られていなかった。リポジトリの設定で有効にする必要がある。

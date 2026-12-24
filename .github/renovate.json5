@@ -14,15 +14,17 @@
   ],
 
   timezone: "Asia/Tokyo",
-  // 起票ノイズを抑えるため、毎週月曜の朝に更新 PR をまとめて作る
-  schedule: ["before 9am on monday"],
+  // 起票ノイズを抑えるため、更新 PR は毎週月曜にだけ作る。
+  // Mend が実行する時刻は指定できず、時間帯を絞ると実行されない週が出るため、終日にする
+  schedule: ["on monday"],
   labels: ["dependencies"],
 
   // このリポジトリは == / SHA 固定でサプライチェーンに慎重な方針のため、
   // 自動マージは行わない。全 PR を人間がレビューしてマージする。
   automerge: false,
 
-  // 一度に出す PR 数を制限してレビュー負荷を抑える
+  // 一度に出す PR 数を制限してレビュー負荷を抑える。
+  // 開いたままの PR が 8 件になると、マージするか閉じるまで新しい PR は作られない
   prConcurrentLimit: 8,
   prHourlyLimit: 4,
 
@@ -30,10 +32,11 @@
   // （package-lock.json / uv.lock / flake.lock / .terraform.lock.hcl）
   lockFileMaintenance: {
     enabled: true,
-    schedule: ["before 9am on monday"],
+    schedule: ["on monday"],
   },
 
-  // 脆弱性アラートは優先度を上げて即時起票（pip-audit の後追いを先回りで補強）
+  // 脆弱性アラートは優先度を上げて即時起票（pip-audit の後追いを先回りで補強）。
+  // GitHub の Dependabot alerts を情報源にするため、リポジトリの設定で有効にしておく必要がある
   vulnerabilityAlerts: {
     labels: ["dependencies", "security"],
     // schedule を空にしてスケジュール制限を外し、検知次第すぐ PR を作る
