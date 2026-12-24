@@ -237,7 +237,8 @@ export interface paths {
         /**
          * Logout
          * @description ログアウト処理。DB の refresh_jti を無効化し Cookie を削除する。
-         *     トークン解析が失敗した場合でも必ず Cookie を削除して 204 を返す。
+         *     トークン解析が失敗した場合でも Cookie を削除して 204 を返す。
+         *     session Cookie が無い要求では何もせず 204 を返す。
          */
         post: operations["logout_auth_logout_post"];
         delete?: never;
