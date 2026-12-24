@@ -11,8 +11,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+  // リトライで通ったテストも CI では失敗扱いにし、不安定さを見逃さない（リトライは trace の採取に使う）。
+  failOnFlakyTests: !!process.env.CI,
   workers: process.env.CI ? 1 : undefined,
-  reporter: process.env.CI ? "github" : "list",
+  // CI では失敗の調査用に HTML レポート（playwright-report/、trace 込み）も出力し、test.yml が保存する。
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
 
   use: {
     baseURL: "http://localhost:5173",
