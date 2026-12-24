@@ -7,14 +7,12 @@ import {
 } from "../../constants";
 import type {
   CareerClientFieldKey,
-  CareerExperienceFieldKey,
-} from "../../formTypes";
-import type {
   CareerClientForm,
+  CareerExperienceFieldKey,
   CareerExperienceForm,
   CareerFormState,
   CareerProjectForm,
-} from "../../payloadBuilders";
+} from "../../formTypes";
 
 /**
  * 職務経歴フォームの experience / client / project 三階層に対する

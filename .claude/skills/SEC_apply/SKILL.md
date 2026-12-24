@@ -70,7 +70,7 @@ Missing Exploit Tests: 4
 2. **小さく分ける**: 「秘密情報除去」「env_keys 化」「認証ガード追加」「XSS 修正」「依存更新」を別タスクにする。1 タスクあたりの diff は読める範囲に保つ。
 3. **DevForge コーディング規約を厳守**:
    - コメント・docstring は日本語、HTTPException の `detail` は日本語
-   - web のユーザー向け文言はリテラル禁止 → `web/src/constants/messages.ts` 経由（`.claude/rules/web/messages.md`）
+   - web のエラー・通知メッセージはリテラル禁止 → `web/src/constants/messages.ts` 経由（`.claude/rules/web/messages.md`）
    - 環境変数は `os.getenv(env_keys.XXX)` 経由。リテラル `os.getenv("XXX")` 禁止。新規 env 追加時は env_keys.py の 4 箇所同期手順を踏む
    - `except SomeException: pass` 禁止。最低限 `logger.warning`
    - 黙って return 禁止。失敗パスは適切な例外を `raise`

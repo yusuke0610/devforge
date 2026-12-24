@@ -16,7 +16,13 @@ import {
   blankCareerTechnologyStack,
   blankResumeQualification,
 } from "../../constants";
-import type { CareerFormState } from "../../payloadBuilders";
+import type {
+  CareerClientForm,
+  CareerExperienceForm,
+  CareerFormState,
+  CareerProjectForm,
+  CareerProjectPeriodForm,
+} from "../../formTypes";
 
 export function buildSampleCareerForm(
   overrides: Partial<CareerFormState> = {},
@@ -54,3 +60,63 @@ export function buildSampleCareerForm(
     ...overrides,
   });
 }
+
+// ── 検証・送信データのテストで、項目を 1 つずつ変えて使う最小の部品 ──
+
+export const blankPeriod = (
+  overrides: Partial<CareerProjectPeriodForm> = {},
+): CareerProjectPeriodForm => ({
+  start_date: "2024-01",
+  end_date: "2024-06",
+  is_current: false,
+  ...overrides,
+});
+
+export const blankProject = (overrides: Partial<CareerProjectForm> = {}): CareerProjectForm => ({
+  name: "P",
+  periods: [blankPeriod()],
+  role: "",
+  description: "",
+  team: { total: "", members: [] },
+  technology_stacks: [],
+  phases: [],
+  ...overrides,
+});
+
+export const blankClient = (overrides: Partial<CareerClientForm> = {}): CareerClientForm => ({
+  name: "",
+  has_client: true,
+  projects: [],
+  is_vacation: false,
+  vacation_start_date: "",
+  vacation_end_date: "",
+  vacation_is_current: false,
+  vacation_description: "",
+  ...overrides,
+});
+
+export const blankExperience = (overrides: Partial<CareerExperienceForm> = {}): CareerExperienceForm => ({
+  company: "Acme",
+  business_description: "Web",
+  start_date: "2023-01",
+  end_date: "2024-01",
+  is_current: false,
+  employee_count: "",
+  capital: "",
+  capital_unit: "千万円",
+  is_it_company: true,
+  description: "",
+  clients: [],
+  ...overrides,
+});
+
+export const baseState = (overrides: Partial<CareerFormState> = {}): CareerFormState => ({
+  full_name: "山田 太郎",
+  email: "yamada@example.com",
+  github_url: "",
+  career_summary: "要約",
+  self_pr: "自己PR",
+  experiences: [],
+  qualifications: [],
+  ...overrides,
+});

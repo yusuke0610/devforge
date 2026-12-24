@@ -23,6 +23,7 @@ paths:
 ## セキュリティ
 
 - 外部 API 呼び出しのような**高コスト endpoint**には rate limit を付けること（`slowapi`）
+- **リクエスト元の IP は `core/security/request_origin.py` の `resolve_client_ip()` で取る**: 接続元アドレスは本番ではプロキシのもので、`X-Forwarded-For` の先頭は送信者が書き換えられる。転送の構成（Cloudflare Pages → Cloud Run）を変えたら、この関数も見直すこと
 - OAuth 開始 URL は backend で発行し、許可された `CORS_ORIGINS` のみをリダイレクト先に使うこと
 - Cookie 認証を使う変更では `Secure` / `SameSite` / CORS の整合を必ず確認すること
 - Cloudflare Pages → Cloud Run 間は `INTERNAL_SECRET` ヘッダで認証する（local 環境では省略可）

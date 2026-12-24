@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Any
 
 from sqlalchemy.orm import selectinload
@@ -15,11 +14,12 @@ from ..models import (
     ResumeProjectTechnologyStack,
     ResumeQualification,
 )
-from ..services.shared.sort_utils import sort_by_date_asc, sort_by_period_desc
 from .base import SingleUserDocumentRepository
 
 
 class ResumeRepository(SingleUserDocumentRepository):
+    """経歴書の保存と取得。明細は payload の並び順のまま保存する（並べ替えは service 層が行う）。"""
+
     _model = Resume
     _loader_options = (
         selectinload(Resume.experience_rows).selectinload(ResumeExperience.client_rows),
@@ -48,26 +48,17 @@ class ResumeRepository(SingleUserDocumentRepository):
         entity.github_url = payload.get("github_url", "")
         entity.career_summary = payload["career_summary"]
         entity.self_pr = payload["self_pr"]
-        sorted_experiences = sort_by_period_desc(
-            payload.get("experiences", []),
-            start_key="start_date",
-            end_key="end_date",
-        )
         entity.experience_rows = [
             self._build_experience_row(index, experience)
-            for index, experience in enumerate(sorted_experiences)
+            for index, experience in enumerate(payload.get("experiences", []))
         ]
-        sorted_qualifications = sort_by_date_asc(
-            payload.get("qualifications", []),
-            date_key="acquired_date",
-        )
         entity.qualification_rows = [
             ResumeQualification(
                 sort_order=index,
                 acquired_date_value=parse_year_month(item["acquired_date"]),
                 name=item["name"],
             )
-            for index, item in enumerate(sorted_qualifications)
+            for index, item in enumerate(payload.get("qualifications", []))
         ]
 
     def _build_experience_row(self, index: int, payload: dict[str, Any]) -> ResumeExperience:
@@ -92,8 +83,6 @@ class ResumeRepository(SingleUserDocumentRepository):
         )
 
     def _build_client_row(self, index: int, payload: dict[str, Any]) -> ResumeClient:
-        projects = list(payload.get("projects", []))
-        sorted_projects = sorted(projects, key=self._project_sort_key)
         vacation_start = payload.get("vacation_start_date") or ""
         vacation_end = payload.get("vacation_end_date") or ""
         return ResumeClient(
@@ -107,34 +96,9 @@ class ResumeRepository(SingleUserDocumentRepository):
             vacation_description=payload.get("vacation_description", ""),
             project_rows=[
                 self._build_project_row(project_index, project)
-                for project_index, project in enumerate(sorted_projects)
+                for project_index, project in enumerate(payload.get("projects", []))
             ],
         )
-
-    @staticmethod
-    def _project_sort_key(proj: dict[str, Any]) -> tuple:
-        """複数期間を持つプロジェクトを sort_by_period_desc と同じ降順ロジックでソートする。"""
-
-        def _parse(val: object) -> date | None:
-            if val is None:
-                return None
-            if isinstance(val, date):
-                return val
-            if isinstance(val, str) and val:
-                if len(val) == 7 and val[4] == "-":
-                    return date.fromisoformat(f"{val}-01")
-                return date.fromisoformat(val)
-            return None
-
-        periods = proj.get("periods", [])
-        is_any_current = any(p.get("is_current") for p in periods)
-        starts = [_parse(p.get("start_date")) for p in periods]
-        effective_start = max((s for s in starts if s), default=date.min)
-        if is_any_current:
-            return (0, date.max - effective_start)
-        ends = [_parse(p.get("end_date")) for p in periods if p.get("end_date")]
-        effective_end = max((e for e in ends if e), default=date.min)
-        return (1, date.max - effective_end, date.max - effective_start)
 
     def _build_project_row(self, index: int, payload: dict[str, Any]) -> ResumeProject:
         team = payload.get("team", {})

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 import { setupAuth, waitForAuthenticatedLayout } from "./helpers/auth";
+import { buildResume, mockGitHubLogin, mockResumeApi, mockSignedOut } from "./helpers/mocks";
 
 /**
  * 認証フロー E2E テスト
@@ -9,27 +10,9 @@ import { setupAuth, waitForAuthenticatedLayout } from "./helpers/auth";
  * `/career` はログイン強制せず、`/login` は明示ログイン・OAuth エラー着地用に残す。
  */
 
-/** localhost:8000 への全リクエストを 404 で返すキャッチオール（master-data 等を解決させる）。 */
-async function routeBackendNotFound(page: import("@playwright/test").Page) {
-  await page.route("http://localhost:8000/**", (route) =>
-    route.fulfill({
-      status: 404,
-      contentType: "application/json",
-      body: JSON.stringify({ code: "NOT_FOUND", message: "not found" }),
-    }),
-  );
-}
-
 test.describe("未認証ユーザー（お試し入力）", () => {
   test("ルート / は /login ではなく職務経歴書のお試し入力画面を表示する", async ({ page }) => {
-    await routeBackendNotFound(page);
-    await page.route("**/auth/me", (route) =>
-      route.fulfill({
-        status: 401,
-        contentType: "application/json",
-        body: JSON.stringify({ detail: "Unauthorized" }),
-      }),
-    );
+    await mockSignedOut(page);
 
     await page.goto("/");
 
@@ -45,14 +28,7 @@ test.describe("未認証ユーザー（お試し入力）", () => {
   });
 
   test("未ログインでプレビューを押すとログイン促進モーダルが出る", async ({ page }) => {
-    await routeBackendNotFound(page);
-    await page.route("**/auth/me", (route) =>
-      route.fulfill({
-        status: 401,
-        contentType: "application/json",
-        body: JSON.stringify({ detail: "Unauthorized" }),
-      }),
-    );
+    await mockSignedOut(page);
 
     await page.goto("/career");
     await page.getByRole("button", { name: "プレビュー" }).click();
@@ -62,30 +38,8 @@ test.describe("未認証ユーザー（お試し入力）", () => {
   });
 
   test("未ログインで保存しようとするとログイン促進モーダルが出る", async ({ page }) => {
-    let loginUrlRequest: string | null = null;
-
-    await routeBackendNotFound(page);
-    await page.route("**/auth/me", (route) =>
-      route.fulfill({
-        status: 401,
-        contentType: "application/json",
-        body: JSON.stringify({ detail: "Unauthorized" }),
-      }),
-    );
-    await page.route("**/auth/github/login-url*", (route) => {
-      loginUrlRequest = route.request().url();
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          authorization_url: "http://localhost:5173/mock-github-oauth",
-          state: "mock-state",
-        }),
-      });
-    });
-    await page.route("**/mock-github-oauth*", (route) =>
-      route.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" }),
-    );
+    await mockSignedOut(page);
+    const loginRequestUrl = await mockGitHubLogin(page);
 
     await page.goto("/career");
     await page.getByPlaceholder("例: 山田 太郎").fill("山田太郎");
@@ -103,31 +57,17 @@ test.describe("未認証ユーザー（お試し入力）", () => {
 
     // モーダルの GitHub ログインで OAuth 開始 URL が呼ばれる
     await page.getByRole("button", { name: "GitHubでログイン" }).click();
-    await expect.poll(() => loginUrlRequest).not.toBeNull();
-    expect(loginUrlRequest).toContain("/auth/github/login-url");
-    expect(loginUrlRequest).toContain("return_to=");
+    await expect.poll(loginRequestUrl).not.toBeNull();
+    expect(loginRequestUrl()).toContain("/auth/github/login-url");
+    expect(loginRequestUrl()).toContain("return_to=");
   });
 
   test("退避ドラフトはログイン後に自動保存され失われない（新規ユーザー）", async ({ page }) => {
     // 認証済み（サイドバー付き）状態をセットアップ。
     await setupAuth(page);
-    // API はホスト名非依存（Vite プロキシ経由のため）でモックする。
-    // 未モックの /api/* が実バックエンドに到達して 401 を返すと _onUnauthorized で
-    // 匿名へ戻ってしまうため、必要なエンドポイントをすべて塞ぐ。
-    await page.route("**/api/master-data/qualification", (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
-    );
-    await page.route("**/api/master-data/technology-stack", (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
-    );
-    // 新規ユーザー: 既存経歴書なし（404）。
-    await page.route("**/api/resumes/latest", (route) =>
-      route.fulfill({
-        status: 404,
-        contentType: "application/json",
-        body: JSON.stringify({ code: "NOT_FOUND", message: "not found" }),
-      }),
-    );
+    // 新規ユーザー（既存の経歴書なし）。未モックの /api/* が実 backend に届いて 401 が返ると
+    // 匿名へ戻ってしまうため、画面が使う API をすべて塞ぐ。
+    await mockResumeApi(page, null);
     // 自動保存の POST を捕捉する。
     let createdName: string | null = null;
     await page.route("**/api/resumes", (route) => {
@@ -136,16 +76,7 @@ test.describe("未認証ユーザー（お試し入力）", () => {
         return route.fulfill({
           status: 201,
           contentType: "application/json",
-          body: JSON.stringify({
-            id: "new-resume-id",
-            full_name: createdName ?? "",
-            email: "yamada@example.com",
-            github_url: "",
-            career_summary: "",
-            self_pr: "",
-            experiences: [],
-            qualifications: [],
-          }),
+          body: JSON.stringify(buildResume({ id: "new-resume-id", full_name: createdName ?? "" })),
         });
       }
       return route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
@@ -201,35 +132,13 @@ test.describe("ログイン画面", () => {
   test("/login の GitHubでログインボタンを押すと /auth/github/login-url が呼ばれる", async ({
     page,
   }) => {
-    let loginUrlRequest: string | null = null;
-
-    await routeBackendNotFound(page);
-    await page.route("**/auth/me", (route) =>
-      route.fulfill({
-        status: 401,
-        contentType: "application/json",
-        body: JSON.stringify({ detail: "Unauthorized" }),
-      }),
-    );
-    await page.route("**/auth/github/login-url*", (route) => {
-      loginUrlRequest = route.request().url();
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          authorization_url: "http://localhost:5173/mock-github-oauth",
-          state: "mock-state",
-        }),
-      });
-    });
-    await page.route("**/mock-github-oauth*", (route) =>
-      route.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" }),
-    );
+    await mockSignedOut(page);
+    const loginRequestUrl = await mockGitHubLogin(page);
 
     await page.goto("/login");
     await page.getByRole("button", { name: "GitHubでログイン" }).click();
-    await expect.poll(() => loginUrlRequest).not.toBeNull();
-    expect(loginUrlRequest).toContain("/auth/github/login-url");
-    expect(loginUrlRequest).toContain("return_to=");
+    await expect.poll(loginRequestUrl).not.toBeNull();
+    expect(loginRequestUrl()).toContain("/auth/github/login-url");
+    expect(loginRequestUrl()).toContain("return_to=");
   });
 });

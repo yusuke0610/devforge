@@ -1,3 +1,64 @@
+import type { CapitalUnit, ResumeQualificationItem, TechnologyStackItem } from "./api/types";
+
+export type TeamMemberForm = {
+  role: string;
+  count: string;
+};
+
+export type CareerProjectPeriodForm = {
+  start_date: string;
+  end_date: string;
+  is_current: boolean;
+};
+
+export type CareerProjectForm = {
+  name: string;
+  periods: CareerProjectPeriodForm[];
+  role: string;
+  description: string;
+  team: {
+    total: string;
+    members: TeamMemberForm[];
+  };
+  technology_stacks: TechnologyStackItem[];
+  phases: string[];
+};
+
+export type CareerClientForm = {
+  name: string;
+  has_client: boolean;
+  projects: CareerProjectForm[];
+  is_vacation: boolean;
+  vacation_start_date: string;
+  vacation_end_date: string;
+  vacation_is_current: boolean;
+  vacation_description: string;
+};
+
+export type CareerExperienceForm = {
+  company: string;
+  business_description: string;
+  start_date: string;
+  end_date: string;
+  is_current: boolean;
+  employee_count: string;
+  capital: string;
+  capital_unit: CapitalUnit;
+  is_it_company: boolean;
+  description: string;
+  clients: CareerClientForm[];
+};
+
+export type CareerFormState = {
+  full_name: string;
+  email: string;
+  github_url: string;
+  career_summary: string;
+  self_pr: string;
+  experiences: CareerExperienceForm[];
+  qualifications: ResumeQualificationItem[];
+};
+
 export type CareerTextFieldKey =
   | "full_name"
   | "email"

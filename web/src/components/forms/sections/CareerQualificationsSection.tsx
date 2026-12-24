@@ -1,7 +1,8 @@
 import type { Dispatch, SetStateAction } from "react";
 import { blankResumeQualification } from "../../../constants";
 import type { QualificationDirty } from "../../../hooks/career/useCareerDirty";
-import type { CareerFieldLocator, CareerFormState } from "../../../payloadBuilders";
+import type { CareerFormState } from "../../../formTypes";
+import type { CareerFieldLocator } from "../../../validation/careerValidation";
 import type { ResumeQualificationItem } from "../../../api/types";
 import { UI_MESSAGES } from "../../../constants/messages";
 import { useFocusOnMatch } from "../../../hooks/useFocusOnMatch";

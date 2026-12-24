@@ -7,7 +7,7 @@ import { useCareerFormValidationFocus } from "./useCareerFormValidationFocus";
 
 const validateCareerFormMock = vi.fn();
 
-vi.mock("../../payloadBuilders", () => ({
+vi.mock("../../validation/careerValidation", () => ({
   validateCareerForm: (...args: unknown[]) => validateCareerFormMock(...args),
 }));
 
