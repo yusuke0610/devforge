@@ -15,7 +15,7 @@ description: Use when applying the refactor plan produced by the WEB_refacter sk
 - `.claude/rules/web/typescript.md`
 - `.claude/rules/web/test.md`
 
-API 契約の変更を伴う場合は backend 側 (`backend/app/routers/*`, `backend/app/schemas.py`) も確認すること。
+API 契約の変更を伴う場合は backend 側 (`backend/app/routers/*`, `backend/app/schemas/`) も確認すること。
 
 ## 入力（対象レポートの選択）
 

@@ -12,81 +12,65 @@ paths:
 
 | 層 | 書いてよいこと | 書いてはいけないこと |
 |---|---|---|
-| `routers/` | エンドポイント定義・`Depends` による依存性解決・`raise_app_error` / `HTTPException` への変換・rate limit デコレータ | 外部 API 呼び出し・`db.query(...)` 直書き・ビジネスロジック・collector / fetcher の直接 import |
+| `routers/` | エンドポイント定義・`Depends` による依存性解決・`raise_app_error` / `HTTPException` への変換・rate limit デコレータ | 外部 API 呼び出し・`db.query(...)` 直書き・ビジネスロジック・`httpx` 等の通信ライブラリの直接 import |
 | `services/` | ビジネスロジック・外部 API 呼び出し・ドメイン例外の定義と raise・トランザクション管理 | `HTTPException`（HTTP 知識を service に持ち込まない）・プレゼンテーション整形 |
 | `repositories/` | ORM クエリ・CRUD・`db.commit()` / `db.rollback()` | ビジネスロジック（並び順の決定を含む）・`services/` の import・外部 API 呼び出し・HTTP 知識 |
 | `models/` | テーブル定義・リレーション・制約・DB レベルの型変換（`format_year_month` 等） | ソート・フォーマット等の表示ロジック・`sort_utils` のような presentation 層ユーティリティの import |
 
 ## 禁止パターンと修正例
 
-> パターン A / B の例は、ADR-0027 で撤去済みの GitHub 連携コード（`routers/github_link.py` 等）から採った過去の実例。モジュールは現存しないが、層境界の禁止事項そのものは現行コードにも有効。
-
 ### パターン A — router への外部 API 例外処理の漏れ
 
 ```python
-# Bad: router が collector（外部 API クライアント）を直接 import し、外部 API 例外を自前で処理している
-# routers/github_link.py
-from ...services.intelligence.github.api_client import GitHubUserNotFoundError
-from ...services.intelligence.github_collector import collect_repos
-
-@router.post("/preview")
-async def preview_repos(body: GitHubLinkRequest, ...):
+# Bad: router が外部 API を直接呼び、通信ライブラリの例外を自前で処理している
+@router.post("/github/callback")
+async def github_callback(payload: GitHubCallbackRequest, ...):
     try:
-        repos = await collect_repos(body.username)
-    except GitHubUserNotFoundError as exc:
-        raise HTTPException(status_code=404, ...) from exc
-    except (RetryableError, NonRetryableError) as exc:
+        async with httpx.AsyncClient() as client:
+            response = await client.post("https://github.com/login/oauth/access_token", ...)
+    except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, ...) from exc
 ```
 
 ```python
-# Good: service 層が外部 API 例外を吸収。router は raise_app_error への変換のみ
-# services/intelligence/github_link_service.py
-async def preview(self, username: str) -> GitHubLinkPreview:
-    repos = await collect_repos(username)   # GitHubUserNotFoundError / Retryable 等を raise
-    if not repos:
-        raise GitHubLinkEmptyError(...)
-    return self._to_preview(repos)
+# Good: 通信と失敗の判定は service が担い、失敗をドメイン例外で表す
+# services/auth/github_oauth.py
+class GitHubUnavailableError(GitHubOAuthError):
+    """GitHub と通信できない、または GitHub 側の障害で応答を解釈できない。"""
 
-# routers/github_link.py
-@router.post("/preview")
-async def preview_repos(body: GitHubLinkRequest, ...):
-    service = GitHubLinkService(db, user.id)
-    try:
-        return await service.preview(body.username)
-    except GitHubUserNotFoundError as exc:
-        raise_app_error(ErrorCode.NOT_FOUND, ...) from exc
-    except GitHubLinkEmptyError as exc:
-        raise_app_error(ErrorCode.EXTERNAL_API_ERROR, ...) from exc
+async def fetch_github_user(...) -> GitHubUser:
+    ...  # httpx の例外は GitHubUnavailableError などに変換して raise する
+
+# routers/auth/github_auth.py — ドメイン例外を HTTP エラーへ変換するだけ
+try:
+    github_user = await fetch_github_user(...)
+except GitHubOAuthError as exc:
+    _raise_oauth_failure(exc)
 ```
 
 ### パターン B — router 内への DB クエリ直書き
 
 ```python
-# Bad: router のモジュールレベル関数が db.query を直接実行している
-# routers/github_link.py
-def _get_or_create_cache(db: Session, user_id: str) -> GitHubLinkCache:
-    cache = db.query(GitHubLinkCache).filter_by(user_id=user_id).first()
-    if not cache:
-        cache = GitHubLinkCache(user_id=user_id)
-        db.add(cache)
-        db.flush()
-    return cache
+# Bad: router が重複の確認と保存を直接実行している
+@router.post("")
+def create_resume(payload: ResumeCreate, db: Session = Depends(get_db), ...):
+    if db.scalar(select(Resume).where(Resume.user_id == current_user.id)):
+        raise HTTPException(status_code=409, ...)
+    db.add(Resume(...))
+    db.commit()
 ```
 
 ```python
-# Good: repository 層に移設。router からは service 経由で呼ぶ
-# repositories/github_link.py
-class GitHubLinkCacheRepository:
-    def get_or_create(self, user_id: str) -> GitHubLinkCache:
-        cache = self.db.query(GitHubLinkCache).filter_by(user_id=user_id).first()
-        if not cache:
-            cache = GitHubLinkCache(user_id=user_id)
-            self.db.add(cache)
-            self.db.flush()
-        # IntegrityError 後の再 SELECT が None を返す場合は RuntimeError を上げる
-        # （詳細: .claude/rules/backend/database.md）
-        return cache
+# Good: 問い合わせと確定は repository が担い、router は例外を 409 に変換するだけ
+# repositories/base.py
+def create(self, payload: dict[str, Any]) -> Any:
+    ...  # 既に存在すれば DocumentAlreadyExistsError を raise する
+
+# routers/resumes.py
+try:
+    return repository.create(sort_resume_payload(payload.model_dump()))
+except DocumentAlreadyExistsError as exc:
+    raise HTTPException(status_code=409, ...) from exc
 ```
 
 ### パターン C — ORM model への表示ロジック混入
@@ -117,7 +101,7 @@ experience_rows: Mapped[list["ResumeExperience"]] = relationship(
 
 ## 例外変換の責務ルール
 
-- 外部 API 固有例外（`GitHubUserNotFoundError` 等）は発生するモジュール（collector / api_client 等）内で定義し、service が raise する
+- 外部 API 固有例外（`GitHubUnavailableError` 等）は、発生する service のモジュール内で定義して raise する
 - router では `raise_app_error(...)` か `HTTPException` への変換のみ行う
 - service 層は `HTTPException` を import しない。HTTP ステータスコードを service に持ち込まない
 - ドメイン例外クラスの定義場所: 例外を raise するモジュールと同じファイルに置く
