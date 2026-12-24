@@ -68,11 +68,11 @@ Structure: Oversized 2 / Directory 1
    - コメント・docstring は日本語
    - HTTPException の `detail` は日本語
    - `except: pass` 禁止、最低限 `logger.warning`
-   - 黙って return 禁止。失敗パスは `NonRetryableError` / `RetryableError` を `raise`
+   - 失敗を黙って return で済ませない。service はドメイン例外を `raise` し、router が HTTP エラーに変換する
    - 統合テストで DB をモックしない（実 DB セッションを使う）
 4. **Structure 変更（ファイル移動・分割）を含む場合**:
    - import パスの追従漏れに注意。`rg "from app\.<old_path>"` で参照を必ず洗う
-   - `repositories.py` のような単一ファイル → package 化は、`__init__.py` で旧 API を再エクスポートするか、import 側を全部追従するかのどちらかを決めてから着手
+   - 単一ファイル → package 化は、`__init__.py` で旧 API を再エクスポートするか、import 側を全部追従するかのどちらかを決めてから着手
 5. **テスト Add/Remove**:
    - Remove は「同じ仕様を別テストが守っているか」をレポートの根拠と実 grep の両方で確認してから消す
    - Add は「守る仕様」をテスト名に書き、回帰時に意味が読める名前にする

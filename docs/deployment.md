@@ -182,7 +182,7 @@ infra/
 | `artifact_registry` | Docker イメージの Artifact Registry リポジトリ |
 | `cloud_run` | Cloud Run サービス、Secret Manager シークレット、IAM |
 | `cloudflare` | Cloudflare Pages プロジェクト |
-| `monitoring` | 死活・エラー率・認証失敗などのアラート（[runbooks/alert-policies.md](./runbooks/alert-policies.md)） |
+| `monitoring` | 死活・認証失敗・レート制限のアラート（[runbooks/alert-policies.md](./runbooks/alert-policies.md)） |
 | `turso` | Turso (libSQL) の DB 本体 |
 
 > Turso の DB 本体は OpenTofu で管理します。auth token だけは、state に残さないため CLI で発行して Secret Manager に登録します（[data-model.md](./data-model.md)「Turso セットアップ」）。

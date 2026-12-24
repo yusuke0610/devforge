@@ -82,7 +82,7 @@ Missing Exploit Tests: 4
    - 認証ガード追加・IAM ロール変更は影響が大きい。変更理由をコメントで残し、最小権限を守る。
 6. **設計観点の修正（IDOR / SSRF / OAuth / マスアサインメント）**:
    - **IDOR**: repository / service のクエリに `user_id` 境界フィルタを追加し、所有者不一致を 403/404 にする。エンドポイント単独でなく repository 層まで直す。
-   - **SSRF**: 外部 fetch（GitHub クライアント / collector）の宛先を許可スキーム・ホストで検証してから叩く。
+   - **SSRF**: 外部 fetch（GitHub クライアント・PDF 生成の `url_fetcher`）の宛先を許可スキーム・ホストで検証してから叩く。
    - **OAuth / state**: `state` の backend Cookie 検証、`redirect_uri` の許可リスト固定を確認・補強。
    - **マスアサインメント**: 入力 Pydantic スキーマから `user_id` / 権限系フィールドを除外し、サーバ側で固定。
    - 設計変更は必ず後述の exploit テストとセットで固定する。

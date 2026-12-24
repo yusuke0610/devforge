@@ -175,14 +175,13 @@ description: Use when running a security review / vulnerability check against th
 
 確認・提案する観点（`.claude/rules/backend/test.md` の方針に沿い、DB はモックせず実 SQLite セッション、外部 API はモック）:
 
-- **認可（IDOR）**: ユーザー A がユーザー B のリソース（resume / notification）を ID 直指定で取得・更新・削除 → **403 / 404 を返す**ことを assert。所有者一致を破る試みが通らないこと。
+- **認可（IDOR）**: ユーザー A がユーザー B のリソース（resume）を ID 直指定で取得・更新・削除 → **403 / 404 を返す**ことを assert。所有者一致を破る試みが通らないこと。
 - **認証ガード**: トークン無し / 期限切れ / 改竄トークンで保護エンドポイントを叩く → **401**。`get_current_user` 依存の欠落を検知する。
 - **入力境界**: 過大長・型不正・想定外フィールド（マスアサインメント）を投げる → **422 / 無視**。`user_id` 上書きが効かないこと。
 - **CSRF / OAuth state**: `state` 不一致・欠落の OAuth コールバック → 拒否。CSRF トークン不正 → 拒否。
-- **内部 API 境界**: `INTERNAL_SECRET` 無し / 不正で `routers/internal.py` を叩く → 拒否。
-- **SSRF**: collector / GitHub クライアントに内部アドレス・スキーム不正な URL を渡す → 拒否（モックで宛先検証ロジックを通す）。
+- **内部 API 境界**: `INTERNAL_SECRET` 無し / 不正で Cloud Run の API を直接叩く → 拒否（`middleware/internal_secret.py`。`/health` だけは対象外）。
+- **SSRF**: PDF に埋め込む画像・スタイルに `file://` や内部アドレスを指定する → 取得しない（`url_fetcher` が同梱フォントだけを許可する）。
 - **rate limit**: 高コスト経路を上限超で連打 → **429**。
-- **暗号**: 機微フィールドが DB 上で平文でないこと（保存後に raw 値が読めない）を assert。
 
 各観点は「守る仕様」がテスト名から読めること（例: `test_他人のresumeはget_404`）。既にカバー済みなら Info に、未カバーなら「Missing Exploit Tests」に挙げる。
 

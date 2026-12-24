@@ -44,6 +44,6 @@ await page.route("**/auth/me", specificMock);                   // ② 具体的
 ```typescript
 import { waitForAuthenticatedLayout } from "./helpers/auth";
 
-await page.goto("/basic_info");
+await page.goto("/career");
 await waitForAuthenticatedLayout(page);  // LoadingOverlay が消えるまで待機
 ```

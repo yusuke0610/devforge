@@ -17,14 +17,14 @@ paths:
 
 - **`except SomeException: pass` は絶対禁止**。例外を握りつぶすと障害調査が不可能になる
 - 最低でも `logger.debug/warning/error` でログを出すこと
-- 補助的な処理（通知生成など）でメインフローへの影響を避けるために例外を抑制する場合も `logger.warning` でログを残すこと
+- 補助的な処理（利用状況の記録など）でメインフローへの影響を避けるために例外を抑制する場合も `logger.warning` でログを残すこと
 - 正しいパターン例:
   ```python
   # 補助処理で例外を抑制する場合
   try:
-      _create_notification(...)
+      _record_usage(...)
   except Exception:
-      logger.warning("通知作成に失敗 (無視)", exc_info=True)
+      logger.warning("利用状況の記録に失敗 (無視)", exc_info=True)
 
   # 想定内の例外でスキップする場合
   except HTTPException:

@@ -133,11 +133,9 @@ description: Use when reviewing or planning refactors for the DevForge FastAPI b
 
 以下を見ます。
 
-- `routers/`, `services/`, `repositories.py`, `models.py`, `schemas.py` の分割単位が適切か
+- `routers/`, `services/`, `repositories/`, `models/`, `schemas/` の分割単位が適切か
 - 1ファイルに複数ドメインの知識が混ざっていないか
-- `services/` 配下が機能別サブパッケージで分けられるか
-- `repositories.py` の肥大化を package 化で抑えるべきか
-- PDF / Markdown / Intelligence のような機能境界がディレクトリ境界に反映されているか
+- 認証 / PDF / Markdown のような機能境界がディレクトリ境界に反映されているか
 
 構成変更を提案するときは、必ず次をセットで出します。
 
