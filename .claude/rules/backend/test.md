@@ -45,6 +45,7 @@ pytest は標準 SQLite + `Base.metadata.create_all` で動くため、**本番�
 3. **失敗パスを明示的に検証している**: 例外を `pytest.raises(ExpectedError)` で必ず assert する。silent return を許容するテスト（過去の `test_no_cache_returns_early` のようなもの）は書かない
 4. **モックは最小限**: DB はモックしない（実 SQLite セッションを使う）。外部サービス（GitHub OAuth）はモックする
 5. **lint が pass**: `make lint-backend` も同時に通ること
+6. **脆弱性の修正では、攻撃が失敗することを確かめるテストを足す**: 修正前に落ち、修正後に通ることを確認する
 
 ## アンチパターン
 

@@ -46,7 +46,7 @@ backend/.env
 # Wrangler
 .wrangler/
 
-# AI レビュー出力（BE_refacter / WEB_refacter skill が書き出す）
+# 重複検知（make dupe-check）などのレポート出力
 report/
 
 # Mutation testing の生成物（ADR-0017）

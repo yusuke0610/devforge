@@ -92,3 +92,5 @@ AI エージェント向けには `/tdd` スキル（`.claude/skills/tdd/SKILL.m
 - `scripts/lint-tdd.sh` / Makefile `lint-tdd`
 - `backend/pyproject.toml`（`[tool.mutmut]`）/ `web/stryker.conf.json`（スコープ正本）
 - ADR-0017（ミューテーションテスト週次実行）
+
+> **追記（2026-12-24）**: `/tdd` スキルを削除した。内容が `.claude/rules/common/tdd.md` の繰り返しで、対象ファイルの編集時に同ルールが読み込まれるため。テストケース案をユーザーが確認してから red に進む停止点も無くした。TDD の適用範囲・手順・`make lint-tdd` による検証は変わらない。
