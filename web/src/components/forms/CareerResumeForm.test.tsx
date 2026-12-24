@@ -30,7 +30,7 @@ function makeStore() {
   });
 }
 
-/** CareerResumeForm を描画し、requestLogin スパイとログアウト操作を返す。 */
+/** CareerResumeForm を描画し、requestLogin スパイとセッション切れの操作を返す。 */
 function renderForm({ isAuthenticated }: { isAuthenticated: boolean }) {
   const requestLogin = vi.fn();
   const store = makeStore();
@@ -46,9 +46,9 @@ function renderForm({ isAuthenticated }: { isAuthenticated: boolean }) {
     </Provider>
   );
   const { rerender } = render(ui(isAuthenticated));
-  /** ログアウト（同じ画面のまま未ログインへ切り替わる）を再現する。 */
-  const logout = () => rerender(ui(false));
-  return { requestLogin, logout };
+  /** セッション切れ（同じ画面のまま未ログインへ切り替わる）を再現する。 */
+  const expireSession = () => rerender(ui(false));
+  return { requestLogin, expireSession };
 }
 
 describe("CareerResumeForm（未ログインの保存導線）", () => {
@@ -130,27 +130,27 @@ describe("CareerResumeForm（読み込みの失敗）", () => {
     expect(screen.getByRole("button", { name: UI_MESSAGES.FORM_UPDATE })).toBeInTheDocument();
   });
 
-  it("読み込めないままログアウトしても、ログイン前の入力をフォームに戻して残す", async () => {
+  it("読み込めないままセッションが切れても、ログイン前の入力をフォームに戻して残す", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(json(500, { code: "INTERNAL_ERROR", message: "障害が発生しています。" })),
     );
     saveCareerDraft({ ...createInitialCareerForm(), full_name: "ログイン前の入力" });
-    const { logout } = renderForm({ isAuthenticated: true });
+    const { expireSession } = renderForm({ isAuthenticated: true });
     await screen.findByRole("alert");
 
-    logout();
+    expireSession();
 
     expect(await screen.findByRole("textbox", { name: /氏名/ })).toHaveValue("ログイン前の入力");
     expect(loadCareerDraft()?.full_name).toBe("ログイン前の入力");
   });
 
-  it("読み込みの途中でログアウトしても、ログイン前の入力を失わない", async () => {
+  it("読み込みの途中でセッションが切れても、ログイン前の入力を失わない", async () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
     saveCareerDraft({ ...createInitialCareerForm(), full_name: "ログイン前の入力" });
-    const { logout } = renderForm({ isAuthenticated: true });
+    const { expireSession } = renderForm({ isAuthenticated: true });
 
-    logout();
+    expireSession();
 
     expect(loadCareerDraft()?.full_name).toBe("ログイン前の入力");
   });

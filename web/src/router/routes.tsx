@@ -15,6 +15,7 @@ type AppRoutesProps = {
   theme: Theme;
   onToggleTheme: () => void;
   githubError: string | null;
+  logoutCount: number;
   onLogout: () => void;
   onLoginSuccess: (user: { username: string; is_github_user: boolean }) => void;
 };
@@ -30,12 +31,14 @@ function CareerRoute({
   authLoading,
   theme,
   onToggleTheme,
+  logoutCount,
   onLogout,
 }: {
   user: AuthUser | null;
   authLoading: boolean;
   theme: Theme;
   onToggleTheme: () => void;
+  logoutCount: number;
   onLogout: () => void;
 }) {
   if (authLoading) return <LoadingOverlay />;
@@ -46,7 +49,8 @@ function CareerRoute({
       onToggleTheme={onToggleTheme}
       onLogout={onLogout}
     >
-      <CareerPage isAuthenticated={user !== null} />
+      {/* ログアウトしたら作り直し、前の利用者の経歴書を入力欄に残さない。 */}
+      <CareerPage key={logoutCount} isAuthenticated={user !== null} />
     </SidebarLayout>
   );
 }
@@ -61,6 +65,7 @@ export default function AppRoutes({
   theme,
   onToggleTheme,
   githubError,
+  logoutCount,
   onLogout,
   onLoginSuccess,
 }: AppRoutesProps) {
@@ -80,6 +85,7 @@ export default function AppRoutes({
             authLoading={authLoading}
             theme={theme}
             onToggleTheme={onToggleTheme}
+            logoutCount={logoutCount}
             onLogout={onLogout}
           />
         }

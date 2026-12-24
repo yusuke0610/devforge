@@ -77,6 +77,7 @@ PR 後の CodeRabbit 指摘対応・手動レビュー・`/code-review` の結�
 - テストで DB をモックしている — `.claude/rules/backend/test.md`
 - `os.getenv("XXX")` の文字列リテラル直接参照 — `.claude/rules/security.md`
 - 秘密情報のログ出力・`dangerouslySetInnerHTML` の新規使用 — `.claude/rules/security.md`
+- 個人情報を持つ state・キャッシュ・ブラウザー保存を増やしたとき、ログアウト操作ですべて消えるか（経歴書がログアウト後も入力欄と `sessionStorage` に残り、次にログインした人の経歴書として保存されうる状態だった実例）
 
 ### テスト随伴
 

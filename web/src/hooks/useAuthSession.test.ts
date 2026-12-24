@@ -1,8 +1,11 @@
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
+import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
+import { configureStore } from "@reduxjs/toolkit";
 
+import formCacheReducer, { setCache } from "../store/formCacheSlice";
 import { useAuthSession } from "./useAuthSession";
 
 /** ../api 全体をモック */
@@ -12,10 +15,18 @@ vi.mock("../api", () => ({
   setOnUnauthorized: vi.fn(),
 }));
 
-/** MemoryRouter でラップする wrapper を生成する */
-function makeWrapper(initialPath: string) {
+/** formCache だけを持つ最小ストアを作る。 */
+function makeStore() {
+  return configureStore({ reducer: { formCache: formCacheReducer } });
+}
+
+/** ストアと MemoryRouter でラップする wrapper を生成する */
+function makeWrapper(initialPath: string, store = makeStore()) {
   return function Wrapper({ children }: { children: React.ReactNode }) {
-    return React.createElement(MemoryRouter, { initialEntries: [initialPath] }, children);
+    return React.createElement(Provider, {
+      store,
+      children: React.createElement(MemoryRouter, { initialEntries: [initialPath] }, children),
+    });
   };
 }
 
@@ -118,6 +129,69 @@ describe("useAuthSession", () => {
       expect(result.current.authLoading).toBe(false);
     });
     expect(api.getCurrentUser).not.toHaveBeenCalled();
+  });
+
+  describe("経歴書の後始末", () => {
+    /** ログイン済みで、経歴書のキャッシュがある状態にする。 */
+    function setupWithResume() {
+      sessionStorage.setItem(
+        "auth_user",
+        JSON.stringify({ username: "active-user", isGitHubUser: true }),
+      );
+      const store = makeStore();
+      store.dispatch(setCache({ key: "career", form: { full_name: "山田太郎" }, documentId: "r1" }));
+      const hook = renderHook(() => useAuthSession(), { wrapper: makeWrapper("/career", store) });
+      const expireSession = api.setOnUnauthorized.mock.calls[0][0] as () => void;
+      return { store, expireSession, ...hook };
+    }
+
+    it.each([
+      ["成功", () => Promise.resolve()],
+      ["失敗", () => Promise.reject(new Error("サーバーに接続できません"))],
+    ])("ログアウトの API が%sしても、キャッシュを消して画面を作り直させる", async (_name, respond) => {
+      api.logout.mockImplementation(respond);
+      const { result, store } = setupWithResume();
+      const before = result.current.logoutCount;
+
+      await act(() => result.current.handleLogout());
+
+      expect(store.getState().formCache.career).toBeUndefined();
+      expect(result.current.logoutCount).toBe(before + 1);
+    });
+
+    it("ログアウトの処理中に別の API が 401 を返しても、画面を作り直すまでログイン中のままにする", async () => {
+      let finishLogout!: () => void;
+      api.logout.mockReturnValue(new Promise<void>((resolve) => (finishLogout = resolve)));
+      const { result, expireSession } = setupWithResume();
+      const before = result.current.logoutCount;
+
+      let loggedOut!: Promise<void>;
+      act(() => {
+        loggedOut = result.current.handleLogout();
+      });
+      act(() => expireSession());
+
+      // 先に未ログインへ切り替わると、入力欄に残る経歴書が下書きとして退避されてしまう
+      expect(result.current.user).not.toBeNull();
+
+      await act(async () => {
+        finishLogout();
+        await loggedOut;
+      });
+      expect(result.current.user).toBeNull();
+      expect(result.current.logoutCount).toBe(before + 1);
+    });
+
+    it("セッションが切れただけなら、編集中の内容を失わないよう何も消さない", () => {
+      const { result, store, expireSession } = setupWithResume();
+      const before = result.current.logoutCount;
+
+      act(() => expireSession());
+
+      expect(result.current.user).toBeNull();
+      expect(store.getState().formCache.career).toBeDefined();
+      expect(result.current.logoutCount).toBe(before);
+    });
   });
 
   /** handleLoginSuccess で user state と sessionStorage が両方更新されること */

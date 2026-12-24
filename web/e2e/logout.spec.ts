@@ -1,0 +1,64 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { setupAuth, waitForAuthenticatedLayout } from "./helpers/auth";
+import { buildResume, mockResumeApi, mockSignedOut } from "./helpers/mocks";
+
+/** ログアウト・セッション切れのあとに、経歴書の内容を画面とブラウザーに残すかどうか。 */
+
+const fullName = (page: Page) => page.getByPlaceholder("例: 山田 太郎");
+const savedDraft = (page: Page) => page.evaluate(() => sessionStorage.getItem("career_draft"));
+
+async function logout(page: Page) {
+  await page.route("**/auth/logout", (route) => route.fulfill({ status: 204 }));
+  await page.getByRole("button", { name: "e2e-test-user" }).click();
+  await page.getByRole("button", { name: "ログアウト" }).click();
+  await expect(page.getByRole("button", { name: "ログイン" })).toBeVisible();
+}
+
+test("ログアウトすると、編集中の内容も含めて経歴書が残らない", async ({ page }) => {
+  await setupAuth(page);
+  await mockResumeApi(page, buildResume());
+  await page.goto("/career");
+  await waitForAuthenticatedLayout(page);
+  await expect(fullName(page)).toHaveValue("山田 太郎");
+  await fullName(page).fill("山田 次郎");
+
+  await logout(page);
+
+  await expect(fullName(page)).toHaveValue("");
+  await expect(page.getByText("サマリー")).toHaveCount(0);
+  expect(await savedDraft(page)).toBeNull();
+});
+
+test("セッションが切れただけなら、編集中の内容が残る", async ({ page }) => {
+  await setupAuth(page);
+  await mockResumeApi(page, buildResume());
+  await page.goto("/career");
+  await waitForAuthenticatedLayout(page);
+  await fullName(page).fill("山田 次郎");
+  for (const url of ["**/api/resumes/resume-1", "**/auth/refresh"]) {
+    await page.route(url, (route) => route.fulfill({ status: 401 }));
+  }
+
+  await page.getByRole("button", { name: "更新する" }).click();
+
+  await expect(page.getByRole("button", { name: "ログイン" })).toBeVisible();
+  await expect(fullName(page)).toHaveValue("山田 次郎");
+  expect(await savedDraft(page)).toContain("山田 次郎");
+});
+
+test("経歴書を読み込めないままログアウトしたら、ログイン前の入力は残る", async ({ page }) => {
+  await mockSignedOut(page);
+  await mockResumeApi(page, null);
+  await page.goto("/career");
+  await fullName(page).fill("ログイン前の入力");
+
+  await setupAuth(page);
+  await page.route("**/api/resumes/latest", (route) => route.fulfill({ status: 503 }));
+  await page.goto("/career");
+  await expect(page.getByRole("alert")).toBeVisible();
+
+  await logout(page);
+
+  await expect(fullName(page)).toHaveValue("ログイン前の入力");
+});

@@ -11,7 +11,7 @@ import { AppRoutes } from "./router";
  */
 export default function App() {
   const { theme, toggleTheme } = useTheme();
-  const { user, authLoading, githubError, handleLogout, handleLoginSuccess } =
+  const { user, authLoading, githubError, logoutCount, handleLogout, handleLoginSuccess } =
     useAuthSession();
 
   return (
@@ -25,6 +25,7 @@ export default function App() {
           theme={theme}
           onToggleTheme={toggleTheme}
           githubError={githubError}
+          logoutCount={logoutCount}
           onLogout={() => {
             void handleLogout();
           }}
