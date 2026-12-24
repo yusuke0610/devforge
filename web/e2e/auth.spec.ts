@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 
 import { setupAuth, waitForAuthenticatedLayout } from "./helpers/auth";
 import { buildResume, mockGitHubLogin, mockResumeApi, mockSignedOut } from "./helpers/mocks";
@@ -140,5 +140,66 @@ test.describe("ログイン画面", () => {
     await expect.poll(loginRequestUrl).not.toBeNull();
     expect(loginRequestUrl()).toContain("/auth/github/login-url");
     expect(loginRequestUrl()).toContain("return_to=");
+  });
+
+  test("GitHub の画面で取り消して戻ると、完了しなかったことを日本語で伝える", async ({ page }) => {
+    await mockSignedOut(page);
+
+    await page.goto("/github/callback?error=access_denied&state=mock-state");
+
+    await expect(page.getByRole("alert")).toContainText("GitHub ログインが完了しませんでした");
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("URL に書かれた任意の文字列は表示しない", async ({ page }) => {
+    await mockSignedOut(page);
+
+    await page.goto("/login?github_error=evil-message");
+
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("button", { name: "GitHubでログイン" })).toBeVisible();
+    await expect(page.getByText("evil-message")).toHaveCount(0);
+  });
+});
+
+test.describe("ログインを開始できなかったとき", () => {
+  const message = "リクエストが多すぎます。しばらくしてからお試しください。";
+
+  test.beforeEach(async ({ page }) => {
+    await mockSignedOut(page);
+    await page.route("**/auth/github/login-url*", (route) =>
+      route.fulfill({
+        status: 429,
+        contentType: "application/json",
+        body: JSON.stringify({ code: "RATE_LIMITED", message }),
+      }),
+    );
+  });
+
+  /** 理由が出て、閉じた後にもう一度ログインを押せることを確かめる。 */
+  async function expectFailureThenRetry(page: Page, loginButton: Locator) {
+    await expect(page.getByRole("alert")).toContainText(message);
+    await page.getByRole("button", { name: "通知を閉じる" }).click();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+
+    await loginButton.click();
+    await expect(page.getByRole("alert")).toContainText(message);
+  }
+
+  test("ログイン画面", async ({ page }) => {
+    await page.goto("/login");
+    const loginButton = page.getByRole("button", { name: "GitHubでログイン" });
+    await loginButton.click();
+
+    await expectFailureThenRetry(page, loginButton);
+  });
+
+  test("ログインを促すモーダル", async ({ page }) => {
+    await page.goto("/career");
+    await page.getByRole("button", { name: "プレビュー" }).click();
+    const loginButton = page.getByRole("dialog").getByRole("button", { name: "GitHubでログイン" });
+    await loginButton.click();
+
+    await expectFailureThenRetry(page, loginButton);
   });
 });

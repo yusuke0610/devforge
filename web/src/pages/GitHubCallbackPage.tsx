@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { GITHUB_OAUTH_STATE_STORAGE_KEY, handleGitHubCallback } from "../api/auth";
 import shared from "../styles/shared.module.css";
+import { logger } from "../utils/logger";
+import { loginErrorPath } from "../utils/loginError";
 
 type Props = {
   onLoginSuccess: (user: { username: string; is_github_user: boolean }) => void;
@@ -22,14 +24,14 @@ export default function GitHubCallbackPage({ onLoginSuccess }: Props) {
     const storedState = sessionStorage.getItem(GITHUB_OAUTH_STATE_STORAGE_KEY);
 
     if (!code || !state) {
-      navigate("/login?github_error=invalid_callback", { replace: true });
+      navigate(loginErrorPath("invalid_callback"), { replace: true });
       return;
     }
 
     // CSRF 検証: sessionStorage の state と URL の state を照合する
     if (!storedState || storedState !== state) {
       sessionStorage.removeItem(GITHUB_OAUTH_STATE_STORAGE_KEY);
-      navigate("/login?github_error=state_mismatch", { replace: true });
+      navigate(loginErrorPath("state_mismatch"), { replace: true });
       return;
     }
 
@@ -41,8 +43,9 @@ export default function GitHubCallbackPage({ onLoginSuccess }: Props) {
         onLoginSuccess(user);
         navigate("/career", { replace: true });
       })
-      .catch(() => {
-        navigate("/login?github_error=authentication_failed", { replace: true });
+      .catch((error: unknown) => {
+        logger.warn("GitHub ログインの認証に失敗しました", error);
+        navigate(loginErrorPath("authentication_failed"), { replace: true });
       });
   }, [searchParams, navigate, onLoginSuccess]);
 

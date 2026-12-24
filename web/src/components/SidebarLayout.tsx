@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 
-import { initiateGitHubLogin } from "../api";
 import type { AuthUser } from "../router/guards";
+import { useGitHubLogin } from "../hooks/useGitHubLogin";
 import type { Theme } from "../hooks/useTheme";
 import { UI_MESSAGES } from "../constants/messages";
 import { UserMenu } from "./UserMenu";
@@ -36,9 +36,7 @@ export function SidebarLayout({
 
   const isAuthenticated = user !== null;
 
-  const handleLogin = () => {
-    void initiateGitHubLogin(window.location.origin);
-  };
+  const { login } = useGitHubLogin();
 
   return (
     <div className={shared.page}>
@@ -85,7 +83,7 @@ export function SidebarLayout({
               theme={theme}
               onToggleTheme={onToggleTheme}
               onLogout={onLogout}
-              onLogin={handleLogin}
+              onLogin={() => void login()}
             />
           </div>
         </aside>

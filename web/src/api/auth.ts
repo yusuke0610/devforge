@@ -30,11 +30,9 @@ export const GITHUB_OAUTH_STATE_STORAGE_KEY = "github_oauth_state";
  *  state は sessionStorage で管理し、コールバック時に CSRF 検証する。 */
 export async function initiateGitHubLogin(returnTo: string): Promise<void> {
   const params = new URLSearchParams({ return_to: returnTo });
-  const response = await fetch(`${API_BASE_URL}${PATHS.auth.githubLoginUrl}?${params.toString()}`, {
-    credentials: "include",
-  });
-  if (!response.ok) throw new Error(FALLBACK_MESSAGES.GITHUB_OAUTH_START);
-  const data = (await response.json()) as GitHubLoginUrlResponse;
+  const data = await request<GitHubLoginUrlResponse>(
+    `${PATHS.auth.githubLoginUrl}?${params.toString()}`,
+  );
   // CSRF 検証用に state を sessionStorage へ保存する（コールバックで照合）
   sessionStorage.setItem(GITHUB_OAUTH_STATE_STORAGE_KEY, data.state);
   window.location.assign(data.authorization_url);

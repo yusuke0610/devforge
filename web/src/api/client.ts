@@ -3,6 +3,7 @@ import { ERROR_CONFIG } from "../constants/errorMessages";
 import { NETWORK_MESSAGES } from "../constants/messages";
 import { ApiError } from "../utils/appError";
 import { generateErrorId } from "../utils/errorId";
+import { PATHS } from "./paths";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
@@ -36,7 +37,7 @@ async function _tryRefresh(): Promise<boolean> {
 
   _refreshPromise = (async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      const res = await fetch(`${API_BASE_URL}${PATHS.auth.refresh}`, {
         method: "POST",
         credentials: "include",
       });
