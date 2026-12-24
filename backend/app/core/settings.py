@@ -4,6 +4,15 @@ from urllib.parse import urlparse
 
 from . import env_keys
 
+
+def _get_env(name: str, default: str) -> str:
+    """環境変数を、前後の空白を除いて返す。空文字は未設定とみなして既定値を返す。
+
+    `.env` の空欄（`KEY=`）と docker compose の未設定変数は、どちらも空文字で渡される。
+    """
+    return os.getenv(name, "").strip() or default
+
+
 # --- Turso (libSQL) ---
 
 
@@ -61,11 +70,10 @@ def build_sqlalchemy_database_url() -> str:
 
 
 def _parse_bool_env(name: str) -> bool | None:
-    value = os.getenv(name)
-    if value is None:
+    normalized = _get_env(name, "").lower()
+    if not normalized:
         return None
 
-    normalized = value.strip().lower()
     if normalized in {"1", "true", "yes", "on"}:
         return True
     if normalized in {"0", "false", "no", "off"}:
@@ -96,7 +104,7 @@ def get_cookie_secure() -> bool:
 
 def get_cookie_samesite() -> Literal["lax", "strict", "none"]:
     # 画面と API は同じオリジンなので（Pages Functions が転送する）、既定で他サイトからの送信を許さない。
-    value = os.getenv(env_keys.COOKIE_SAMESITE, "lax").strip().lower()
+    value = _get_env(env_keys.COOKIE_SAMESITE, "lax").lower()
     if value not in {"lax", "strict", "none"}:
         raise RuntimeError("COOKIE_SAMESITE must be one of: lax, strict, none")
     # 上の検証で値域は保証済み。set_cookie の samesite 引数が要求する Literal へ絞る。
@@ -144,11 +152,14 @@ def get_github_client_secret() -> str:
 
 def get_app_version() -> str:
     """アプリケーションバージョンを取得する（Git タグから CI で注入）。"""
-    return os.getenv(env_keys.APP_VERSION, "dev").strip()
+    return _get_env(env_keys.APP_VERSION, "dev")
 
 
 def get_environment() -> str:
-    """実行環境を取得する（local / dev / stg / prod）。"""
+    """実行環境を取得する（local / dev / stg / prod）。
+
+    空文字は local とみなさない。本番の設定漏れで、内部シークレットの検査が外れるのを防ぐため。
+    """
     return os.getenv(env_keys.ENVIRONMENT, "local").strip()
 
 
@@ -175,4 +186,4 @@ def get_log_format() -> str:
 
 def get_log_level() -> str:
     """ログレベル名（DEBUG / INFO / WARNING / ERROR / CRITICAL）を大文字で取得する。"""
-    return os.getenv(env_keys.LOG_LEVEL, "INFO").strip().upper()
+    return _get_env(env_keys.LOG_LEVEL, "INFO").upper()
