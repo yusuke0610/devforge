@@ -38,6 +38,14 @@ export const VALIDATION_MESSAGES = {
   QUALIFICATION_REQUIRED_FIELDS: "資格は取得日と名称を両方入力してください。",
 } as const;
 
+/**
+ * 文字数の上限を超えたときのエラー。今の文字数も示し、どれだけ減らせばよいか分かるようにする。
+ * 入力モーダルの文字数（`charCountLabel`）は空白と記号を除いた数なので、数え方の違いも書く。
+ */
+export function maxLengthMessage(label: string, max: number, current: number): string {
+  return `${label}は${max}文字以内で入力してください（空白・記号を含めて現在${current}文字）。`;
+}
+
 /** ネットワーク / API クライアント層の fallback メッセージ */
 export const NETWORK_MESSAGES = {
   CONNECTION_FAILED: "サーバーに接続できません。ネットワーク接続を確認してください。",

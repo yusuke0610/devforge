@@ -1,4 +1,5 @@
 import { useFocusOnMatch } from "../../hooks/useFocusOnMatch";
+import type { TextLimit } from "../../validation/textLimits";
 import type { UseResumeImportAssistReturn } from "../../hooks/career/useResumeImportAssist";
 import { CharCount } from "../ui/CharCount";
 import { ModalShell } from "../ui/ModalShell";
@@ -9,6 +10,8 @@ type Props = {
   title: string;
   /** Markdown 値 */
   value: string;
+  /** 文字数の上限 */
+  limit: TextLimit;
   /** 値変更ハンドラ（親の onChangeField 経由で即時に formCache へ反映される） */
   onChange: (value: string) => void;
   /** モーダルを閉じるコールバック（× / オーバーレイ共通） */
@@ -24,7 +27,15 @@ type Props = {
  * 左に大きな入力欄、右に取り込み原本ビュー、右下に文字数カウント（空白除外）を表示する。
  * 保存ボタンは持たず、入力は即時に親（formCache）へ反映される。
  */
-export function MarkdownFieldModal({ title, value, onChange, onClose, assist, invalid }: Props) {
+export function MarkdownFieldModal({
+  title,
+  value,
+  limit,
+  onChange,
+  onClose,
+  assist,
+  invalid,
+}: Props) {
   // バリデーション起因でモーダルが開かれた時、入力欄へフォーカスする。
   const textareaRef = useFocusOnMatch<HTMLTextAreaElement>(!!invalid);
 
@@ -33,6 +44,7 @@ export function MarkdownFieldModal({ title, value, onChange, onClose, assist, in
       <MarkdownTextarea
         label={title}
         value={value}
+        limit={limit}
         onChange={onChange}
         rows={16}
         fill

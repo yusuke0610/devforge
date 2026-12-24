@@ -80,14 +80,14 @@ export function CareerExperienceSection({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusLocator]);
 
-  // 開いているモーダルが該当プロジェクトなら、フォーカスすべき期間入力を渡す。
+  // 開いているモーダルが該当プロジェクトなら、フォーカスすべき入力欄を渡す。
   const projectAutoFocus =
     modalTarget &&
     focusLocator?.kind === "project" &&
     focusLocator.expIndex === modalTarget.expIndex &&
     focusLocator.clientIndex === modalTarget.clientIndex &&
     focusLocator.projIndex === modalTarget.projIndex
-      ? { periodIndex: focusLocator.periodIndex, field: focusLocator.field }
+      ? focusLocator
       : undefined;
 
   /** プロジェクトの期間サマリーテキストを生成する（複数期間は「、」区切り） */

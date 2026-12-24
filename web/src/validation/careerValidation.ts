@@ -6,6 +6,7 @@ import type {
   CareerProjectForm,
   CareerProjectPeriodForm,
 } from "../formTypes";
+import { findTooLongText } from "./textLimits";
 
 // 以下の規則の正本は backend の schemas/resume.py。画面でその場で知らせるために同じ規則を持つ。
 // 変えるときは両方を直し、共通の入力例（test/fixtures/resumeValidationCases.json）も更新する。
@@ -16,11 +17,17 @@ const GITHUB_URL_PREFIX = "https://github.com/";
 /** 年月の形式（backend の YearMonth）。 */
 const YEAR_MONTH_PATTERN = /^[1-9]\d{3}-(0[1-9]|1[0-2])$/;
 
+/** プロジェクトのどの入力欄か。`ProjectModal` がフォーカスと赤枠に使う。 */
+export type CareerProjectField =
+  | { field: "name" | "role" | "description" }
+  | { field: "start_date" | "end_date"; periodIndex: number }
+  | { field: "technology_stack"; stackIndex: number };
+
 /**
  * バリデーション失敗フィールドの位置情報。
  * すべて元の `CareerFormState` の index を指し、保存時のフォーカス・赤枠表示に使う。
- * プロジェクト配下（project）は `ProjectModal` を開いてから期間入力をフォーカスするため、
- * exp/client/proj/period の各 index を保持する。
+ * プロジェクト配下（project）は `ProjectModal` を開いてから該当の入力欄をフォーカスするため、
+ * exp/client/proj の各 index と、期間・スキルセットの行の index を保持する。
  */
 export type CareerFieldLocator =
   | { kind: "full_name" }
@@ -33,20 +40,19 @@ export type CareerFieldLocator =
       expIndex: number;
       field: "company" | "business_description" | "start_date" | "end_date" | "description";
     }
+  | { kind: "client"; expIndex: number; clientIndex: number; field: "name" }
   | {
       kind: "vacation";
       expIndex: number;
       clientIndex: number;
-      field: "start_date" | "end_date";
+      field: "start_date" | "end_date" | "description";
     }
-  | {
+  | ({
       kind: "project";
       expIndex: number;
       clientIndex: number;
       projIndex: number;
-      periodIndex: number;
-      field: "start_date" | "end_date";
-    }
+    } & CareerProjectField)
   | { kind: "qualification"; index: number; field: "name" | "acquired_date" };
 
 /** バリデーション結果。エラーが無ければ null。 */
@@ -134,12 +140,12 @@ export function clientIncluded(client: CareerClientForm): boolean {
 }
 
 /**
- * 職務経歴フォームを走査し、最初に見つかった必須・日付エラーを locator 付きで返す。
+ * 職務経歴フォームを走査し、最初に見つかった必須・形式・文字数のエラーを locator 付きで返す。
  * エラーが無ければ null。`buildCareerPayload` が投げていた検査をここに集約し、
  * 保存時のフォーカス・赤枠表示に使えるよう「どのフィールドか」を返す。
  *
- * 検査順序とメッセージは従来の `buildCareerPayload` と完全に一致させている
- * （氏名 → 職務要約 → 自己PR → 職務経歴 → 資格）。index はすべて元フォームのもの。
+ * 必須・形式を氏名 → 職務要約 → 自己PR → 職務経歴 → 資格の順に調べ、最後に文字数の上限を調べる。
+ * index はすべて元フォームのもの。
  */
 export function validateCareerForm(state: CareerFormState): CareerValidationError | null {
   if (!state.full_name.trim()) {
@@ -289,5 +295,5 @@ export function validateCareerForm(state: CareerFormState): CareerValidationErro
     }
   }
 
-  return null;
+  return findTooLongText(state);
 }

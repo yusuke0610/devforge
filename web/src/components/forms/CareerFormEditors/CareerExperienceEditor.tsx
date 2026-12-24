@@ -8,12 +8,14 @@ import type {
 import type { ExperienceDirty } from "../../../hooks/career/useCareerDirty";
 import { useFocusOnMatch } from "../../../hooks/useFocusOnMatch";
 import { validateDateRange, type CareerFieldLocator } from "../../../validation/careerValidation";
+import { TEXT_LIMITS } from "../../../validation/textLimits";
 import { UI_MESSAGES } from "../../../constants/messages";
 import shared from "../../../styles/shared.module.css";
 import styles from "../CareerResumeForm.module.css";
 import { Collapsible } from "../../ui/Collapsible";
 import { DeleteIconButton } from "../../ui/DeleteIconButton";
 import { DirtyDot } from "../../ui/DirtyDot";
+import { MaxLengthError } from "../../ui/MaxLengthError";
 import { PlusIcon } from "../../icons/PlusIcon";
 import { ClientEditor } from "./ClientEditor";
 
@@ -84,12 +86,9 @@ export function CareerExperienceEditor({
   const endDateRef = useFocusOnMatch<HTMLInputElement>(expField("end_date"));
   const descriptionRef = useFocusOnMatch<HTMLTextAreaElement>(expField("description"));
 
-  // この経歴を対象とするエラー（経歴フィールド・休暇・プロジェクト）なら折りたたみを開く。
+  // この経歴を対象とするエラー（配下の取引先・休暇・プロジェクトを含む）なら折りたたみを開く。
   const targetsThisExp =
-    (focusLocator?.kind === "experience" ||
-      focusLocator?.kind === "vacation" ||
-      focusLocator?.kind === "project") &&
-    focusLocator.expIndex === expIndex;
+    focusLocator !== null && "expIndex" in focusLocator && focusLocator.expIndex === expIndex;
   const forceOpenKey = targetsThisExp ? focusNonce : null;
 
   return (
@@ -127,6 +126,7 @@ export function CareerExperienceEditor({
               onChange={(e) => onUpdateExperienceField(expIndex, "company", e.target.value)}
               aria-invalid={expField("company") || undefined}
             />
+            <MaxLengthError limit={TEXT_LIMITS.experiences.company} value={exp.company} />
           </label>
           <label>
             <span className={shared.labelText}>
@@ -143,6 +143,10 @@ export function CareerExperienceEditor({
               }
               placeholder="例: SES事業、受託開発"
               aria-invalid={expField("business_description") || undefined}
+            />
+            <MaxLengthError
+              limit={TEXT_LIMITS.experiences.business_description}
+              value={exp.business_description}
             />
           </label>
           {/* IT企業かどうか（非ITは案件を持たず詳細のみ）。会社名・事業内容と同じ行に配置し、
@@ -284,6 +288,7 @@ export function CareerExperienceEditor({
                 placeholder="例: 店舗運営・在庫管理・スタッフ教育を担当…"
                 aria-invalid={expField("description") || undefined}
               />
+              <MaxLengthError limit={TEXT_LIMITS.experiences.description} value={exp.description} />
             </label>
           </div>
         )}

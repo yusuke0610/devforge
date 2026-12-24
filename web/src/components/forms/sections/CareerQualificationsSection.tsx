@@ -3,6 +3,7 @@ import { blankResumeQualification } from "../../../constants";
 import type { QualificationDirty } from "../../../hooks/career/useCareerDirty";
 import type { CareerFormState } from "../../../formTypes";
 import type { CareerFieldLocator } from "../../../validation/careerValidation";
+import { TEXT_LIMITS } from "../../../validation/textLimits";
 import type { ResumeQualificationItem } from "../../../api/types";
 import { UI_MESSAGES } from "../../../constants/messages";
 import { useFocusOnMatch } from "../../../hooks/useFocusOnMatch";
@@ -11,6 +12,7 @@ import styles from "../CareerResumeForm.module.css";
 import { Collapsible } from "../../ui/Collapsible";
 import { DeleteIconButton } from "../../ui/DeleteIconButton";
 import { DirtyDot } from "../../ui/DirtyDot";
+import { MaxLengthError } from "../../ui/MaxLengthError";
 import { Skeleton } from "../../ui/Skeleton";
 import { PlusIcon } from "../../icons/PlusIcon";
 import { Combobox } from "../Combobox";
@@ -87,6 +89,7 @@ function QualificationRow({
               inputRef={nameRef}
               invalid={nameInvalid}
             />
+            <MaxLengthError limit={TEXT_LIMITS.qualifications.name} value={qualification.name} />
           </label>
           <label>
             <span className={shared.labelText}>

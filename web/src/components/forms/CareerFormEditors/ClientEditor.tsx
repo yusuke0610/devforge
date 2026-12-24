@@ -6,11 +6,13 @@ import type {
 import type { ClientDirty } from "../../../hooks/career/useCareerDirty";
 import { useFocusOnMatch } from "../../../hooks/useFocusOnMatch";
 import { validateDateRange, type CareerFieldLocator } from "../../../validation/careerValidation";
+import { TEXT_LIMITS } from "../../../validation/textLimits";
 import { UI_MESSAGES } from "../../../constants/messages";
 import shared from "../../../styles/shared.module.css";
 import styles from "../CareerResumeForm.module.css";
 import { DeleteIconButton } from "../../ui/DeleteIconButton";
 import { DirtyDot } from "../../ui/DirtyDot";
+import { MaxLengthError } from "../../ui/MaxLengthError";
 import { PlusIcon } from "../../icons/PlusIcon";
 
 /** ClientEditor のプロパティ型（取引先配下のハンドラ群は ClientMutationHandlers で共有） */
@@ -25,7 +27,7 @@ type ClientEditorProps = ClientMutationHandlers & {
   dirty?: ClientDirty;
   /** プロジェクトサマリーテキストを生成する関数 */
   projectSummary: (proj: CareerProjectForm) => string;
-  /** バリデーション失敗フィールドの位置情報（休暇期間のフォーカス・赤枠用） */
+  /** バリデーション失敗フィールドの位置情報（案件名・休暇のフォーカス・赤枠用） */
   focusLocator?: CareerFieldLocator | null;
 };
 
@@ -49,8 +51,14 @@ export function ClientEditor({
   projectSummary,
   focusLocator = null,
 }: ClientEditorProps) {
-  /** この取引先の休暇期間フィールドがバリデーション失敗対象か */
-  const vacationField = (field: "start_date" | "end_date") =>
+  const nameInvalid =
+    focusLocator?.kind === "client" &&
+    focusLocator.expIndex === expIndex &&
+    focusLocator.clientIndex === clientIndex;
+  const nameRef = useFocusOnMatch<HTMLInputElement>(nameInvalid);
+
+  /** この取引先の休暇フィールドがバリデーション失敗対象か */
+  const vacationField = (field: "start_date" | "end_date" | "description") =>
     focusLocator?.kind === "vacation" &&
     focusLocator.expIndex === expIndex &&
     focusLocator.clientIndex === clientIndex &&
@@ -58,6 +66,7 @@ export function ClientEditor({
 
   const vacationStartRef = useFocusOnMatch<HTMLInputElement>(vacationField("start_date"));
   const vacationEndRef = useFocusOnMatch<HTMLInputElement>(vacationField("end_date"));
+  const vacationDescriptionRef = useFocusOnMatch<HTMLTextAreaElement>(vacationField("description"));
   const vacationPeriodError = validateDateRange(
     client.vacation_start_date,
     client.vacation_end_date,
@@ -74,11 +83,14 @@ export function ClientEditor({
               <DirtyDot visible={Boolean(dirty?.self)} />
             </span>
             <input
+              ref={nameRef}
               type="text"
               value={client.name}
               onChange={(e) => onUpdateClientField(expIndex, clientIndex, "name", e.target.value)}
               placeholder="例: 〇〇社（略称）"
+              aria-invalid={nameInvalid || undefined}
             />
+            <MaxLengthError limit={TEXT_LIMITS.clients.name} value={client.name} />
           </label>
         )}
         {!client.is_vacation && (
@@ -175,12 +187,18 @@ export function ClientEditor({
           <label>
             <span className={shared.labelText}>詳細</span>
             <textarea
+              ref={vacationDescriptionRef}
               value={client.vacation_description}
               onChange={(e) =>
                 onUpdateClientField(expIndex, clientIndex, "vacation_description", e.target.value)
               }
               rows={4}
               placeholder="例: 育児休暇を取得。期間中にProgateでJavaScriptを学習…"
+              aria-invalid={vacationField("description") || undefined}
+            />
+            <MaxLengthError
+              limit={TEXT_LIMITS.clients.vacation_description}
+              value={client.vacation_description}
             />
           </label>
         </div>

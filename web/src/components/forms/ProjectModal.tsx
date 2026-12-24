@@ -13,9 +13,12 @@ import type {
 } from "../../formTypes";
 import { useProjectModalForm } from "../../hooks/career/useProjectModalForm";
 import { useFocusOnMatch } from "../../hooks/useFocusOnMatch";
+import type { CareerProjectField } from "../../validation/careerValidation";
+import { TEXT_LIMITS } from "../../validation/textLimits";
 import type { UseResumeImportAssistReturn } from "../../hooks/career/useResumeImportAssist";
 import { Combobox } from "./Combobox";
 import { MarkdownTextarea } from "./MarkdownTextarea";
+import { MaxLengthError } from "../ui/MaxLengthError";
 import { ModalShell } from "../ui/ModalShell";
 import shared from "../../styles/shared.module.css";
 import styles from "./ProjectModal.module.css";
@@ -36,10 +39,10 @@ type ProjectModalProps = {
    */
   assist?: UseResumeImportAssistReturn;
   /**
-   * バリデーション失敗時に自動フォーカスする期間入力の指定。
+   * バリデーション失敗時に自動フォーカスする入力欄の指定。
    * `CareerExperienceSection` が保存エラー検出時にモーダルを開いて渡す。
    */
-  autoFocus?: { periodIndex: number; field: "start_date" | "end_date" };
+  autoFocus?: CareerProjectField;
 };
 
 /** プロジェクト期間 1 行分の入力。期間は可変長のため別コンポーネントにして focus hook を使う。 */
@@ -47,7 +50,7 @@ type ProjectPeriodRowProps = {
   period: CareerProjectPeriodForm;
   periodIndex: number;
   canRemove: boolean;
-  autoFocus?: { periodIndex: number; field: "start_date" | "end_date" };
+  autoFocus?: CareerProjectField;
   onUpdate: (
     periodIndex: number,
     key: CareerProjectPeriodFieldKey,
@@ -64,8 +67,8 @@ function ProjectPeriodRow({
   onUpdate,
   onRemove,
 }: ProjectPeriodRowProps) {
-  const startInvalid = autoFocus?.periodIndex === periodIndex && autoFocus.field === "start_date";
-  const endInvalid = autoFocus?.periodIndex === periodIndex && autoFocus.field === "end_date";
+  const startInvalid = autoFocus?.field === "start_date" && autoFocus.periodIndex === periodIndex;
+  const endInvalid = autoFocus?.field === "end_date" && autoFocus.periodIndex === periodIndex;
   const startRef = useFocusOnMatch<HTMLInputElement>(startInvalid);
   const endRef = useFocusOnMatch<HTMLInputElement>(endInvalid);
 
@@ -147,6 +150,12 @@ export function ProjectModal({
     updateTeamMember,
     togglePhase,
   } = useProjectModalForm(project);
+  const nameRef = useFocusOnMatch<HTMLInputElement>(autoFocus?.field === "name");
+  const roleRef = useFocusOnMatch<HTMLInputElement>(autoFocus?.field === "role");
+  const descriptionRef = useFocusOnMatch<HTMLTextAreaElement>(autoFocus?.field === "description");
+  const invalidStackIndex =
+    autoFocus?.field === "technology_stack" ? autoFocus.stackIndex : undefined;
+  const invalidStackRef = useFocusOnMatch<HTMLInputElement>(invalidStackIndex !== undefined);
 
   // 入力のたびに親フォーム（formCache）へ即時反映する。
   // マウント時スナップショットと参照等価で「未編集」を判定し、開いて触らず閉じた場合は
@@ -169,10 +178,13 @@ export function ProjectModal({
         <span>プロジェクト名</span>
         <input
           type="text"
+          ref={nameRef}
           value={local.name}
           onChange={(e) => updateField("name", e.target.value)}
           placeholder="例: エネルギー業界 IoT Web API アプリ新規開発"
+          aria-invalid={autoFocus?.field === "name" || undefined}
         />
+        <MaxLengthError limit={TEXT_LIMITS.projects.name} value={local.name} />
       </label>
 
       <div className={styles.stackSection}>
@@ -200,10 +212,13 @@ export function ProjectModal({
         <span>役割</span>
         <input
           type="text"
+          ref={roleRef}
           value={local.role}
           onChange={(e) => updateField("role", e.target.value)}
           placeholder="例: アジャイル開発メンバー"
+          aria-invalid={autoFocus?.field === "role" || undefined}
         />
+        <MaxLengthError limit={TEXT_LIMITS.projects.role} value={local.role} />
       </label>
 
       {/* 体制 */}
@@ -269,8 +284,11 @@ export function ProjectModal({
       <MarkdownTextarea
         label="詳細"
         value={local.description}
+        limit={TEXT_LIMITS.projects.description}
         onChange={(v) => updateField("description", v)}
         rows={6}
+        textareaRef={descriptionRef}
+        invalid={autoFocus?.field === "description"}
       />
 
       {/* スキルセット */}
@@ -296,6 +314,8 @@ export function ProjectModal({
                 options={techStackNamesByCategory.get(stack.category) ?? []}
                 placeholder="例: TypeScript"
                 allowCustom
+                inputRef={stackIndex === invalidStackIndex ? invalidStackRef : undefined}
+                invalid={stackIndex === invalidStackIndex}
               />
               <button
                 type="button"
@@ -311,6 +331,13 @@ export function ProjectModal({
             + 追加
           </button>
         </div>
+        {local.technology_stacks.map((stack, stackIndex) => (
+          <MaxLengthError
+            key={`stack-error-${stackIndex}`}
+            limit={TEXT_LIMITS.technology_stacks.name}
+            value={stack.name}
+          />
+        ))}
       </div>
 
       {/* 工程 */}

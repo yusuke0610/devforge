@@ -10,9 +10,17 @@ import json
 from collections.abc import Callable
 
 import pytest
+from app.core.messages import get_error
 from app.schemas import Client, Experience, ResumeCreate
-from app.schemas.resume import ProjectPeriod
-from pydantic import ValidationError
+from app.schemas.resume import (
+    Project,
+    ProjectPeriod,
+    ProjectTeam,
+    ResumeQualificationItem,
+    TeamMember,
+    TechnologyStackItem,
+)
+from pydantic import BaseModel, ValidationError
 
 from web_source import read_web_source
 
@@ -73,3 +81,44 @@ def test_period_rules_match_shared_cases(build: Callable[[str, str, bool], objec
             lambda: build(case["start_date"], case["end_date"], case["is_current"])
         )
         assert bool(errors) is not case["valid"], case
+
+
+# web の textLimits.json のキー（API の項目名）と、対応するスキーマ
+_TEXT_LIMIT_SCHEMAS: dict[str, type[BaseModel]] = {
+    "resume": ResumeCreate,
+    "experiences": Experience,
+    "clients": Client,
+    "projects": Project,
+    "team": ProjectTeam,
+    "members": TeamMember,
+    "technology_stacks": TechnologyStackItem,
+    "qualifications": ResumeQualificationItem,
+}
+# 画面では数値の入力欄か選択肢なので、上限を超える入力を想定しない（API の検証だけで足りる）
+_NOT_FREE_TEXT = {
+    ("experiences", "employee_count"),
+    ("experiences", "capital"),
+    ("team", "total"),
+    ("members", "role"),
+}
+
+
+def _field_label(section: str, field: str) -> str:
+    path = field if section == "resume" else f"{section}.{field}"
+    return get_error(f"validation.fields.{path}")
+
+
+def test_text_limits_match_web() -> None:
+    """文字数の上限とエラーに出す項目名が、backend と web で一致すること。"""
+    expected: dict[str, dict[str, object]] = {}
+    for section, schema in _TEXT_LIMIT_SCHEMAS.items():
+        for name, info in schema.model_fields.items():
+            limit = next((m.max_length for m in info.metadata if hasattr(m, "max_length")), None)
+            if limit is None or (section, name) in _NOT_FREE_TEXT:
+                continue
+            expected.setdefault(section, {})[name] = {
+                "label": _field_label(section, name),
+                "max": limit,
+            }
+
+    assert json.loads(read_web_source("src/validation/textLimits.json")) == expected

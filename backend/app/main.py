@@ -25,6 +25,10 @@ from .core.messages import get_error, load_messages  # noqa: E402
 from .core.security.csrf import CSRFMiddleware  # noqa: E402
 from .core.security.dependencies import limiter  # noqa: E402
 from .core.settings import get_cors_origins, get_environment, get_internal_secret  # noqa: E402
+from .core.validation_errors import (  # noqa: E402
+    validation_error_message,
+    validation_error_reason,
+)
 from .db.bootstrap import bootstrap  # noqa: E402
 from .middleware.internal_secret import InternalSecretMiddleware  # noqa: E402
 from .middleware.request_id import RequestIDMiddleware  # noqa: E402
@@ -75,15 +79,21 @@ async def _rate_limit_handler(request: Request, exc: RateLimitExceeded):
 @app.exception_handler(RequestValidationError)
 async def _validation_exception_handler(request: Request, exc: RequestValidationError):
     error_id = generate_error_id()
+    errors = exc.errors()
     logger.warning(
         "リクエストバリデーションエラー",
-        extra={"http_status": 422, "error_id": error_id, "status": "failed"},
+        extra={
+            "http_status": 422,
+            "error_id": error_id,
+            "status": "failed",
+            "reason": validation_error_reason(errors),
+        },
     )
     return JSONResponse(
         status_code=422,
         content=build_app_error_response(
             code=ErrorCode.VALIDATION_ERROR,
-            message=get_error("validation.invalid_input"),
+            message=validation_error_message(errors),
             action="入力内容を見直して再試行してください",
             error_id=error_id,
         ).model_dump(exclude_none=True),

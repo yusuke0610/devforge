@@ -1,8 +1,10 @@
 import type { CareerFieldLocator } from "../../../validation/careerValidation";
+import { TEXT_LIMITS } from "../../../validation/textLimits";
 import { useFocusOnMatch } from "../../../hooks/useFocusOnMatch";
 import { UI_MESSAGES } from "../../../constants/messages";
 import shared from "../../../styles/shared.module.css";
 import { DirtyDot } from "../../ui/DirtyDot";
+import { MaxLengthError } from "../../ui/MaxLengthError";
 import { Skeleton } from "../../ui/Skeleton";
 import { MarkdownFieldTrigger } from "../MarkdownFieldTrigger";
 
@@ -81,6 +83,7 @@ export function CareerBasicInfoSection({
             aria-invalid={fullNameInvalid || undefined}
           />
         )}
+        <MaxLengthError limit={TEXT_LIMITS.resume.full_name} value={fullName} />
       </label>
       <label>
         <span className={shared.labelText}>
@@ -100,6 +103,7 @@ export function CareerBasicInfoSection({
             aria-invalid={emailInvalid || undefined}
           />
         )}
+        <MaxLengthError limit={TEXT_LIMITS.resume.email} value={email} />
       </label>
       <label>
         <span className={shared.labelText}>
@@ -118,6 +122,7 @@ export function CareerBasicInfoSection({
             aria-invalid={githubUrlInvalid || undefined}
           />
         )}
+        <MaxLengthError limit={TEXT_LIMITS.resume.github_url} value={githubUrl} />
       </label>
       <MarkdownFieldTrigger
         label={UI_MESSAGES.FIELD_CAREER_SUMMARY}
