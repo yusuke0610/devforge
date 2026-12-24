@@ -31,24 +31,30 @@ def _generate_test_rsa_keys() -> tuple[str, str]:
 # TURSO_DATABASE_URL を先に必ず設定しておく必要がある
 _test_private_key, _test_public_key = _generate_test_rsa_keys()
 
-os.environ.setdefault("JWT_PRIVATE_KEY", _test_private_key)
-os.environ.setdefault("JWT_PUBLIC_KEY", _test_public_key)
-# Turso (libSQL) 接続用のテスト DB。db_session fixture でテストごとに別 engine を生成して差し替える
-os.environ.setdefault("TURSO_DATABASE_URL", "/tmp/devforge_test_default.db")
-os.environ.setdefault("TURSO_AUTH_TOKEN", "")
-os.environ.setdefault("APP_BOOTSTRAPPED", "1")
-os.environ.setdefault("GITHUB_CLIENT_ID", "test-github-client-id")
-os.environ.setdefault("GITHUB_CLIENT_SECRET", "test-github-client-secret")
-os.environ.setdefault("CORS_ORIGINS", "http://localhost:8788")
-os.environ.setdefault("COOKIE_SECURE", "true")
-os.environ.setdefault("COOKIE_SAMESITE", "lax")
-os.environ.setdefault("ADMIN_TOKEN", "test-admin-token")
-os.environ.setdefault("ENVIRONMENT", "local")
-os.environ.setdefault("INTERNAL_SECRET", "")
-os.environ.setdefault("CALLBACK_BASE_URL", "")
-os.environ.setdefault("LOG_LEVEL", "")
-os.environ.setdefault("LOG_FORMAT", "")
-os.environ.setdefault("APP_VERSION", "")
+# シェルや direnv で export 済みの値に結果が左右されないよう、setdefault ではなく必ず上書きする。
+# app.main の load_dotenv() は設定済みの変数を上書きしないため、backend/.env の値も入り込まない。
+os.environ.update(
+    {
+        "JWT_PRIVATE_KEY": _test_private_key,
+        "JWT_PUBLIC_KEY": _test_public_key,
+        # Turso (libSQL) 接続用のテスト DB。db_session fixture でテストごとに別 engine を生成して差し替える
+        "TURSO_DATABASE_URL": "/tmp/devforge_test_default.db",
+        "TURSO_AUTH_TOKEN": "",
+        "APP_BOOTSTRAPPED": "1",
+        "GITHUB_CLIENT_ID": "test-github-client-id",
+        "GITHUB_CLIENT_SECRET": "test-github-client-secret",
+        "CORS_ORIGINS": "http://localhost:8788",
+        "COOKIE_SECURE": "true",
+        "COOKIE_SAMESITE": "lax",
+        "ADMIN_TOKEN": "test-admin-token",
+        "ENVIRONMENT": "local",
+        "INTERNAL_SECRET": "",
+        "CALLBACK_BASE_URL": "",
+        "LOG_LEVEL": "",
+        "LOG_FORMAT": "",
+        "APP_VERSION": "",
+    }
+)
 
 import pytest  # noqa: E402
 from app.core.security.auth import create_access_token, create_refresh_token  # noqa: E402
