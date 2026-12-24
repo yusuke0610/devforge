@@ -213,7 +213,13 @@ class TestRawHtmlIsInert:
             ],
         }
 
-        assert "<img" not in _build_html(payload)
+        html = _build_html(payload)
+
+        assert "<img" not in html
+        # 日付ごと消えても上の確認は通るため、エスケープした値が出力に残ることも確かめる。
+        assert "&lt;img&gt;〜&lt;img&gt; 年 1 月" in html
+        assert "&lt;img&gt;年4月取得" in html
+        assert "&lt;img&gt;年4月1日取得" in html
 
     def test_markdown_syntax_and_line_break_still_render(self) -> None:
         """無害化の副作用で、通常の Markdown と表のセル内改行 ``<br>`` を壊さない。"""
