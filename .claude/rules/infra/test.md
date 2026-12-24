@@ -47,6 +47,7 @@ nix develop --command bash -c "tofu -chdir=infra/environments/dev plan"
 4. **plan で意図しないリソース差分が出ない**: 削除・置換（`-/+`）が発生する変更は、本当に意図したものかコミット前に必ず確認する
 5. **変数追加時**: 該当環境の `terraform.tfvars` または `*.auto.tfvars` に値を追記したか確認
 6. **state を破壊するような変更を避けている**: `lifecycle { prevent_destroy = true }` のリソースに対する破壊的変更が無いこと
+7. **resource / module の移動・改名では state の移行手順を PR に書く**: `moved` ブロックか `tofu state mv` の手順と、適用する順番を示し、他の変更と PR を分ける
 
 ## DB（Turso）の扱い
 

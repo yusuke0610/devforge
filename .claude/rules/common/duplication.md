@@ -1,3 +1,10 @@
+---
+paths:
+  - backend/**
+  - web/**
+  - infra/**
+---
+
 # コード重複 / DRY ポリシー（共通）
 
 このルールは backend / web / infra すべての領域に適用される。
@@ -87,7 +94,7 @@ CLAUDE.md にある通り「PEP8 を守るな、PEP8 を理解した上で抽象
 ### 機械検出 (jscpd)
 
 `make dupe-check` で `report/dupe/jscpd-report.json` を生成する。Phase 1 は warn-only（CI 落とさない）。
-PR 前に 1 度走らせて、新規重複が増えていないか確認する。
+CI の `detect-duplication` ジョブも同じ検査を行い、レポートを artifact に残す。手元では必要なときに実行すればよい。
 
 しきい値 (`.jscpd.json`):
 
@@ -100,15 +107,6 @@ PR 前に 1 度走らせて、新規重複が増えていないか確認する�
 
 そのため `make dupe-check` の HCL 重複率は「真の重複ゼロ」ではなく「symlink 除外後の重複ゼロ」を意味する。`infra/environments/shared/` 配下の正本だけがスキャン対象になっている前提で読むこと。新規に環境別 symlink を増やす場合は同様に `.jscpd.json` に追記する。
 
-### AI レビュー (refacter skill)
+### AI レビュー
 
-- 領域内: `BE_refacter` / `WEB_refacter` / `INFRA_refacter`
-- 領域横断: `XR_refacter`
-
-各 skill は `report/dupe/jscpd-*.json` を読み込んでから、「形だけ似ているのか / 本質的に重複しているのか」を判定する。
-本ルールの「禁止される重複」「許容される類似」を基準に分類する。
-
-### Stop hook (`.claude/settings.local.json`)
-
-Claude Code のセッション終了時に `make dupe-check` を background 実行する設定が入っている場合、
-次のセッションで `report/dupe/jscpd-report.json` を最初に読むこと。古い情報を引きずらないように。
+リポジトリ全体の棚卸しは `refactor-review` skill で行う。jscpd の検出結果は、本ルールの「禁止される重複」「許容される類似」を基準に分類する。

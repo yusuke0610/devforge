@@ -1,3 +1,10 @@
+---
+paths:
+  - web/**
+  - backend/app/messages.json
+  - backend/app/core/errors.py
+---
+
 # メッセージ管理ルール (web)
 
 ts/tsx で**エラーや通知のメッセージをリテラルで直接書かない**。

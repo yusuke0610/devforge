@@ -5,58 +5,17 @@ paths:
 
 # Frontend アーキテクチャ (React 19 + Vite + TypeScript)
 
-```
-web/src/
-├── main.tsx              # BrowserRouter + Redux Provider ラップ
-├── App.tsx               # 認証ステート管理 + <AppRoutes />
-├── App.module.css
-├── styles.css / styles/  # グローバルスタイル
-├── router/
-│   ├── routes.tsx        # 全ルート定義（パス↔ページ対応表）
-│   ├── guards.tsx        # PrivateRoute / PublicRoute（Outlet パターン。PrivateRoute は現在ルートで未使用で、認証必須ページを足すときに使う）
-│   └── index.ts
-├── pages/                # ルートのエントリーポイント（薄いラッパー）
-│   ├── LoginPage.tsx / GitHubCallbackPage.tsx
-│   ├── CareerPage.tsx
-│   └── NotFoundPage.tsx
-├── components/
-│   ├── SidebarLayout.tsx        # サイドバー（職務経歴書ナビ + フッターのユーザーメニュー）+ 本文
-│   ├── CareerUnsavedGuard.tsx   # 未保存の変更があるときの離脱確認
-│   ├── LoadingOverlay.tsx       # 共通ローディング UI（position:fixed; z-index:100 でビューポート全体を覆う）
-│   ├── ConfirmDialog.tsx        # 確認モーダル
-│   ├── ErrorBoundary.tsx        # 例外境界
-│   ├── UserMenu.tsx
-│   ├── forms/                   # CareerResumeForm, ProjectModal, ResumeSourceTracePanel（原本ビュー）等
-│   ├── auth/                    # LoginForm, LoginPromptModal（未ログイン時のログイン促進）
-│   ├── icons/                   # アイコンコンポーネント（Eye, GitHubMark 等）
-│   └── ui/                      # 汎用 UI（toast/（ToastProvider/useToast）, Skeleton, ModalShell 等）
-├── hooks/
-│   ├── useDocumentForm.ts       # フォーム CRUD の共通フック（loading / saving / error 管理）
-│   ├── useMasterData.ts         # マスタデータのモジュールレベルキャッシュ
-│   ├── usePdfActions.ts         # PDF ダウンロード/プレビュー
-│   ├── useAuthSession.ts        # 認証セッション状態
-│   ├── useTheme.ts
-│   └── career/                  # useCareerDirty / useCareerExperienceMutators / useProjectModalForm / useProjectModalState / useImportPanelLayout / useResumeImportAssist 等
-├── api/
-│   ├── client.ts                # fetch ラッパー（Cookie 認証、401 ハンドリング）
-│   └── *.ts                     # ドメイン別 API モジュール（auth, resumes, master-data, download）
-├── store/                       # Redux Toolkit + redux-persist
-│   ├── index.ts                 # store 構成
-│   ├── persistConfig.ts
-│   └── formCacheSlice.ts        # フォームキャッシュ
-├── utils/
-│   ├── appError.ts
-│   ├── errorId.ts
-│   ├── careerDraft.ts           # 未ログインのお試し入力を OAuth 往復の間だけ退避
-│   ├── deepEqual.ts             # フォーム dirty 判定用の再帰等価比較（useCareerDirty が使う）
-│   └── pdfjs.ts
-├── constants/ + constants.ts    # 定数定義
-├── formTypes.ts                 # フォームの型
-├── formMappers.ts / payloadBuilders.ts  # フォーム入出力変換（API → フォーム / フォーム → API）
-├── validation/careerValidation.ts  # フォームの入力検証（どの項目のエラーかを返す）
-├── test/ + test-setup.ts        # vitest セットアップ
-└── styles/
-```
+ファイル一覧は `git ls-files web/src` で確認する。ここには、コードを読んだだけでは分かりにくい置き場所の決まりだけを書く。
+
+| 置き場所 | 決まり |
+|---|---|
+| `router/routes.tsx` | 全ルートの定義。`guards.tsx` の `PrivateRoute` は現在未使用で、認証必須ページを足すときに使う |
+| `pages/` | ルートの入口。薄いラッパーに保つ |
+| `components/ui/` / `hooks/` / `utils/` | 画面に依存しない共通部品。経歴書専用のフックは `hooks/career/` |
+| `api/` | `client.ts` が Cookie 認証と 401 を処理する。型は生成物の `generated.ts` を `types.ts` 経由で使う |
+| `formMappers.ts` / `payloadBuilders.ts` / `validation/` | API → フォーム / フォーム → API / 入力検証 |
+| `utils/careerDraft.ts` | 未ログインのお試し入力を、OAuth の往復の間だけ退避する |
+| `constants/messages.ts` | web で完結するメッセージの正本 |
 
 **ルーティング**: react-router-dom v7。`/login` は PublicRoute でガード。`/career` は認証有無の両対応（未ログインはお試し入力、保存時にログインを促す）。GitHub 連携ページ（`/github_link`）は ADR-0027 で撤去した。
 

@@ -5,60 +5,15 @@ paths:
 
 # Backend アーキテクチャ (FastAPI)
 
-```
-backend/app/
-├── main.py              # FastAPI アプリ（lifespan で DB bootstrap・鍵検証）
-├── messages.json        # ユーザー向けメッセージの定義
-├── core/                # 設定・メッセージ・認証などの横断基盤
-│   ├── settings.py
-│   ├── env_keys.py      # 環境変数名の定数定義（正本）
-│   ├── messages.py
-│   ├── logging_utils.py
-│   ├── date_utils.py
-│   ├── errors.py        # ErrorCode / raise_app_error
-│   ├── context.py       # リクエスト相関 ID 等のコンテキスト
-│   └── security/
-│       ├── auth.py      # JWT（RS256）発行・検証
-│       ├── constant_time.py  # 秘密値の比較
-│       ├── csrf.py
-│       ├── dependencies.py
-│       ├── request_origin.py  # リクエスト元 IP と Pages 経由かどうかの判定
-│       └── session_cookie.py  # 認証 Cookie の名前・有効期間・読み取り
-├── middleware/
-│   ├── internal_secret.py   # Cloudflare Pages を経由しない直接アクセスの拒否
-│   ├── request_id.py        # リクエスト ID 付与
-│   └── security_headers.py  # セキュリティヘッダーの付与
-├── db/                  # DB 接続・bootstrap・migration 補助
-│   ├── database.py
-│   ├── bootstrap.py
-│   ├── migrations.py
-│   ├── seed.py
-│   └── seeds/
-├── routers/             # FastAPI エンドポイント
-│   ├── auth/            # 認証関連（endpoints, github_auth, oauth_flow, token_manager）
-│   ├── download_utils.py
-│   ├── health.py
-│   ├── master_data.py
-│   └── resumes.py
-├── models/              # SQLAlchemy 2.0 宣言的マッピング
-│   ├── user.py
-│   ├── master_data.py / resume.py
-├── schemas/             # Pydantic リクエスト/レスポンススキーマ
-│   ├── auth.py
-│   ├── master_data.py / resume.py
-├── repositories/        # データアクセス層
-│   ├── base.py / user.py
-│   ├── master_data.py / resume.py
-├── services/
-│   ├── auth/                    # GitHub OAuth の外部通信（失敗はドメイン例外で返す）と、GitHub アカウントの対応付け
-│   ├── markdown/                # Markdown 生成（generators / templates / utils）
-│   ├── pdf/                     # WeasyPrint による PDF 生成（generators / templates）
-│   └── shared/                  # ドメイン横断の service util
-│       ├── resume_format.py     # レジュメ整形の共通ロジック（md/pdf 共有）
-│       ├── resume_order.py      # 経歴書の明細の並び順（保存前に router が呼ぶ）
-│       └── sort_utils.py
-└── fonts/               # PDF 生成用フォント
-```
+ファイル一覧は `git ls-files backend/app` で確認する。ここには、コードを読んだだけでは分かりにくい置き場所の決まりだけを書く。
+
+| 置き場所 | 決まり |
+|---|---|
+| `messages.json` | ユーザー向けメッセージの正本 |
+| `core/env_keys.py` / `core/errors.py` | 環境変数名 / エラーコードの正本 |
+| `core/security/` | 秘密値の比較（`constant_time.py`）、リクエスト元の判定（`request_origin.py`）、認証 Cookie（`session_cookie.py`）は必ずここを使う |
+| `routers/` → `services/` → `repositories/` | 層の責務と禁止事項は `layers.md` |
+| `services/shared/` | ドメイン横断の処理。`resume_format.py` は Markdown と PDF が共有し、`resume_order.py` は保存前に router が呼ぶ |
 
 ## 主要モジュールのポイント
 
