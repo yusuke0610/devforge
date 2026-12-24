@@ -21,9 +21,7 @@ class MTechnologyStackRepository(BaseMasterRepository):
     def create(self, category: str, name: str, sort_order: int = 0) -> MTechnologyStack:  # pyright: ignore[reportIncompatibleMethodOverride]
         item = MTechnologyStack(category=category, name=name, sort_order=sort_order)
         self.db.add(item)
-        self.db.commit()
-        self.db.refresh(item)
-        return item
+        return self._save(item)
 
     def update(  # pyright: ignore[reportIncompatibleMethodOverride]
         self, item_id: str, category: str, name: str, sort_order: int = 0
@@ -34,6 +32,4 @@ class MTechnologyStackRepository(BaseMasterRepository):
         item.category = category
         item.name = name
         item.sort_order = sort_order
-        self.db.commit()
-        self.db.refresh(item)
-        return item
+        return self._save(item)
