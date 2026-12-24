@@ -1,0 +1,299 @@
+import { describe, it, expect } from "vitest";
+
+import type { CareerClientForm, CareerProjectPeriodForm } from "../formTypes";
+import {
+  baseState,
+  blankClient,
+  blankExperience,
+  blankPeriod,
+  blankProject,
+} from "../test/factories/careerForm";
+import { hasAnyText, validateCareerForm, validateDateRange } from "./careerValidation";
+
+// ── validateDateRange ────────────────────────────────────────────
+
+describe("validateDateRange", () => {
+  it("開始日が終了日より後の場合にエラーメッセージが返される", () => {
+    const error = validateDateRange("2024-06", "2024-01", false);
+    expect(error).not.toBeNull();
+    expect(error).toContain("開始日");
+  });
+
+  it("開始日と終了日が同じ場合はエラーにならない", () => {
+    expect(validateDateRange("2024-01", "2024-01", false)).toBeNull();
+  });
+
+  it("開始日が終了日より前の場合はエラーにならない", () => {
+    expect(validateDateRange("2024-01", "2024-12", false)).toBeNull();
+  });
+
+  it("is_current が true の場合は終了日が不正でもエラーにならない", () => {
+    expect(validateDateRange("2024-06", "2024-01", true)).toBeNull();
+  });
+
+  it("開始日または終了日が空の場合はエラーにならない", () => {
+    expect(validateDateRange("", "2024-01", false)).toBeNull();
+    expect(validateDateRange("2024-01", "", false)).toBeNull();
+  });
+});
+
+// ── hasAnyText ──────────────────────────────────────────────────
+
+describe("hasAnyText", () => {
+  it("すべて空 / null / undefined / 空白のみなら false を返す", () => {
+    expect(hasAnyText([])).toBe(false);
+    expect(hasAnyText([""])).toBe(false);
+    expect(hasAnyText([null, undefined])).toBe(false);
+    expect(hasAnyText(["   ", "\t", "\n"])).toBe(false);
+  });
+
+  it("1 つでも非空白文字を含めば true を返す", () => {
+    expect(hasAnyText(["", " x "])).toBe(true);
+    expect(hasAnyText([null, "a"])).toBe(true);
+    expect(hasAnyText(["foo"])).toBe(true);
+  });
+});
+
+// ── validateCareerForm: locator 付き検証 ─────────────────────────
+
+describe("validateCareerForm (locator)", () => {
+  it("問題が無ければ null を返す", () => {
+    expect(validateCareerForm(baseState())).toBeNull();
+  });
+
+  it("氏名が空なら full_name locator", () => {
+    const result = validateCareerForm(baseState({ full_name: " " }));
+    expect(result?.locator).toEqual({ kind: "full_name" });
+    expect(result?.message).toContain("氏名");
+  });
+
+  it("職務要約が空なら career_summary locator", () => {
+    const result = validateCareerForm(baseState({ career_summary: "" }));
+    expect(result?.locator).toEqual({ kind: "career_summary" });
+  });
+
+  it("自己PR が空なら self_pr locator", () => {
+    const result = validateCareerForm(baseState({ self_pr: "" }));
+    expect(result?.locator).toEqual({ kind: "self_pr" });
+  });
+
+  it("会社名が空なら該当 experience の company locator（元 index 保持）", () => {
+    const result = validateCareerForm(
+      baseState({
+        experiences: [
+          // 1 件目は空欄だけ（除外される）、2 件目で会社名のみ欠落させる。
+          blankExperience({
+            company: "",
+            business_description: "",
+            start_date: "",
+            end_date: "",
+          }),
+          blankExperience({ company: "" }),
+        ],
+      }),
+    );
+    expect(result?.locator).toEqual({ kind: "experience", expIndex: 1, field: "company" });
+  });
+
+  it("離職年月が空なら experience の end_date locator", () => {
+    const result = validateCareerForm(
+      baseState({
+        experiences: [blankExperience({ is_current: false, end_date: "  " })],
+      }),
+    );
+    expect(result?.locator).toEqual({ kind: "experience", expIndex: 0, field: "end_date" });
+  });
+
+  it("非IT で詳細が空なら experience の description locator", () => {
+    const result = validateCareerForm(
+      baseState({
+        experiences: [blankExperience({ is_it_company: false, description: "  " })],
+      }),
+    );
+    expect(result?.locator).toEqual({ kind: "experience", expIndex: 0, field: "description" });
+  });
+
+  it("休暇の開始年月が空なら vacation の start_date locator", () => {
+    const result = validateCareerForm(
+      baseState({
+        experiences: [
+          blankExperience({
+            clients: [
+              blankClient({
+                is_vacation: true,
+                vacation_start_date: "",
+                vacation_description: "育児休暇",
+              }),
+            ],
+          }),
+        ],
+      }),
+    );
+    expect(result?.locator).toEqual({
+      kind: "vacation",
+      expIndex: 0,
+      clientIndex: 0,
+      field: "start_date",
+    });
+  });
+
+  it("プロジェクト期間の開始年月が空なら project の start_date locator（各 index 保持）", () => {
+    const result = validateCareerForm(
+      baseState({
+        experiences: [
+          blankExperience({
+            clients: [
+              blankClient({
+                name: "顧客A",
+                has_client: true,
+                projects: [blankProject({ periods: [blankPeriod({ start_date: "" })] })],
+              }),
+            ],
+          }),
+        ],
+      }),
+    );
+    expect(result?.locator).toEqual({
+      kind: "project",
+      expIndex: 0,
+      clientIndex: 0,
+      projIndex: 0,
+      periodIndex: 0,
+      field: "start_date",
+    });
+  });
+
+  it("プロジェクト期間の終了年月が空なら project の end_date locator", () => {
+    const result = validateCareerForm(
+      baseState({
+        experiences: [
+          blankExperience({
+            clients: [
+              blankClient({
+                name: "顧客A",
+                has_client: true,
+                projects: [
+                  blankProject({ periods: [blankPeriod({ is_current: false, end_date: "" })] }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    );
+    expect(result?.locator).toEqual({
+      kind: "project",
+      expIndex: 0,
+      clientIndex: 0,
+      projIndex: 0,
+      periodIndex: 0,
+      field: "end_date",
+    });
+  });
+
+  // <input type="month"> は YYYY-MM 以外を空欄として表示するため、
+  // 利用者が気付けるよう、送信前に該当欄を示す。
+  describe("YYYY-MM 以外の年月", () => {
+    const INVALID = ["2020年4月", "2021/04", "2021-4", "2021-13", "2021-00", "2020-04-01", "0999-01"];
+    const formatError = (locator: object) => ({
+      message: "年月は YYYY-MM の形式で入力してください。",
+      locator,
+    });
+
+    it.each(INVALID)("職務経歴の開始年月 %s", (value) => {
+      const state = baseState({ experiences: [blankExperience({ start_date: value })] });
+      expect(validateCareerForm(state)).toEqual(
+        formatError({ kind: "experience", expIndex: 0, field: "start_date" }),
+      );
+    });
+
+    it("職務経歴の終了年月（在職中なら対象外）", () => {
+      const invalidEnd = { end_date: "2024年1月" };
+      expect(
+        validateCareerForm(baseState({ experiences: [blankExperience(invalidEnd)] })),
+      ).toEqual(formatError({ kind: "experience", expIndex: 0, field: "end_date" }));
+      expect(
+        validateCareerForm(
+          baseState({ experiences: [blankExperience({ ...invalidEnd, is_current: true })] }),
+        ),
+      ).toBeNull();
+    });
+
+    it("在職中の終了年月は、null が残った古い下書きでも検証しない", () => {
+      const legacy = blankExperience({ is_current: true, end_date: null as unknown as string });
+      expect(validateCareerForm(baseState({ experiences: [legacy] }))).toBeNull();
+    });
+
+    it("休暇の期間", () => {
+      const vacation = (overrides: Partial<CareerClientForm>) =>
+        baseState({
+          experiences: [
+            blankExperience({
+              clients: [
+                blankClient({
+                  is_vacation: true,
+                  vacation_start_date: "2023-02",
+                  vacation_end_date: "2023-03",
+                  ...overrides,
+                }),
+              ],
+            }),
+          ],
+        });
+      const locator = { kind: "vacation", expIndex: 0, clientIndex: 0 };
+      expect(validateCareerForm(vacation({ vacation_start_date: "2023/2" }))).toEqual(
+        formatError({ ...locator, field: "start_date" }),
+      );
+      expect(validateCareerForm(vacation({ vacation_end_date: "2023/3" }))).toEqual(
+        formatError({ ...locator, field: "end_date" }),
+      );
+    });
+
+    it("プロジェクトの 2 件目の期間", () => {
+      const project = (period: Partial<CareerProjectPeriodForm>) =>
+        baseState({
+          experiences: [
+            blankExperience({
+              clients: [
+                blankClient({
+                  projects: [blankProject({ periods: [blankPeriod(), blankPeriod(period)] })],
+                }),
+              ],
+            }),
+          ],
+        });
+      const locator = { kind: "project", expIndex: 0, clientIndex: 0, projIndex: 0, periodIndex: 1 };
+      expect(validateCareerForm(project({ start_date: "2024.1" }))).toEqual(
+        formatError({ ...locator, field: "start_date" }),
+      );
+      expect(validateCareerForm(project({ end_date: "2024.6" }))).toEqual(
+        formatError({ ...locator, field: "end_date" }),
+      );
+    });
+
+    it("資格の取得年月", () => {
+      const state = baseState({ qualifications: [{ acquired_date: "2020年4月", name: "資格" }] });
+      expect(validateCareerForm(state)).toEqual(
+        formatError({ kind: "qualification", index: 0, field: "acquired_date" }),
+      );
+    });
+  });
+
+  it("資格の名称が空なら qualification の name locator", () => {
+    const result = validateCareerForm(
+      baseState({
+        qualifications: [{ acquired_date: "2024-01", name: "" }],
+      }),
+    );
+    expect(result?.locator).toEqual({ kind: "qualification", index: 0, field: "name" });
+  });
+
+  it("資格の取得日が空なら qualification の acquired_date locator", () => {
+    const result = validateCareerForm(
+      baseState({
+        qualifications: [{ acquired_date: "", name: "基本情報" }],
+      }),
+    );
+    expect(result?.locator).toEqual({ kind: "qualification", index: 0, field: "acquired_date" });
+  });
+});

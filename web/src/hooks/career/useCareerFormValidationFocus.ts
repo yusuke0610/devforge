@@ -9,9 +9,8 @@
 import { useCallback, useRef, useState } from "react";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 
-import type { CareerTextFieldKey } from "../../formTypes";
-import type { CareerFieldLocator, CareerFormState } from "../../payloadBuilders";
-import { validateCareerForm } from "../../payloadBuilders";
+import type { CareerFormState, CareerTextFieldKey } from "../../formTypes";
+import { validateCareerForm, type CareerFieldLocator } from "../../validation/careerValidation";
 
 type UseCareerFormValidationFocusParams = {
   form: CareerFormState;

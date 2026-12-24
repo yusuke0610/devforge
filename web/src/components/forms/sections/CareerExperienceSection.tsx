@@ -2,12 +2,8 @@ import { useEffect, useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { ExperienceDirty } from "../../../hooks/career/useCareerDirty";
-import type {
-  CareerExperienceForm,
-  CareerFieldLocator,
-  CareerFormState,
-  CareerProjectForm,
-} from "../../../payloadBuilders";
+import type { CareerExperienceForm, CareerFormState, CareerProjectForm } from "../../../formTypes";
+import type { CareerFieldLocator } from "../../../validation/careerValidation";
 import type { TechStackMasterItem } from "../../../api/types";
 import { useCareerExperienceMutators } from "../../../hooks/career/useCareerExperienceMutators";
 import { useProjectModalState } from "../../../hooks/career/useProjectModalState";

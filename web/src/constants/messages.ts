@@ -18,7 +18,7 @@
  * - 詳細は `.claude/rules/web/messages.md` 参照。
  */
 
-/** フォーム入力時の事前バリデーションメッセージ（payloadBuilders などで使用） */
+/** フォーム入力時の事前バリデーションメッセージ（validation/careerValidation.ts などで使用） */
 export const VALIDATION_MESSAGES = {
   FULL_NAME_REQUIRED: "氏名を入力してください。",
   EMAIL_REQUIRED: "メールアドレスを入力してください。",

@@ -1,4 +1,4 @@
-import type { CareerFieldLocator } from "../../../payloadBuilders";
+import type { CareerFieldLocator } from "../../../validation/careerValidation";
 import { UI_MESSAGES } from "../../../constants/messages";
 import shared from "../../../styles/shared.module.css";
 import { MarkdownFieldTrigger } from "../MarkdownFieldTrigger";

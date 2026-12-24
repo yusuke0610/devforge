@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
-import type { CareerFormState } from "../../payloadBuilders";
+import type { CareerFormState } from "../../formTypes";
 import { clearCareerDraft, loadCareerDraft } from "../../utils/careerDraft";
 
 type UseCareerDraftRestoreOptions = {

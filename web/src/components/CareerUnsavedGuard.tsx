@@ -2,7 +2,7 @@ import { useAppSelector } from "../store";
 import { createInitialCareerForm } from "../formMappers";
 import { useCareerDirty } from "../hooks/career/useCareerDirty";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
-import type { CareerFormState } from "../payloadBuilders";
+import type { CareerFormState } from "../formTypes";
 
 /**
  * formCache に入っている unknown 値が CareerFormState として安全に使える形か検証する。

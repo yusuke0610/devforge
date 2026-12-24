@@ -20,7 +20,7 @@ ts/tsx で**エラーや通知のメッセージをリテラルで直接書か�
 
 backend を経由しない以下のような文言:
 
-- **フォームの事前バリデーション**: `payloadBuilders.ts` の「氏名を入力してください」など
+- **フォームの事前バリデーション**: `validation/careerValidation.ts` の「氏名を入力してください」など
 - **catch ブロックの fallback メッセージ**: `e instanceof Error ? e.message : "..."` の `...` 部分
 - **ネットワーク層の fallback**: `api/client.ts` で 5xx / fetch 例外時に出す文言
 - **JSX に出すエラー表示**: `ErrorBoundary` のタイトルなど
