@@ -8,6 +8,7 @@ import {
   blankPeriod,
   blankProject,
 } from "../test/factories/careerForm";
+import cases from "../test/fixtures/resumeValidationCases.json";
 import { hasAnyText, validateCareerForm, validateDateRange } from "./careerValidation";
 
 // ── validateDateRange ────────────────────────────────────────────
@@ -295,5 +296,47 @@ describe("validateCareerForm (locator)", () => {
       }),
     );
     expect(result?.locator).toEqual({ kind: "qualification", index: 0, field: "acquired_date" });
+  });
+});
+
+// ── backend と同じ規則であること ─────────────────────────────────
+
+/**
+ * 同じ入力例を backend の tests/test_resume_validation_sync.py でも使う。
+ * どちらかの規則だけを変えると、変えた側のテストが失敗する。
+ */
+describe("validateCareerForm (backend と共通の入力例)", () => {
+  it.each(cases.email)("メールアドレス %j", ({ value, valid }) => {
+    const result = validateCareerForm(baseState({ email: value }));
+    expect(result?.locator ?? null).toEqual(valid ? null : { kind: "email" });
+  });
+
+  it.each(cases.github_url)("GitHub URL %j", ({ value, valid }) => {
+    const result = validateCareerForm(baseState({ github_url: value }));
+    expect(result?.locator ?? null).toEqual(valid ? null : { kind: "github_url" });
+  });
+
+  it.each(cases.period)("期間 %j", ({ start_date, end_date, is_current, valid }) => {
+    const period = { start_date, end_date, is_current };
+    const experience = blankExperience(period);
+    const vacation = blankExperience({
+      clients: [
+        blankClient({
+          is_vacation: true,
+          vacation_start_date: start_date,
+          vacation_end_date: end_date,
+          vacation_is_current: is_current,
+          vacation_description: "育児休業",
+        }),
+      ],
+    });
+    const project = blankExperience({
+      clients: [blankClient({ projects: [blankProject({ periods: [blankPeriod(period)] })] })],
+    });
+
+    const kinds = [experience, vacation, project].map(
+      (item) => validateCareerForm(baseState({ experiences: [item] }))?.locator.kind ?? null,
+    );
+    expect(kinds).toEqual(valid ? [null, null, null] : ["experience", "vacation", "project"]);
   });
 });
