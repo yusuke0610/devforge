@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 
 import { getCurrentUser, logout, setOnUnauthorized } from "../api";
+import { FALLBACK_MESSAGES } from "../constants/messages";
 import type { AuthUser } from "../router";
 import { useAppDispatch } from "../store";
 import { clearCache } from "../store/formCacheSlice";
@@ -43,6 +44,8 @@ export function useAuthSession() {
     user === null && !PUBLIC_PATHS.has(location.pathname),
   );
   const [githubError, setGithubError] = useState<string | null>(null);
+  /** ログアウトに失敗し、サーバー側にセッションが残っていることを伝える文言。 */
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   /** ログアウト操作の回数。経歴書の画面の key に使い、入力欄が持つ内容ごと作り直す。 */
   const [logoutCount, setLogoutCount] = useState(0);
 
@@ -122,12 +125,14 @@ export function useAuthSession() {
 
   const handleLogout = async () => {
     loggingOut.current = true;
+    setLogoutError(null);
     try {
       await logout();
     } catch (error) {
       // サーバ側ログアウトが失敗してもクライアント側のクリアは必ず実行する。
-      // 未捕捉の reject を残さないようログだけ出して握る。
+      // ただしセッションは残っているので、ログアウトできたと誤解させないよう失敗を伝える。
       logger.warn("logout API 呼び出しに失敗しました（クライアント側はクリアします）", error);
+      setLogoutError(FALLBACK_MESSAGES.LOGOUT);
     } finally {
       loggingOut.current = false;
       sessionStorage.removeItem("auth_user");
@@ -151,6 +156,7 @@ export function useAuthSession() {
     user,
     authLoading,
     githubError,
+    logoutError,
     logoutCount,
     handleLogout,
     handleLoginSuccess,

@@ -8,8 +8,8 @@ import { buildResume, mockResumeApi, mockSignedOut } from "./helpers/mocks";
 const fullName = (page: Page) => page.getByPlaceholder("例: 山田 太郎");
 const savedDraft = (page: Page) => page.evaluate(() => sessionStorage.getItem("career_draft"));
 
-async function logout(page: Page) {
-  await page.route("**/auth/logout", (route) => route.fulfill({ status: 204 }));
+async function logout(page: Page, status = 204) {
+  await page.route("**/auth/logout", (route) => route.fulfill({ status }));
   await page.getByRole("button", { name: "e2e-test-user" }).click();
   await page.getByRole("button", { name: "ログアウト" }).click();
   await expect(page.getByRole("button", { name: "ログイン" })).toBeVisible();
@@ -61,4 +61,21 @@ test("経歴書を読み込めないままログアウトしたら、ログイ�
   await logout(page);
 
   await expect(fullName(page)).toHaveValue("ログイン前の入力");
+});
+
+test("ログアウトに失敗したら知らせ、再読み込みしてもう一度ログアウトできる", async ({ page }) => {
+  await setupAuth(page);
+  await mockResumeApi(page, buildResume());
+  await page.goto("/career");
+  await waitForAuthenticatedLayout(page);
+  const error = page.getByText("ログアウトを完了できませんでした");
+
+  await logout(page, 500);
+  await expect(error).toBeVisible();
+  await expect(fullName(page)).toHaveValue("");
+
+  await page.reload();
+  await waitForAuthenticatedLayout(page);
+  await logout(page);
+  await expect(error).toHaveCount(0);
 });

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getCurrentUser } from "./auth";
+import { FALLBACK_MESSAGES } from "../constants/messages";
+import { getCurrentUser, logout } from "./auth";
 import { setOnUnauthorized } from "./client";
 
 const json = (status: number, body: unknown = {}) =>
@@ -42,5 +43,21 @@ describe("api/auth getCurrentUser", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(500)));
 
     await expect(getCurrentUser()).rejects.toThrow();
+  });
+});
+
+describe("api/auth logout", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("成功したら例外を投げない", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+
+    await expect(logout()).resolves.toBeUndefined();
+  });
+
+  it.each([403, 500])("%i の応答は、セッションが残っているため例外にする", async (status) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(status)));
+
+    await expect(logout()).rejects.toThrow(FALLBACK_MESSAGES.LOGOUT);
   });
 });
