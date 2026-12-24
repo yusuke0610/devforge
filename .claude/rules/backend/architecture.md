@@ -20,7 +20,8 @@ backend/app/
 │   └── security/
 │       ├── auth.py      # JWT（RS256）発行・検証
 │       ├── csrf.py
-│       └── dependencies.py
+│       ├── dependencies.py
+│       └── request_origin.py  # リクエスト元 IP と Pages 経由かどうかの判定
 ├── middleware/
 │   ├── internal_secret.py   # Cloudflare Pages を経由しない直接アクセスの拒否
 │   ├── request_id.py        # リクエスト ID 付与

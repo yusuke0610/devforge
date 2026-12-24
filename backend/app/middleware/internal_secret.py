@@ -1,14 +1,13 @@
 """Cloudflare Pages を経由しない直接アクセスを拒否するミドルウェア。"""
 
-import secrets
-
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from ..core.security.request_origin import has_internal_secret
+
 # INTERNAL_SECRET 検証をスキップするパス（ヘルスチェックのみ）
 _INTERNAL_SECRET_SKIP_PATHS = {"/health"}
-_INTERNAL_SECRET_HEADER = "x-internal-secret"
 
 
 class InternalSecretMiddleware(BaseHTTPMiddleware):
@@ -28,9 +27,7 @@ class InternalSecretMiddleware(BaseHTTPMiddleware):
         if self._skip or request.url.path in _INTERNAL_SECRET_SKIP_PATHS:
             return await call_next(request)
 
-        incoming = request.headers.get(_INTERNAL_SECRET_HEADER, "")
-        # 比較時間から値を推測されないよう compare_digest を使う
-        if not self._secret or not secrets.compare_digest(incoming, self._secret):
+        if not has_internal_secret(request, self._secret):
             return JSONResponse(status_code=403, content={"detail": "forbidden"})
 
         return await call_next(request)
