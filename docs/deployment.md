@@ -119,6 +119,9 @@ gcloud run services describe devforge-${ENV} --region ${REGION} --format "value(
 ```bash
 # {"status":"ok",...} が返れば成功
 curl -fsS <配信 URL>/health
+
+# 401 が返れば成功。403 なら INTERNAL_SECRET が一致していない（/health では検知できない）
+curl -sS -o /dev/null -w '%{http_code}\n' <配信 URL>/auth/me
 ```
 
 CI を使わず手元からイメージを反映する場合は次のとおりです。
@@ -142,7 +145,7 @@ gcloud run deploy devforge-${ENV} --image ${IMAGE} --region ${REGION}
 | `Error 403: ... is disabled` | GCP API が未有効 | `gcloud services enable <API名>` |
 | `exec format error` | arm64 でビルドしたイメージを配備した | CI（amd64）でビルドし直す |
 | Cloud Run が `secret ... versions/latest was not found` で起動しない | シークレットの値が未登録 | 手順 2 の表のシークレットをすべて登録する |
-| API を呼ぶと画面の HTML が返る | `web/functions/` がデプロイに含まれていない | `web` フォルダーで `wrangler pages deploy` を実行する（正本: `deploy.yml`） |
+| API を呼ぶと画面の HTML が返る | `web/functions/` がデプロイに含まれていない | `web` フォルダーで `npm run build` の後、`npx wrangler pages deploy dist --project-name=<Pages プロジェクト> --branch=<デプロイ元ブランチ>` を実行する（正本: `deploy.yml`） |
 | API がすべて 500 になる | Cloudflare Pages の `CLOUD_RUN_URL` が未登録 | 手順 3 の値を登録し、デプロイし直す |
 | API がすべて 403 になる | Cloudflare Pages の `INTERNAL_SECRET` が未登録、または値が不一致 | 手順 3 の値を Secret Manager と揃える |
 | `deletion protection is enabled` | OpenTofu destroy 時 | リソースの `deletion_protection = false` に変更 → `apply` → `destroy` |
