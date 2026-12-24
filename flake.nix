@@ -193,7 +193,6 @@
 
             # --- ミドルウェア ---
             turso-cli          # Turso (libSQL) CLI（ローカル開発用）
-            stripe-cli         # Stripe CLI（Webhook 転送 / ローカル決済確認用）
 
             # --- IaC ---
             opentofu           # OpenTofu CLI（Terraform 互換 / インフラ管理）
@@ -235,7 +234,6 @@
             echo "  uv     : $(uv --version)"
             echo "  tofu   : $(tofu --version | head -1)"
             echo "  Turso  : $(turso --version 2>/dev/null | head -1)"
-            echo "  Stripe : $(stripe version 2>/dev/null | head -1)"
             echo "  gh     : $(gh --version | head -1)"
             ${lib.optionalString pkgs.stdenv.isDarwin ''
               echo "  Docker : $(docker --version) (Colima / 初回の docker 実行時に自動起動)"

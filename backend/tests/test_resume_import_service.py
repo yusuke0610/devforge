@@ -69,6 +69,50 @@ def test_run_resume_import_success(monkeypatch) -> None:
     assert result.usage.model == "haiku"
 
 
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("2020-04", "2020-04"),
+        ("2020年4月", "2020-04"),
+        ("２０２０年１２月", "2020-12"),
+        ("2020/4/1", "2020-04"),
+        ("2020.10", "2020-10"),
+        ("2020 年 4 月〜", "2020-04"),
+        ("2020年", ""),
+        ("2020年13月", ""),
+        ("令和2年4月", ""),
+        ("", ""),
+    ],
+)
+def test_run_resume_import_normalizes_dates_to_year_month(
+    monkeypatch, raw: str, expected: str
+) -> None:
+    """保存できる YYYY-MM に直す。読み取れない表記は空にして、利用者の入力に任せること。"""
+    experience = {"company": "A 社", "start_date": raw, "end_date": raw}
+    _mock_llm(monkeypatch, [_import_json(experiences=[experience])])
+
+    result = _run(run_resume_import("haiku", "抽出済みテキスト"))
+
+    assert result.payload["experiences"][0]["start_date"] == expected
+    assert result.payload["experiences"][0]["end_date"] == expected
+
+
+@pytest.mark.parametrize(
+    ("end_date", "expected"),
+    [("", True), ("現在", True), ("在籍中", True), ("2023年3月", False), ("平成の終わり頃", False)],
+)
+def test_run_resume_import_does_not_treat_unreadable_end_date_as_current(
+    monkeypatch, end_date: str, expected: bool
+) -> None:
+    """終了日を読み取れなかっただけの職歴を、在籍中にしないこと。"""
+    experience = {"company": "A 社", "start_date": "2020-04", "end_date": end_date}
+    _mock_llm(monkeypatch, [_import_json(experiences=[experience])])
+
+    result = _run(run_resume_import("haiku", "抽出済みテキスト"))
+
+    assert result.payload["experiences"][0]["is_current"] is expected
+
+
 def test_run_resume_import_retry_recovers_after_invalid_json(monkeypatch) -> None:
     """1 回目が不正 JSON でもリトライで回復し、使用量は 2 回分合算されること。"""
     good = _import_json(full_name="鈴木 花子")

@@ -37,9 +37,11 @@ resource "google_monitoring_alert_policy" "rate_limit_exceeded_alert" {
       threshold_value = 500
       duration        = "60s"
 
+      # 集計方法の理由は auth_failures.tf を参照
       aggregations {
-        alignment_period   = "300s"
-        per_series_aligner = "ALIGN_COUNT"
+        alignment_period     = "300s"
+        per_series_aligner   = "ALIGN_SUM"
+        cross_series_reducer = "REDUCE_SUM"
       }
     }
   }

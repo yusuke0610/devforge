@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 
 import { IMPORT_ASSIST_MESSAGES } from "../src/constants/messages";
 import { setupAuth, waitForAuthenticatedLayout } from "./helpers/auth";
+import { buildResume, mockResumeApi } from "./helpers/mocks";
 
 /**
  * 職務経歴書のファイル取り込み補助（原本ビュー）E2E。
@@ -16,30 +17,6 @@ import { setupAuth, waitForAuthenticatedLayout } from "./helpers/auth";
  * 4. 拡張子が pdf/md 以外（.txt）→ 未対応エラーを表示し描画しない
  * 5. サイズ上限超過の Markdown → サイズ超過エラーを表示し描画しない
  */
-
-/** 職務経歴書の最小 API モック（マスタ・最新取得）。 */
-async function setupResumeApi(page: Page) {
-  await page.route("**/api/master-data/qualification", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
-  );
-  await page.route("**/api/master-data/technology-stack", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
-  );
-  await page.route("**/api/resumes/latest", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        id: "resume-1",
-        full_name: "山田 太郎",
-        career_summary: "サマリー",
-        self_pr: "自己PR",
-        experiences: [],
-        qualifications: [],
-      }),
-    }),
-  );
-}
 
 /** 原本ビュー内の隠しファイル input（aria-label で一意）。 */
 function importInput(page: Page): Locator {
@@ -56,7 +33,7 @@ const SAMPLE_MD = "# E2Eマークダウン見出し\n\n- 取り込みテスト�
 test.describe("職務経歴書 ファイル取り込み補助", () => {
   test.beforeEach(async ({ page }) => {
     await setupAuth(page);
-    await setupResumeApi(page);
+    await mockResumeApi(page, buildResume());
     await page.goto("/career");
     await waitForAuthenticatedLayout(page);
   });

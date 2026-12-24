@@ -17,13 +17,15 @@ backend/app/
 │   ├── date_utils.py
 │   ├── errors.py        # ErrorCode / raise_app_error
 │   ├── context.py       # リクエスト相関 ID 等のコンテキスト
-│   ├── metrics.py
 │   └── security/
 │       ├── auth.py      # JWT（RS256）発行・検証
 │       ├── csrf.py
-│       └── dependencies.py
+│       ├── dependencies.py
+│       └── request_origin.py  # リクエスト元 IP と Pages 経由かどうかの判定
 ├── middleware/
-│   └── request_id.py    # リクエスト ID 付与
+│   ├── internal_secret.py   # Cloudflare Pages を経由しない直接アクセスの拒否
+│   ├── request_id.py        # リクエスト ID 付与
+│   └── security_headers.py  # セキュリティヘッダーの付与
 ├── db/                  # DB 接続・bootstrap・migration 補助
 │   ├── database.py
 │   ├── bootstrap.py
@@ -61,12 +63,12 @@ backend/app/
 │   │   │   └── retry.py         # 呼び出し → パース → 違反時 1 回だけ再生成
 │   │   └── resume_import/       # PDF 経歴書の構造化抽出（ADR-0024）
 │   ├── markdown/                # Markdown 生成（generators / templates / utils）
-│   ├── pdf/                     # WeasyPrint による PDF 生成（generators / utils）
+│   ├── pdf/                     # WeasyPrint による PDF 生成（generators / templates）
 │   └── shared/                  # ドメイン横断の service util
 │       ├── resume_format.py     # レジュメ整形の共通ロジック（md/pdf 共有）
+│       ├── resume_order.py      # 経歴書の明細の並び順（保存前に router が呼ぶ）
 │       └── sort_utils.py
-├── fonts/               # PDF 生成用フォント
-└── utils/
+└── fonts/               # PDF 生成用フォント
 ```
 
 ## 主要モジュールのポイント

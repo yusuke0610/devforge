@@ -7,7 +7,7 @@ from app.schemas import (
     Project,
     ResumeCreate,
 )
-from app.schemas.resume import ProjectPeriod
+from app.schemas.resume import ProjectPeriod, ResumeQualificationItem
 from pydantic import ValidationError
 
 
@@ -379,3 +379,50 @@ def test_non_vacation_client_skips_vacation_validation() -> None:
     client = Client(name="クライアントA", has_client=True)
     assert client.is_vacation is False
     assert client.vacation_start_date == ""
+
+
+# ── 年月の形式（YYYY-MM） ─────────────────────────────────────────
+
+INVALID_YEAR_MONTHS = [
+    "2020年4月",
+    "2021/04",
+    "2021-4",
+    "2021-13",
+    "2021-00",
+    "2020-04-01",
+    "0999-01",
+    "２０２１-04",
+    "2021-04\n",
+    "abc",
+]
+
+
+@_period_builders
+@pytest.mark.parametrize("value", INVALID_YEAR_MONTHS)
+def test_period_start_rejects_non_year_month(build_period: PeriodBuilder, value: str) -> None:
+    """repository の日付変換で 500 になる前に、日本語のメッセージで拒否する。"""
+    with pytest.raises(ValidationError, match="年月は YYYY-MM の形式"):
+        build_period(value, "", True)
+
+
+@_period_builders
+@pytest.mark.parametrize("value", INVALID_YEAR_MONTHS)
+def test_period_end_rejects_non_year_month(build_period: PeriodBuilder, value: str) -> None:
+    with pytest.raises(ValidationError, match="年月は YYYY-MM の形式"):
+        build_period("2000-01", value, False)
+
+
+@pytest.mark.parametrize("value", INVALID_YEAR_MONTHS)
+def test_vacation_and_qualification_reject_non_year_month(value: str) -> None:
+    with pytest.raises(ValidationError, match="年月は YYYY-MM の形式"):
+        Client(is_vacation=True, vacation_start_date=value, vacation_is_current=True)
+    with pytest.raises(ValidationError, match="年月は YYYY-MM の形式"):
+        Client(is_vacation=True, vacation_start_date="2000-01", vacation_end_date=value)
+    with pytest.raises(ValidationError, match="年月は YYYY-MM の形式"):
+        ResumeQualificationItem(name="応用情報技術者", acquired_date=value)
+
+
+def test_qualification_requires_acquired_date() -> None:
+    """空文字は「未入力」を表す値だが、資格の取得年月では許可しない。"""
+    with pytest.raises(ValidationError):
+        ResumeQualificationItem(name="応用情報技術者", acquired_date="")

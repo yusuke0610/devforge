@@ -21,7 +21,7 @@ export const blankResumeQualification: ResumeQualificationItem = {
 export const CAPITAL_UNITS: readonly CapitalUnit[] = ["万円", "百万円", "千万円", "億円"];
 
 /** 資本金の単位の既定値（後方互換のため「千万円」）。 */
-export const DEFAULT_CAPITAL_UNIT: CapitalUnit = "千万円";
+const DEFAULT_CAPITAL_UNIT: CapitalUnit = "千万円";
 
 export const careerTechnologyStackCategories: TechnologyStackCategory[] = [
   "language",
@@ -39,6 +39,10 @@ export const careerTechnologyStackCategories: TechnologyStackCategory[] = [
   "ai_agent",
 ];
 
+/**
+ * 技術カテゴリの表示名。PDF / Markdown（backend の `CATEGORY_LABELS`）と同じにする
+ * （一致は backend の test_technology_category_sync.py が検証する）。
+ */
 export const careerTechnologyStackCategoryLabels: Record<TechnologyStackCategory, string> = {
   language: "言語",
   framework: "FW",
@@ -50,7 +54,7 @@ export const careerTechnologyStackCategoryLabels: Record<TechnologyStackCategory
   vcs: "バージョン管理",
   ci_cd: "CI/CD",
   project_tool: "プロジェクトツール",
-  monitoring: "監視ツール",
+  monitoring: "監視・可観測性",
   middleware: "ミドルウェア",
   ai_agent: "AIエージェント",
 };

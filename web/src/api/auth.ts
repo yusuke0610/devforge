@@ -1,12 +1,11 @@
 import { FALLBACK_MESSAGES } from "../constants/messages";
-import { API_BASE_URL, request } from "./client";
+import { API_BASE_URL, fetchWithAuth, request } from "./client";
 import { PATHS } from "./paths";
 import type { GitHubLoginUrlResponse, TokenResponse } from "./types";
 
+/** ログイン中のユーザーを返す。トークンを更新してもログイン状態を確認できなければ null を返す。 */
 export async function getCurrentUser(): Promise<TokenResponse | null> {
-  const response = await fetch(`${API_BASE_URL}${PATHS.auth.me}`, {
-    credentials: "include",
-  });
+  const response = await fetchWithAuth(PATHS.auth.me);
   if (response.status === 401) {
     return null;
   }

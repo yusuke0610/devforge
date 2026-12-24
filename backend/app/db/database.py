@@ -1,6 +1,8 @@
 from typing import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import Engine, create_engine, event
+from sqlalchemy.engine import ExceptionContext
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -17,11 +19,29 @@ engine = create_engine(
     pool_pre_ping=True,
 )
 
-# libsql_experimental は PEP 249 の `Binary` を未提供のため、SQLAlchemy の LargeBinary
-# bind_processor が `dialect.dbapi.Binary` を参照した時点で AttributeError になる。
-# 標準 DBAPI の `Binary` は単に bytes を生成するコンストラクタなので bytes でシムする。
-if engine.dialect.driver == "libsql" and not hasattr(engine.dialect.dbapi, "Binary"):
-    setattr(engine.dialect.dbapi, "Binary", bytes)
+
+def _to_integrity_error(context: ExceptionContext) -> IntegrityError | None:
+    """ValueError で上がる制約違反を IntegrityError に変換する。それ以外は元の例外のまま通す。"""
+    error = context.original_exception
+    if not isinstance(error, ValueError) or "constraint failed" not in str(error):
+        return None
+    # 入力値（経歴書の本文など）をログに残さないため、パラメータは文言に含めない。
+    return IntegrityError(context.statement, context.parameters, error, hide_parameters=True)
+
+
+def apply_libsql_compat(target: Engine) -> None:
+    """libsql_experimental が PEP 249 から外れている点を補い、標準ドライバと同じに扱えるようにする。"""
+    # `Binary` が無く、SQLAlchemy の LargeBinary bind_processor が `dialect.dbapi.Binary` を
+    # 参照した時点で AttributeError になる。標準 DBAPI の `Binary` は単に bytes を生成する
+    # コンストラクタなので bytes でシムする。
+    if not hasattr(target.dialect.dbapi, "Binary"):
+        setattr(target.dialect.dbapi, "Binary", bytes)
+    # 制約違反が ValueError で上がり、repository の `except IntegrityError` を素通りする。
+    event.listen(target, "handle_error", _to_integrity_error)
+
+
+if engine.dialect.driver == "libsql":
+    apply_libsql_compat(engine)
 
 
 # expire_on_commit=False: commit 後の attribute 自動 expire を抑止する。

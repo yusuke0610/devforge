@@ -13,7 +13,7 @@ severity フィールドにより Cloud Logging のログレベルとして自�
   record_id   : int  - DB レコード ID
   status      : str  - "running" | "completed" | "failed"
   duration_ms : int  - 処理時間（ミリ秒）
-  operation   : str  - 計測対象の操作名（metrics.py が付与）
+  operation   : str  - 計測対象の操作名
   error_type  : str  - 例外クラス名
   http_status : int  - HTTP ステータスコード
   error_id    : str  - エラー追跡 ID
@@ -105,15 +105,6 @@ class CloudLoggingFormatter(logging.Formatter):
             payload["exception"] = self.formatException(record.exc_info)
 
         return json.dumps(payload, ensure_ascii=False)
-
-
-def get_logger(name: str) -> logging.Logger:
-    """統一インターフェースでロガーを取得する。
-
-    各モジュールで ``logging.getLogger(__name__)`` の代わりに使用すること。
-    返されるロガーはルートロガーの設定（JSON フォーマット等）を継承する。
-    """
-    return logging.getLogger(name)
 
 
 def setup_logging() -> None:

@@ -1,10 +1,7 @@
 """職務経歴書（Resume）の Pydantic スキーマ。
 
-FE 同期: 本モジュールの各 Item / レスポンス型は ``web/src/types.ts`` の Career 系 type
-（``ResumeQualification`` / ``CareerTechnologyStack`` / ``TeamMember`` / ``ProjectTeam`` /
-``CareerProject`` / ``CareerClient`` / ``CareerExperience`` 等）と対になる DTO。
-言語境界のため codegen 未導入の手動同期で運用している（エラーコードの errors.py と同方針）。
-フィールドを増減・rename する場合は対応する FE type も同時に更新すること。
+FE 同期: web の型は本モジュールから生成する（ADR-0007）。変更したら ``make codegen-types`` を
+実行し、``web/src/api/generated.ts`` を同じ PR でコミットすること。
 
 非IT経歴: ``Experience.is_it_company=False`` のとき取引先/プロジェクトを持たず
 ``Experience.description``（詳細）のみ使う。
@@ -14,10 +11,11 @@ FE 同期: 本モジュールの各 Item / レスポンス型は ``web/src/types
 
 import re
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -29,12 +27,39 @@ from pydantic import (
 from ..core.date_utils import to_jst
 from ..core.messages import get_error
 
+# 年は 4 桁に限る（1000 年未満は DB から戻すときに 4 桁にならず、応答の検証で落ちる）。
+_YEAR_MONTH_PATTERN = re.compile(r"[1-9][0-9]{3}-(0[1-9]|1[0-2])")
+
+
+def _validate_year_month(value: str) -> str:
+    """空文字（未入力・継続中）か YYYY-MM だけを受け付ける。"""
+    if value and not _YEAR_MONTH_PATTERN.fullmatch(value):
+        raise ValueError(get_error("validation.year_month_invalid"))
+    return value
+
+
+# 年月の形式の正本。空文字の可否は、使う側が在籍中・必須などの文脈で判定する。
+YearMonth = Annotated[str, AfterValidator(_validate_year_month)]
+
+
+def _validate_period(start: str, end: str, is_current: bool) -> str:
+    """期間の必須項目と前後関係を検証し、正規化した終了年月（継続中は空文字）を返す。"""
+    if not start:
+        raise ValueError(get_error("validation.start_date_required"))
+    if is_current:
+        return ""
+    if not end:
+        raise ValueError(get_error("validation.end_date_required"))
+    if end < start:
+        raise ValueError(get_error("validation.date_range_invalid"))
+    return end
+
 
 class ResumeQualificationItem(BaseModel):
     # 取得年月・名称ともに必須（保存時にフロント payloadBuilders も必須を強制する）。
     # PDF インポートで日付が無い場合はプレビュー用 ImportQualificationItem が許容し、
     # 保存前にユーザーがフォームで日付を補完する運用とする。
-    acquired_date: str = Field(min_length=1, max_length=30)
+    acquired_date: YearMonth = Field(min_length=1)
     name: str = Field(min_length=1, max_length=120)
 
     model_config = ConfigDict(from_attributes=True)
@@ -82,24 +107,16 @@ class ProjectTeam(BaseModel):
 class ProjectPeriod(BaseModel):
     """プロジェクトの在籍期間（1 案件に複数持てる）。"""
 
-    start_date: str = Field(max_length=30, default="")
+    start_date: YearMonth = ""
     # 参画中（is_current=True）の場合は "" を渡す契約。
-    end_date: str = Field(default="", max_length=30)
+    end_date: YearMonth = ""
     is_current: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 
     @model_validator(mode="after")
     def validate_dates(self) -> "ProjectPeriod":
-        if not self.start_date.strip():
-            raise ValueError(get_error("validation.start_date_required"))
-        if self.is_current:
-            self.end_date = ""
-            return self
-        if not self.end_date.strip():
-            raise ValueError(get_error("validation.end_date_required"))
-        if self.end_date < self.start_date:
-            raise ValueError(get_error("validation.date_range_invalid"))
+        self.end_date = _validate_period(self.start_date, self.end_date, self.is_current)
         return self
 
 
@@ -149,9 +166,9 @@ class Client(BaseModel):
     projects: list[Project] = Field(default_factory=list)
     # 休暇エントリ。True のとき vacation_* を期間・詳細として扱い projects は無視する。
     is_vacation: bool = False
-    vacation_start_date: str = Field(default="", max_length=30)
+    vacation_start_date: YearMonth = ""
     # 継続中（vacation_is_current=True）の場合は "" を渡す契約。
-    vacation_end_date: str = Field(default="", max_length=30)
+    vacation_end_date: YearMonth = ""
     vacation_is_current: bool = False
     vacation_description: str = Field(max_length=4500, default="")
 
@@ -159,22 +176,11 @@ class Client(BaseModel):
 
     @model_validator(mode="after")
     def validate_vacation_dates(self) -> "Client":
-        """休暇の期間を検証する（Experience.validate_dates と同じ契約）。
-
-        休暇でない取引先は検証対象外。開始年月は必須、継続中なら end を ""
-        に正規化し、それ以外は終了年月必須かつ end >= start を要求する。
-        """
-        if not self.is_vacation:
-            return self
-        if not self.vacation_start_date.strip():
-            raise ValueError(get_error("validation.start_date_required"))
-        if self.vacation_is_current:
-            self.vacation_end_date = ""
-            return self
-        if not self.vacation_end_date.strip():
-            raise ValueError(get_error("validation.end_date_required"))
-        if self.vacation_end_date < self.vacation_start_date:
-            raise ValueError(get_error("validation.date_range_invalid"))
+        """休暇の期間を検証する。休暇でない取引先は対象外。"""
+        if self.is_vacation:
+            self.vacation_end_date = _validate_period(
+                self.vacation_start_date, self.vacation_end_date, self.vacation_is_current
+            )
         return self
 
 
@@ -184,8 +190,8 @@ class Experience(BaseModel):
     # 在籍開始年月は必須だが、空欄時に日本語メッセージを返すため min_length ではなく
     # validate_dates で検証する（English な Pydantic 既定メッセージを避ける）。
     # 従業員数・資本金は会社名があっても任意入力のまま（required にしない）。
-    start_date: str = Field(default="", max_length=30)
-    end_date: str = Field(default="", max_length=30)
+    start_date: YearMonth = ""
+    end_date: YearMonth = ""
     is_current: bool = False
     employee_count: str = Field(max_length=60, default="")
     capital: str = Field(max_length=120, default="")
@@ -210,20 +216,12 @@ class Experience(BaseModel):
 
     @model_validator(mode="after")
     def validate_dates(self) -> "Experience":
-        """在籍開始年月の必須チェック、終了年月の必須チェック、日付範囲の検証を行う。
+        """在籍期間を検証する。
 
         開始年月が空のまま repositories 層に渡ると ``parse_year_month("")`` が
         ValueError を投げて 500 になる。手前で 422（日本語メッセージ）として返す。
         """
-        if not self.start_date.strip():
-            raise ValueError(get_error("validation.start_date_required"))
-        if self.is_current:
-            self.end_date = ""
-            return self
-        if not self.end_date.strip():
-            raise ValueError(get_error("validation.end_date_required"))
-        if self.end_date < self.start_date:
-            raise ValueError(get_error("validation.date_range_invalid"))
+        self.end_date = _validate_period(self.start_date, self.end_date, self.is_current)
         return self
 
 

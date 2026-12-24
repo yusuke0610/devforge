@@ -20,9 +20,6 @@ class UserRepository:
     def get_by_username(self, username: str) -> User | None:
         return self.db.scalar(select(User).where(User.username == username))
 
-    def get_by_email(self, email: str) -> User | None:
-        return self.db.scalar(select(User).where(User.email == email))
-
     def get_by_github_id(self, github_id: int) -> User | None:
         return self.db.scalar(select(User).where(User.github_id == github_id))
 
