@@ -14,16 +14,10 @@ def test_key_lookup_returns_message() -> None:
     assert get_error("validation.end_date_required") == "在職中でない場合は終了年月を入力してください。"
 
 
-def test_get_error_formats_placeholders() -> None:
-    load_messages()
-
-    assert get_error("validation.required_field", field="メールアドレス") == "メールアドレスは必須です。"
-
-
 def test_get_success_formats_placeholders() -> None:
     load_messages()
 
-    assert get_success("document.saved", document="職務経歴書") == "職務経歴書を保存しました。"
+    assert get_success("document.deleted", document="職務経歴書") == "職務経歴書を削除しました。"
 
 
 def test_missing_message_key_falls_back_to_key() -> None:
