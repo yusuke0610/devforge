@@ -252,6 +252,16 @@ describe("useDocumentForm", () => {
     expect(result.current.loadError).toBeNull();
   });
 
+  it("読み込みが終わる前に匿名モードになっても、読み込み中のまま止まらない", async () => {
+    mockLoadLatest.mockReturnValue(new Promise(() => {}));
+    const { result, rerender } = setup({}, {}, { skipLoad: false });
+    expect(result.current.loading).toBe(true);
+
+    rerender({ skipLoad: true });
+
+    expect(result.current.loading).toBe(false);
+  });
+
   describe("404 以外で読み込みに失敗したとき", () => {
     const serverError = new ApiError({ status: 500, message: "サーバーエラーが発生しました。" });
 
