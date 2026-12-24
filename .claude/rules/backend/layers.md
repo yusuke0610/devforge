@@ -14,7 +14,7 @@ paths:
 |---|---|---|
 | `routers/` | エンドポイント定義・`Depends` による依存性解決・`raise_app_error` / `HTTPException` への変換・rate limit デコレータ | 外部 API 呼び出し・`db.query(...)` 直書き・ビジネスロジック・collector / fetcher の直接 import |
 | `services/` | ビジネスロジック・外部 API 呼び出し・ドメイン例外の定義と raise・トランザクション管理 | `HTTPException`（HTTP 知識を service に持ち込まない）・プレゼンテーション整形 |
-| `repositories/` | ORM クエリ・CRUD・`db.commit()` / `db.rollback()` | ビジネスロジック・外部 API 呼び出し・HTTP 知識 |
+| `repositories/` | ORM クエリ・CRUD・`db.commit()` / `db.rollback()` | ビジネスロジック（並び順の決定を含む）・`services/` の import・外部 API 呼び出し・HTTP 知識 |
 | `models/` | テーブル定義・リレーション・制約・DB レベルの型変換（`format_year_month` 等） | ソート・フォーマット等の表示ロジック・`sort_utils` のような presentation 層ユーティリティの import |
 
 ## 禁止パターンと修正例
@@ -112,7 +112,7 @@ experience_rows: Mapped[list["ResumeExperience"]] = relationship(
 )
 
 # Good 案2: service 層でソート（動的な条件が必要な場合）
-# services/shared/resume_format.py（既存）で sort_by_period_desc を呼ぶ
+# services/shared/resume_order.py（既存）で並べ替えてから repository に渡す
 ```
 
 ## 例外変換の責務ルール

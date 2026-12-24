@@ -64,6 +64,7 @@ backend/app/
 │   ├── pdf/                     # WeasyPrint による PDF 生成（generators / templates）
 │   └── shared/                  # ドメイン横断の service util
 │       ├── resume_format.py     # レジュメ整形の共通ロジック（md/pdf 共有）
+│       ├── resume_order.py      # 経歴書の明細の並び順（保存前に router が呼ぶ）
 │       └── sort_utils.py
 └── fonts/               # PDF 生成用フォント
 ```
