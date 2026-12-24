@@ -112,6 +112,29 @@ def test_update_technology_stack(client, db_session):
     assert data["category"] == "framework"
 
 
+def test_technology_stack_rejects_unknown_category(client, db_session, monkeypatch):
+    """経歴書で使えないカテゴリは、作成でも更新でも登録できないこと。"""
+    monkeypatch.setenv("ADMIN_TOKEN", "test-admin-token")
+    headers = {"Authorization": "Bearer test-admin-token"}
+    url = "/api/master-data/technology-stack"
+    item = MTechnologyStackRepository(db_session).create("language", "Python", 1)
+    body = {"name": "Python", "category": "typo_category"}
+
+    assert client.post(url, json=body, headers=headers).status_code == 422
+    assert client.put(f"{url}/{item.id}", json=body, headers=headers).status_code == 422
+    assert [row["category"] for row in client.get(url).json()] == ["language"]
+
+
+def test_list_technology_stacks_keeps_working_with_unknown_category(client, db_session):
+    """以前に登録された想定外のカテゴリが 1 件あっても、一覧全体を失敗させないこと。"""
+    MTechnologyStackRepository(db_session).create("typo_category", "Python", 1)
+
+    response = client.get("/api/master-data/technology-stack")
+
+    assert response.status_code == 200
+    assert response.json()[0]["category"] == "typo_category"
+
+
 def test_delete_technology_stack(client, db_session):
     """admin tokenありでDELETEすると技術スタックマスタが削除されること。"""
     os.environ["ADMIN_TOKEN"] = "test-admin-token"

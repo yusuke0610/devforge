@@ -623,8 +623,11 @@ export interface components {
          * @description 技術スタックマスタの作成リクエスト。
          */
         TechStackMasterCreate: {
-            /** Category */
-            category: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "language" | "framework" | "os" | "db" | "cloud_provider" | "container" | "iac" | "vcs" | "ci_cd" | "project_tool" | "monitoring" | "middleware" | "ai_agent";
             /** Name */
             name: string;
             /**
@@ -655,8 +658,11 @@ export interface components {
          * @description 技術スタックマスタの更新リクエスト。
          */
         TechStackMasterUpdate: {
-            /** Category */
-            category: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "language" | "framework" | "os" | "db" | "cloud_provider" | "container" | "iac" | "vcs" | "ci_cd" | "project_tool" | "monitoring" | "middleware" | "ai_agent";
             /** Name */
             name: string;
             /**
