@@ -91,6 +91,7 @@ PR 後の CodeRabbit 指摘対応・手動レビュー・`/code-review` の結�
 - TDD 対象（backend: `[tool.mutmut] only_mutate` / web: `stryker.conf.json` の `mutate`）の実装変更にテスト差分が伴っているか（`make lint-tdd` が CI で検知する）
 - 変更した分岐が既存テストで踏まれるか（踏まれないなら「テスト不足」として起票）
 - 契約を変えたのに既存 assert が古い期待値のまま残っていないか
+- テストの安全網（キャッチオールのモックなど）が、わざと漏らしたときに実際に働くか（一致しない URL を対象にしていて、E2E が実 backend へ通信しに行っていたのに気づけなかった実例）
 - 新規エンドポイントに ハッピーパス + 認可失敗 + 不正入力 の 3 ケースがあるか（`.claude/rules/backend/test.md` の OK 基準）
 
 ## 観点の追記

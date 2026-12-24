@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { setupAuth, waitForAuthenticatedLayout } from "./helpers/auth";
+import { mockResumeApi } from "./helpers/mocks";
 
 /**
  * サイドバーナビゲーション E2E テスト
@@ -8,6 +9,7 @@ import { setupAuth, waitForAuthenticatedLayout } from "./helpers/auth";
 test.describe("認証済みユーザーのナビゲーション", () => {
   test.beforeEach(async ({ page }) => {
     await setupAuth(page);
+    await mockResumeApi(page, null);
   });
 
   test("サイドバーが表示される", async ({ page }) => {

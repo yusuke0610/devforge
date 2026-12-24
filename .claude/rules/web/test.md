@@ -57,7 +57,7 @@ nix develop --command bash -c "cd web && npx vitest run src/hooks/useDocumentFor
 
 - **ルートモックは LIFO 登録**: キャッチオールを先、具体的モックを後（`.claude/rules/web/typescript.md` 参照）
 - **`LoadingOverlay` 対策**: `waitForAuthenticatedLayout(page)` を必ず呼び出す。`position: fixed; z-index: 100` が要素クリックを邪魔する
-- **キャッチオールパターン**: `http://localhost:8000/**` を使う。`**/api/**` は Vite dev server のソースファイルにもマッチして壊れる
+- **モックし忘れ**: モックしていない API が呼ばれたテストは失敗する（`e2e/helpers/mocks.ts` の `failOnUnmockedApi`）。登録順序と注意点は `.claude/rules/web/typescript.md` を参照
 
 ## アンチパターン
 

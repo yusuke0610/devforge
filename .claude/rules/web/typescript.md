@@ -26,16 +26,19 @@ API のモックは `e2e/helpers/mocks.ts` にまとめてある。新しいモ�
 
 Playwright のルートハンドラーは **LIFO（後登録優先）**。登録順序を必ず守ること:
 
-1. **最初**にキャッチオール（低優先）を登録する
-2. **後から**具体的なモック（高優先）を登録する
+1. **最初**に `setupAuth`（ログイン済み）か `mockSignedOut`（未ログイン）を呼ぶ。ここで、モックしていない API を捕まえるキャッチオールも登録される
+2. **後から**、画面が使う API のモックを登録する
 
 ```typescript
 // 正しい登録順序
-await page.route("http://localhost:8000/**", catchAllHandler);  // ① キャッチオール（最初）
-await page.route("**/auth/me", specificMock);                   // ② 具体的モック（後）
+await setupAuth(page);                                                  // ① 認証状態とキャッチオール（最初）
+await mockResumeApi(page, null);                                        // ② 画面が使う API
+await page.route("**/api/resumes", (route) => route.fulfill({ ... }));  // ③ そのテストだけの応答（最後）
 ```
 
-キャッチオールパターンは **`http://localhost:8000/**`** を使うこと。`**/api/**` は Vite の開発サーバー（`localhost:5173`）上のソースファイルにもマッチし、モジュールロードが壊れる。
+**モックしていない API が呼ばれたテストは失敗する。** 表示された API のモックを足すこと。
+
+API は画面と同じオリジンへ送られ、Vite の proxy が backend へ転送する。そのため、`http://localhost:8000/**` のようなホスト名での指定は一致しない。`**/api/**` は Vite が配る `src/api/*.ts` にも一致し、画面を読み込めなくなる。広く捕まえるときは、キャッチオール（`e2e/helpers/mocks.ts` の `failOnUnmockedApi`）のように、パスの先頭で見分ける。
 
 ### LoadingOverlay への対処
 
