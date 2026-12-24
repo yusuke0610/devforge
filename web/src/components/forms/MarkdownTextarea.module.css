@@ -62,14 +62,14 @@
 }
 
 .preview code {
-  background: #eee;
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   padding: 0.1em 0.3em;
   border-radius: 3px;
   font-size: 0.85em;
 }
 
 .preview pre {
-  background: #f0f0f0;
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   padding: 0.5em;
   border-radius: 4px;
   overflow-x: auto;

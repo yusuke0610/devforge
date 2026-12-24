@@ -52,8 +52,8 @@
 }
 
 .closeButton:hover {
-  color: var(--danger, #e53e3e);
-  background: rgba(229, 62, 62, 0.1);
+  color: var(--danger-text);
+  background: var(--danger-bg);
 }
 
 /* キーボード操作時のフォーカスを可視化する（all:unset で消えるネイティブ outline の代替）。 */
