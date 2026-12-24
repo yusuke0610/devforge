@@ -30,6 +30,11 @@ class UserRepository:
         self.db.refresh(user)
         return user
 
+    def update_username(self, user: User, username: str) -> None:
+        """表示名を更新する。"""
+        user.username = username
+        self.db.commit()
+
     def update_refresh_jti(self, user: User, jti: str | None) -> None:
         """refresh_jti を更新する。None を渡すとトークンを失効させる。"""
         user.refresh_jti = jti

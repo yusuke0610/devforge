@@ -16,8 +16,17 @@ from app.core.security.auth import (
     create_refresh_token,
 )
 from app.main import limiter
+from app.models import User
+from app.repositories import UserRepository
 
 from conftest import auth_header
+
+
+def _get_user(client, username: str) -> User:
+    """auth_header で作ったユーザーを取り出す。"""
+    user = UserRepository(client._db_session).get_by_username(username)
+    assert user is not None
+    return user
 
 # ── /auth/refresh ────────────────────────────────────────────────
 
@@ -40,7 +49,7 @@ def test_refresh_token_cannot_access_api(client) -> None:
     """リフレッシュトークンで通常 API を叩いて拒否されることを確認する。"""
     auth_header(client, "apitest")
     # session の access_token をリフレッシュトークンで上書きする
-    refresh_token, _ = create_refresh_token("apitest")
+    refresh_token, _ = create_refresh_token(_get_user(client, "apitest").id)
     raw = client.cookies.get("session", "{}")
     data = json.loads(raw)
     data["access_token"] = refresh_token
@@ -66,7 +75,7 @@ def test_refresh_rejects_revoked_jti(client) -> None:
     """DB の refresh_jti と一致しないトークンでリフレッシュが拒否されることを確認する。"""
     auth_header(client, "revokeduser")
     # jti が DB と一致しない別トークンを発行し、session の refresh_token を上書きする
-    stale_token, _ = create_refresh_token("revokeduser")
+    stale_token, _ = create_refresh_token(_get_user(client, "revokeduser").id)
     raw = client.cookies.get("session", "{}")
     data = json.loads(raw)
     data["refresh_token"] = stale_token
@@ -75,6 +84,41 @@ def test_refresh_rejects_revoked_jti(client) -> None:
     response = client.post("/auth/refresh")
 
     assert response.status_code == 401
+
+
+def test_session_survives_username_change(client) -> None:
+    """ログイン中にユーザー名が変わっても、同じセッションを使い続けられること。"""
+    auth_header(client, "before-rename")
+    user = _get_user(client, "before-rename")
+    user.username = "after-rename"
+    client._db_session.commit()
+
+    me = client.get("/auth/me")
+    refreshed = client.post("/auth/refresh")
+
+    assert (me.status_code, me.json().get("username")) == (200, "after-rename")
+    assert (refreshed.status_code, refreshed.json().get("username")) == (200, "after-rename")
+
+
+def test_tokens_with_username_subject_are_rejected(client) -> None:
+    """ユーザー名を識別子にした古い形式のトークンは、実在する名前でも受け付けないこと。"""
+    auth_header(client, "legacy-user")
+    user = _get_user(client, "legacy-user")
+    refresh_token, jti = create_refresh_token("legacy-user")
+    user.refresh_jti = jti
+    client._db_session.commit()
+    client.cookies.set(
+        "session",
+        json.dumps(
+            {
+                "access_token": create_access_token("legacy-user"),
+                "refresh_token": refresh_token,
+            }
+        ),
+    )
+
+    assert client.get("/auth/me").status_code == 401
+    assert client.post("/auth/refresh").status_code == 401
 
 
 # ── /auth/logout ─────────────────────────────────────────────────
@@ -232,8 +276,8 @@ def test_auth_failed_logged_for_invalid_jwt(client, caplog) -> None:
 
 
 def test_auth_failed_logged_for_user_not_found(client, caplog) -> None:
-    """DB に存在しないユーザー名のトークンで reason=user_not_found がログされることを確認する。"""
-    token = create_access_token("nonexistent-user-xyz")
+    """DB に存在しないユーザーのトークンで reason=user_not_found がログされることを確認する。"""
+    token = create_access_token("00000000-0000-0000-0000-000000000000")
     client.cookies.clear()
     client.cookies.set("session", json.dumps({"access_token": token}))
     with caplog.at_level(logging.WARNING, logger="devforge"):
