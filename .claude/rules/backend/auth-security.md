@@ -10,12 +10,13 @@ paths:
 - **認証方式**: GitHub OAuth のみ。パスワード認証は実装していない（`users` テーブルにパスワード関連カラムは持たない、OAuth 専用設計）
 - **JWT**: `PyJWT[crypto]`、RS256 署名（`JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY`）
 - **ユーザーの識別子は内部 ID（`users.id`）**: JWT の `sub` に入れる（ADR-0030）。`username` は GitHub 側で変わる表示用の値なので、認証や所有者の判定に使わないこと
-- **トークン有効期間**:
-  - アクセストークン: 15 分（Cookie 名 `access_token`）
-  - リフレッシュトークン: 7 日（Cookie 名 `refresh_token`）
+- **トークン有効期間**: アクセストークン 15 分、リフレッシュトークン 7 日
+- **認証 Cookie は `session` の 1 つだけ**: 両トークンを JSON でまとめた HttpOnly Cookie。名前・有効期間・読み取りは `core/security/session_cookie.py` を使い、`request.cookies.get("session")` を直接書かないこと
 - 起動時に `validate_jwt_key_pair()` で秘密鍵と公開鍵の整合性を検証する
 - GitHub OAuth の `state` は **backend 側 Cookie で検証**する。web だけで検証しないこと
 - 認証 Cookie 属性は `COOKIE_SECURE` / `COOKIE_SAMESITE` で制御する。`SameSite` の既定は `lax`（画面と API は同じオリジン。ADR-0002 の追記）
+
+- **秘密値の比較は `core/security/constant_time.py` の `constant_time_equals()` を使う**: `secrets.compare_digest` に str を渡すと、ASCII 以外の入力で TypeError（500）になる
 
 ## 暗号化
 - アプリ層のフィールド暗号化は持たない（GitHub アクセストークンの Fernet 暗号化保存は `users.github_token` 列とともに ADR-0027 で撤去。`FIELD_ENCRYPTION_KEY` と Secret Manager の `field-encryption-key` も同 ADR の infra 撤去で削除済み）
