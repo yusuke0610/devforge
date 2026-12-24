@@ -2,6 +2,7 @@ import json
 import os
 import secrets
 
+import httpx
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
@@ -198,3 +199,45 @@ def auth_header(client, username: str = "testuser", *, github_id: int | None = N
     client.cookies.set("csrf_token", csrf_token)
 
     return {"X-CSRF-Token": csrf_token}
+
+
+class FakeGitHub:
+    """GitHub の応答を差し替え、送信したリクエストを記録する。
+
+    token / user には返す応答、または通信失敗を表す例外を入れる。
+    """
+
+    def __init__(self) -> None:
+        self.token: httpx.Response | Exception = httpx.Response(
+            200, json={"access_token": "github-access-token"}
+        )
+        self.user: httpx.Response | Exception = httpx.Response(
+            200, json={"id": 67890, "login": "octo-post"}
+        )
+        self.requests: list[httpx.Request] = []
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        """リクエスト先に応じて、設定済みの応答を返す（例外なら送出する）。"""
+        self.requests.append(request)
+        result = self.token if request.url.host == "github.com" else self.user
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    @property
+    def token_request(self) -> dict:
+        """トークン交換で GitHub へ送った JSON。"""
+        return json.loads(self.requests[0].content)
+
+
+@pytest.fixture
+def github(monkeypatch) -> FakeGitHub:
+    """GitHub への通信を FakeGitHub に差し替える（実際の httpx クライアントを通す）。"""
+    fake = FakeGitHub()
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(fake.handle), **kwargs),
+    )
+    return fake
