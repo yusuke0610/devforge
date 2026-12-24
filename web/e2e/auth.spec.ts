@@ -11,9 +11,12 @@ import { buildResume, mockGitHubLogin, mockResumeApi, mockSignedOut } from "./he
  */
 
 test.describe("未認証ユーザー（お試し入力）", () => {
-  test("ルート / は /login ではなく職務経歴書のお試し入力画面を表示する", async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
     await mockSignedOut(page);
+    await mockResumeApi(page, null);
+  });
 
+  test("ルート / は /login ではなく職務経歴書のお試し入力画面を表示する", async ({ page }) => {
     await page.goto("/");
 
     // /login へリダイレクトされず、職務経歴書フォームが表示される
@@ -28,8 +31,6 @@ test.describe("未認証ユーザー（お試し入力）", () => {
   });
 
   test("未ログインでプレビューを押すとログイン促進モーダルが出る", async ({ page }) => {
-    await mockSignedOut(page);
-
     await page.goto("/career");
     await page.getByRole("button", { name: "プレビュー" }).click();
     await expect(
@@ -38,7 +39,6 @@ test.describe("未認証ユーザー（お試し入力）", () => {
   });
 
   test("未ログインで保存しようとするとログイン促進モーダルが出る", async ({ page }) => {
-    await mockSignedOut(page);
     const loginRequestUrl = await mockGitHubLogin(page);
 
     await page.goto("/career");
@@ -65,8 +65,7 @@ test.describe("未認証ユーザー（お試し入力）", () => {
   test("退避ドラフトはログイン後に自動保存され失われない（新規ユーザー）", async ({ page }) => {
     // 認証済み（サイドバー付き）状態をセットアップ。
     await setupAuth(page);
-    // 新規ユーザー（既存の経歴書なし）。未モックの /api/* が実 backend に届いて 401 が返ると
-    // 匿名へ戻ってしまうため、画面が使う API をすべて塞ぐ。
+    // 新規ユーザー（既存の経歴書なし）。
     await mockResumeApi(page, null);
     // 自動保存の POST を捕捉する。
     let createdName: string | null = null;
@@ -195,6 +194,7 @@ test.describe("ログインを開始できなかったとき", () => {
   });
 
   test("ログインを促すモーダル", async ({ page }) => {
+    await mockResumeApi(page, null);
     await page.goto("/career");
     await page.getByRole("button", { name: "プレビュー" }).click();
     const loginButton = page.getByRole("dialog").getByRole("button", { name: "GitHubでログイン" });

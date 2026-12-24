@@ -54,6 +54,7 @@ test("経歴書を読み込めないままログアウトしたら、ログイ�
   await fullName(page).fill("ログイン前の入力");
 
   await setupAuth(page);
+  await mockResumeApi(page, null);
   await page.route("**/api/resumes/latest", (route) => route.fulfill({ status: 503 }));
   await page.goto("/career");
   await expect(page.getByRole("alert")).toBeVisible();

@@ -1,11 +1,11 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /**
  * API のモック。
  *
  * Playwright のルートは後から登録したものが優先される。そのため、最初に `mockSignedIn`
- * （`setupAuth` が呼ぶ）か `mockSignedOut` を呼んで全 API を 404 にし、その後に個別の API を
- * 登録する。同じ API を登録し直すと、後の応答に変わる。
+ * （`setupAuth` が呼ぶ）か `mockSignedOut` を呼び、その後に個別の API を登録する。
+ * 同じ API を登録し直すと、後の応答に変わる。登録していない API が呼ばれたテストは失敗する。
  */
 
 const NOT_FOUND = { code: "NOT_FOUND", message: "not found" };
@@ -17,22 +17,42 @@ async function mockJson(page: Page, url: string, body: unknown, status = 200) {
   );
 }
 
-// backend への全リクエストを 404 にする（モックし忘れた API で LoadingOverlay が残るのを防ぐ）。
-// 「/api/ を含む URL」で絞ると Vite が配る src/api/*.ts にも一致して壊れるため、ホスト名で絞る。
-async function mockBackendNotFound(page: Page) {
-  await mockJson(page, "http://localhost:8000/**", NOT_FOUND, 404);
+/**
+ * モックしていない API が呼ばれたら、テストを失敗させる。
+ *
+ * API は画面と同じオリジンへ送られ、Vite の proxy が backend へ転送する。そのため、ホスト名では
+ * 絞れない。「/api/ を含む URL」で絞ると Vite が配る src/api/*.ts にも一致して壊れるので、
+ * パスの先頭で見分ける（対象は vite.config.ts の proxy と同じ）。
+ *
+ * 応答を返さないと LoadingOverlay が残り、別の理由で失敗したように見えるため、404 を返す。
+ */
+async function failOnUnmockedApi(page: Page) {
+  await page.route(
+    (url) => /^\/(api|auth|health)(\/|$)/.test(url.pathname),
+    async (route) => {
+      const request = route.request();
+      await route.fulfill({ status: 404, json: NOT_FOUND });
+      expect
+        .soft(
+          `${request.method()} ${new URL(request.url()).pathname}`,
+          "モックしていない API が呼ばれました。e2e/helpers/mocks.ts の関数で応答を用意してください",
+        )
+        .toBe("");
+    },
+  );
 }
 
-/** ログイン済みにする。ほかの API は 404 になる。 */
+/** ログイン済みにする。画面が使うほかの API は、続けて登録する。 */
 export async function mockSignedIn(page: Page) {
-  await mockBackendNotFound(page);
+  await failOnUnmockedApi(page);
   await mockJson(page, "**/auth/me", { username: "e2e-test-user", is_github_user: true });
 }
 
-/** 未ログインにする。ほかの API は 404 になる。 */
+/** 未ログインにする。画面が使うほかの API は、続けて登録する。 */
 export async function mockSignedOut(page: Page) {
-  await mockBackendNotFound(page);
+  await failOnUnmockedApi(page);
   await mockJson(page, "**/auth/me", { detail: "Unauthorized" }, 401);
+  await mockJson(page, "**/auth/refresh", { detail: "Unauthorized" }, 401);
 }
 
 /** GitHub ログインの開始をモックする。戻り値の関数は、開始 API が呼ばれた URL（未呼び出しなら null）を返す。 */
