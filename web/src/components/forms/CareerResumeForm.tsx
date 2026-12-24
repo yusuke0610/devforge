@@ -117,15 +117,30 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
    * これによりプレビュー/ダウンロード/連携メニューなど任意のログイン導線を踏んでも
    * 入力が失われず、ログイン往復後に復元できる。氏名が空のうちは意味のあるドラフトでないため退避しない
    * （空ドラフトでログイン後に自動保存が空振りするのを防ぐ）。
+   *
+   * 経歴書を読み込めないままログアウトすると、ドラフトはまだフォームへ渡っていない。
+   * 空のフォームを見て消してしまわないよう、先にドラフトをフォームへ戻す。
    */
+  const draftPendingRef = useRef(false);
   useEffect(() => {
-    if (isAuthenticated) return;
+    if (isAuthenticated) {
+      draftPendingRef.current = loading || loadError !== null;
+      return;
+    }
+    if (draftPendingRef.current) {
+      draftPendingRef.current = false;
+      const draft = loadCareerDraft();
+      if (draft) {
+        setForm(draft);
+        return;
+      }
+    }
     if (form.full_name.trim()) {
       saveCareerDraft(form);
     } else {
       clearCareerDraft();
     }
-  }, [isAuthenticated, form]);
+  }, [isAuthenticated, loading, loadError, form, setForm]);
 
   const { items: techStackOptions, loading: techLoading } = useTechnologyStacks();
   const { items: qualificationOptions, loading: qualLoading } = useQualifications();
