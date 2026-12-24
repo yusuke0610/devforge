@@ -5,6 +5,7 @@ import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { configureStore } from "@reduxjs/toolkit";
 
+import { FALLBACK_MESSAGES } from "../constants/messages";
 import formCacheReducer, { setCache } from "../store/formCacheSlice";
 import { useAuthSession } from "./useAuthSession";
 
@@ -129,6 +130,18 @@ describe("useAuthSession", () => {
       expect(result.current.authLoading).toBe(false);
     });
     expect(api.getCurrentUser).not.toHaveBeenCalled();
+  });
+
+  /** サーバー側にセッションが残っているのに、ログアウトできたと誤解させないこと */
+  it("ログアウトに失敗したらエラーを返し、次に成功したら消す", async () => {
+    api.logout.mockRejectedValueOnce(new Error("failed")).mockResolvedValueOnce(undefined);
+    const { result } = renderHook(() => useAuthSession(), { wrapper: makeWrapper("/career") });
+
+    await act(() => result.current.handleLogout());
+    expect(result.current.logoutError).toBe(FALLBACK_MESSAGES.LOGOUT);
+
+    await act(() => result.current.handleLogout());
+    expect(result.current.logoutError).toBeNull();
   });
 
   describe("経歴書の後始末", () => {

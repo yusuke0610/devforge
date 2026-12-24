@@ -57,6 +57,8 @@ export const FALLBACK_MESSAGES = {
   DOWNLOAD: "ダウンロードに失敗しました",
   PREVIEW_FETCH: "プレビューの取得に失敗しました",
   AUTH_CHECK: "ログイン状態の確認に失敗しました。",
+  LOGOUT:
+    "ログアウトを完了できませんでした。時間をおいて画面を再読み込みし、もう一度ログアウトしてください。",
   GITHUB_OAUTH_START: "GitHub OAuth の開始に失敗しました",
 } as const;
 

@@ -41,10 +41,12 @@ export async function initiateGitHubLogin(returnTo: string): Promise<void> {
 }
 
 /** サーバー側で refresh_jti を無効化し Cookie を削除する。
+ *  失敗するとセッションが残るため、例外にして呼び出し元へ伝える。
  *  401 ハンドラのループを避けるため request ラッパーではなく fetch を直接使う。 */
 export async function logout(): Promise<void> {
-  await fetch(`${API_BASE_URL}${PATHS.auth.logout}`, {
+  const response = await fetch(`${API_BASE_URL}${PATHS.auth.logout}`, {
     method: "POST",
     credentials: "include",
   });
+  if (!response.ok) throw new Error(FALLBACK_MESSAGES.LOGOUT);
 }

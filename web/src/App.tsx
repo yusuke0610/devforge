@@ -1,6 +1,7 @@
 import ErrorBoundary from "./components/ErrorBoundary";
 import { CareerUnsavedGuard } from "./components/CareerUnsavedGuard";
 import { LoginPromptProvider } from "./components/auth/LoginPromptProvider";
+import { useMessageToast } from "./components/ui/toast";
 import { useAuthSession } from "./hooks/useAuthSession";
 import { useTheme } from "./hooks/useTheme";
 import { AppRoutes } from "./router";
@@ -11,8 +12,16 @@ import { AppRoutes } from "./router";
  */
 export default function App() {
   const { theme, toggleTheme } = useTheme();
-  const { user, authLoading, githubError, logoutCount, handleLogout, handleLoginSuccess } =
-    useAuthSession();
+  const {
+    user,
+    authLoading,
+    githubError,
+    logoutError,
+    logoutCount,
+    handleLogout,
+    handleLoginSuccess,
+  } = useAuthSession();
+  useMessageToast(logoutError, "error");
 
   return (
     <ErrorBoundary>
