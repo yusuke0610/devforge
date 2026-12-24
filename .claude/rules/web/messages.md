@@ -1,7 +1,9 @@
 # メッセージ管理ルール (web)
 
-ts/tsx でユーザーに表示される文字列を**リテラルで直接書かない**。
+ts/tsx で**エラーや通知のメッセージをリテラルで直接書かない**。
 必ず Single Source of Truth から取得すること。
+
+見出し・項目名・ボタンなどの**画面ラベルは JSX に直書きしてよい**（下記「画面ラベル」）。
 
 ## SSoT の責務分離
 
@@ -21,7 +23,7 @@ backend を経由しない以下のような文言:
 - **フォームの事前バリデーション**: `validation/careerValidation.ts` の「氏名を入力してください」など
 - **catch ブロックの fallback メッセージ**: `e instanceof Error ? e.message : "..."` の `...` 部分
 - **ネットワーク層の fallback**: `api/client.ts` で 5xx / fetch 例外時に出す文言
-- **JSX 直書きの UI 文言**: `ErrorBoundary` のタイトルなど
+- **JSX に出すエラー表示**: `ErrorBoundary` のタイトルなど
 - **開発者向け内部エラー**: `import_id が未設定です` のような状態管理エラー
 
 これらは `web/src/constants/messages.ts` に集約する。カテゴリ別の定数:
@@ -29,9 +31,18 @@ backend を経由しない以下のような文言:
 - `VALIDATION_MESSAGES` — 入力バリデーション
 - `NETWORK_MESSAGES` — ネットワーク / API クライアント層
 - `FALLBACK_MESSAGES` — catch fallback / toAppError fallback
-- `UI_MESSAGES` — JSX 直書き文言
+- `UI_MESSAGES` — JSX に出すエラー表示・確認文と、文言をそろえたい画面ラベル
 - `INTERNAL_MESSAGES` — 開発者向け内部エラー（現在は該当する文言が無いため未定義。必要になったら新設する）
 - `downloadFailureMessage(filename)` — 動的パラメータが必要なケースは関数
+
+## 画面ラベル
+
+見出し・項目名・ボタン・選択肢・`placeholder`・`aria-label` などは、JSX に直書きしてよい。
+その場でしか使わない文言まで定数にすると、画面の構造と文言が離れて読みにくくなるため。
+
+- 文言をそろえたいラベル（`aria-label` と `title` の両方に使う、テストから参照するなど）は `UI_MESSAGES` に置いてもよい
+- すでに `UI_MESSAGES` にあるラベルは、直書きに戻さなくてよい
+- 迷ったら「何が起きたか・これから何が起きるか」を伝える文かどうかで分ける。伝える文（エラー・通知・確認ダイアログの本文）は `messages.ts`、部品の名前や入力例はラベル
 
 ## 新規メッセージ追加の手順
 

@@ -1,3 +1,4 @@
+import pytest
 from app.services.markdown.generators.resume_generator import build_resume_markdown
 
 
@@ -189,3 +190,32 @@ def test_project_description_rendered_after_structured_fields() -> None:
     # 工程・担当（構造化情報）の後に詳細（description）が来る
     assert md.index("担当") < md.index("性能改善を担当")
     assert md.index("工程") < md.index("性能改善を担当")
+
+
+@pytest.mark.parametrize(
+    ("team", "expected"),
+    [
+        (
+            {"total": "5", "members": [{"role": "PM", "count": 1}, {"role": "SE", "count": 4}]},
+            "**体制:** 5名（PM:1 / SE:4）",
+        ),
+        ({"total": "5", "members": []}, "**体制:** 5名"),
+        ({"total": "", "members": [{"role": "SE", "count": 4}]}, "**体制:** SE:4"),
+    ],
+)
+def test_team_rendered_with_total_and_members(team: dict, expected: str) -> None:
+    """体制は、全体人数と役割ごとの人数のうち、入力されているものだけを出力する。"""
+    exp = _it_experience()
+    exp["clients"][0]["projects"][0]["team"] = team
+    payload = {**_payload("", None), "experiences": [exp]}
+
+    assert expected in build_resume_markdown(payload).split("\n")
+
+
+def test_team_omitted_when_empty() -> None:
+    """体制が未入力なら、体制の行を出さない。"""
+    exp = _it_experience()
+    exp["clients"][0]["projects"][0]["team"] = {"total": "", "members": []}
+    payload = {**_payload("", None), "experiences": [exp]}
+
+    assert "体制" not in build_resume_markdown(payload)
