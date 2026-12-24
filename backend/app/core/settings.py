@@ -95,12 +95,8 @@ def get_cookie_secure() -> bool:
 
 
 def get_cookie_samesite() -> Literal["lax", "strict", "none"]:
-    default = "lax"
-    origins = get_cors_origins()
-    if origins and not all(_is_loopback_origin(origin) for origin in origins):
-        default = "none"
-
-    value = os.getenv(env_keys.COOKIE_SAMESITE, default).strip().lower()
+    # 画面と API は同じオリジンなので（Pages Functions が転送する）、既定で他サイトからの送信を許さない。
+    value = os.getenv(env_keys.COOKIE_SAMESITE, "lax").strip().lower()
     if value not in {"lax", "strict", "none"}:
         raise RuntimeError("COOKIE_SAMESITE must be one of: lax, strict, none")
     # 上の検証で値域は保証済み。set_cookie の samesite 引数が要求する Literal へ絞る。
