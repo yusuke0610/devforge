@@ -35,7 +35,7 @@ def test_create_qualification_requires_admin(client):
         "/api/master-data/qualification",
         json={"name": "テスト", "sort_order": 0},
     )
-    assert response.status_code in (401, 403)
+    assert response.status_code == 401
 
 
 def test_create_qualification(client):

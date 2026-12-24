@@ -1,4 +1,4 @@
-"""認証なしでのアクセス検証。Cookie / CSRF なしで保護対象を叩いて 401/403 を返すかを固定化する。"""
+"""認証なしでのアクセス検証。Cookie なしで保護対象を叩くと 401 が返ることを固定化する。"""
 
 from __future__ import annotations
 
@@ -20,15 +20,15 @@ _PROTECTED_ENDPOINTS: list[tuple[str, str]] = [
 
 
 class TestNoAuthAccess:
-    """Cookie / CSRF なしで保護対象を叩くと 401/403 が返ることを固定化する。"""
+    """Cookie なしで保護対象を叩くと 401 が返ることを固定化する。"""
 
     @pytest.mark.parametrize("method,path", _PROTECTED_ENDPOINTS)
     def test_protected_endpoint_rejects_unauthenticated(
         self, client: TestClient, method: str, path: str
     ) -> None:
         resp = getattr(client, method)(path)
-        assert resp.status_code in (401, 403), (
-            f"{method.upper()} {path} の status は 401/403 期待だが {resp.status_code}: {resp.text}"
+        assert resp.status_code == 401, (
+            f"{method.upper()} {path} の status は 401 期待だが {resp.status_code}: {resp.text}"
         )
 
     def test_health_endpoint_is_public(self, client: TestClient) -> None:
