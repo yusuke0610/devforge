@@ -7,7 +7,7 @@ from app.services.pdf.generators.resume_generator import (
 def test_build_resume_pdf_returns_pdf_bytes() -> None:
     payload = {
         "full_name": "山田 太郎",
-        "qualifications": [{"acquired_date": "2020-04-01", "name": "応用情報技術者"}],
+        "qualifications": [{"acquired_date": "2020-04", "name": "応用情報技術者"}],
         "career_summary": "職務要約テスト",
         "self_pr": "自己PRテスト",
         "experiences": [],

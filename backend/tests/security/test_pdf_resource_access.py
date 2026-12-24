@@ -209,7 +209,7 @@ class TestRawHtmlIsInert:
             ],
             "qualifications": [
                 {"name": "Q1", "acquired_date": "<img>-04"},
-                {"name": "Q2", "acquired_date": "<img>-04-01"},
+                {"name": "Q2", "acquired_date": "2020-<img>"},
             ],
         }
 
@@ -219,7 +219,7 @@ class TestRawHtmlIsInert:
         # 日付ごと消えても上の確認は通るため、エスケープした値が出力に残ることも確かめる。
         assert "&lt;img&gt;〜&lt;img&gt; 年 1 月" in html
         assert "&lt;img&gt;年4月取得" in html
-        assert "&lt;img&gt;年4月1日取得" in html
+        assert "2020年&lt;img&gt;月取得" in html
 
     def test_markdown_syntax_and_line_break_still_render(self) -> None:
         """無害化の副作用で、通常の Markdown と表のセル内改行 ``<br>`` を壊さない。"""

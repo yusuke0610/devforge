@@ -39,17 +39,18 @@ def _resume_to_payload(resume: Resume) -> dict:
     }
 
 
-def _get_resume_or_404(repository: ResumeRepository, resume_id: uuid.UUID) -> Resume:
-    """指定 ID の Resume を取得し、未存在なら 404 を上げる。
+def _resume_not_found() -> HTTPException:
+    return HTTPException(
+        status_code=404,
+        detail=get_error("document.not_found", document="職務経歴書"),
+    )
 
-    `get_by_id → if not resume: raise HTTPException(404, ...)` の同一パターンを集約。
-    """
+
+def _get_resume_or_404(repository: ResumeRepository, resume_id: uuid.UUID) -> Resume:
+    """指定 ID の Resume を取得し、未存在なら 404 を上げる。"""
     resume = repository.get_by_id(str(resume_id))
     if not resume:
-        raise HTTPException(
-            status_code=404,
-            detail=get_error("document.not_found", document="職務経歴書"),
-        )
+        raise _resume_not_found()
     return resume
 
 
@@ -75,12 +76,9 @@ def get_latest_resume(
     current_user: User = Depends(get_current_user),
 ) -> ResumeResponse:
     repository = ResumeRepository(db, current_user.id)
-    resume = repository.get_latest()
+    resume = repository.get_current()
     if not resume:
-        raise HTTPException(
-            status_code=404,
-            detail=get_error("document.not_found", document="職務経歴書"),
-        )
+        raise _resume_not_found()
     return resume
 
 
@@ -113,10 +111,7 @@ def delete_resume(
 ) -> dict:
     repository = ResumeRepository(db, current_user.id)
     if not repository.delete():
-        raise HTTPException(
-            status_code=404,
-            detail=get_error("document.not_found", document="職務経歴書"),
-        )
+        raise _resume_not_found()
     return {"message": get_success("document.deleted", document="職務経歴書")}
 
 
