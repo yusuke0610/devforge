@@ -9,7 +9,7 @@ export default tseslint.config(
   // lint 対象に含めると生成スタイルと衝突するため除外する（ADR-0007）。
   { ignores: ["dist", "src/api/generated.ts"] },
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx}", "functions/**/*.ts"],
     extends: [
       js.configs.recommended,
       ...tseslint.configs.recommended,

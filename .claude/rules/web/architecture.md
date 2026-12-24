@@ -60,6 +60,8 @@ web/src/
 
 **ルーティング**: react-router-dom v7。`/login` は PublicRoute でガード。`/career` は認証有無の両対応（未ログインはお試し入力、保存時にログインを促す）。GitHub 連携ページ（`/github_link`）は ADR-0027 で撤去した。
 
+**API への転送（Pages Functions）**: 本番では、`web/functions/` が `/api/*`・`/auth/*`・`/health` を Cloud Run へ転送する。転送するパスはファイルの置き場所で決まり、処理は `_proxy.ts` にまとめてある。`_redirects` は外部の URL へ転送できないため使わない。本番と同じ構成での確認は `make preview-web`（backend は別に起動しておく）。
+
 **フォームパターン**: `useDocumentForm` フックが load/create/update/loading/saving を一元管理。各フォームはこのフックを使い、`LoadingOverlay` でデータ取得中の操作をブロックする。
 
 **状態管理**: Redux Toolkit + redux-persist。`store/formCacheSlice` でフォームの一時保持を行う。ログアウト操作ではこのキャッシュを消して `/career` を作り直し、経歴書を残さない。セッション切れでは、編集中の内容を守るため残す（`useAuthSession`）。サーバ状態は各 API モジュール経由で取得し、コンポーネントローカルもしくはフックでキャッシュする方針。

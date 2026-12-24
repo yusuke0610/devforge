@@ -23,7 +23,7 @@ def _internal_secret(monkeypatch) -> None:
 
 def _via_pages(ip: str, **extra: str) -> dict[str, str]:
     """Cloudflare Pages を経由したリクエストのヘッダー。"""
-    return {"X-Internal-Secret": _SECRET, "CF-Connecting-IP": ip, **extra}
+    return {"X-Internal-Secret": _SECRET, "X-Client-IP": ip, **extra}
 
 
 def _statuses(client, headers_list: list[dict[str, str]]) -> list[int]:
@@ -41,9 +41,9 @@ def test_rate_limit_is_counted_per_visitor(client) -> None:
 @pytest.mark.parametrize(
     "forged",
     [
-        pytest.param(lambda i: {"CF-Connecting-IP": f"198.51.100.{i}"}, id="秘密値なし"),
+        pytest.param(lambda i: {"X-Client-IP": f"198.51.100.{i}"}, id="秘密値なし"),
         pytest.param(
-            lambda i: {"X-Internal-Secret": "wrong", "CF-Connecting-IP": f"198.51.100.{i}"},
+            lambda i: {"X-Internal-Secret": "wrong", "X-Client-IP": f"198.51.100.{i}"},
             id="秘密値が違う",
         ),
         pytest.param(
@@ -68,7 +68,7 @@ def test_rate_limit_cannot_be_evaded_with_forged_headers(client, forged) -> None
     [
         pytest.param(_via_pages("203.0.113.1"), "203.0.113.1", id="Pages 経由"),
         pytest.param(
-            {"CF-Connecting-IP": "198.51.100.1", "X-Forwarded-For": "198.51.100.2, 203.0.113.9"},
+            {"X-Client-IP": "198.51.100.1", "X-Forwarded-For": "198.51.100.2, 203.0.113.9"},
             "203.0.113.9",
             id="Cloud Run への直接アクセス",
         ),
