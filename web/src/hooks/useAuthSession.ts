@@ -3,6 +3,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 
 import { getCurrentUser, logout, setOnUnauthorized } from "../api";
 import type { AuthUser } from "../router";
+import { useAppDispatch } from "../store";
+import { clearCache } from "../store/formCacheSlice";
 import { logger } from "../utils/logger";
 
 // 認証チェック不要なパス（未認証が正常な画面）
@@ -17,12 +19,14 @@ const PUBLIC_PATHS = new Set(["/", "/login", "/github/callback"]);
  * - URL クエリの ``github_error`` を取り込み、フックの利用者に渡す
  * - 初回マウント時に /auth/me で現在のユーザーを復元
  * - ログアウト直後の race condition 防止（``justLoggedOut`` フラグ）
+ * - ログアウト操作時に経歴書の内容を画面に残さない（セッション切れでは、編集中の内容を守るため残す）
  *
  * App.tsx を wiring のみに痩せさせ、認証ライフサイクルを単独でテスト可能にする。
  */
 export function useAuthSession() {
   const navigate = useNavigate();
   const location = useLocation();
+  const dispatch = useAppDispatch();
 
   const [user, setUser] = useState<AuthUser | null>(() => {
     const saved = sessionStorage.getItem("auth_user");
@@ -39,13 +43,19 @@ export function useAuthSession() {
     user === null && !PUBLIC_PATHS.has(location.pathname),
   );
   const [githubError, setGithubError] = useState<string | null>(null);
+  /** ログアウト操作の回数。経歴書の画面の key に使い、入力欄が持つ内容ごと作り直す。 */
+  const [logoutCount, setLogoutCount] = useState(0);
 
   // ログアウト直後の /auth/me 呼び出しを防ぐフラグ。
   // setUser(null) 前にセットし、effect が pathname より先に発火してもスキップできるようにする。
   const justLoggedOut = useRef(false);
+  // ログアウトの処理中か。この間に届いた 401 で先に未ログインへ切り替えると、
+  // 入力欄に残る経歴書が下書きとして退避されるため、切り替えは handleLogout に任せる。
+  const loggingOut = useRef(false);
 
   useEffect(() => {
     setOnUnauthorized(() => {
+      if (loggingOut.current) return;
       sessionStorage.removeItem("auth_user");
       justLoggedOut.current = true;
       setUser(null);
@@ -111,6 +121,7 @@ export function useAuthSession() {
   }, [user, location.pathname]);
 
   const handleLogout = async () => {
+    loggingOut.current = true;
     try {
       await logout();
     } catch (error) {
@@ -118,8 +129,11 @@ export function useAuthSession() {
       // 未捕捉の reject を残さないようログだけ出して握る。
       logger.warn("logout API 呼び出しに失敗しました（クライアント側はクリアします）", error);
     } finally {
+      loggingOut.current = false;
       sessionStorage.removeItem("auth_user");
       justLoggedOut.current = true;
+      dispatch(clearCache("career"));
+      setLogoutCount((n) => n + 1);
       setUser(null);
     }
   };
@@ -137,6 +151,7 @@ export function useAuthSession() {
     user,
     authLoading,
     githubError,
+    logoutCount,
     handleLogout,
     handleLoginSuccess,
   };

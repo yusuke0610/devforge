@@ -62,6 +62,6 @@ web/src/
 
 **フォームパターン**: `useDocumentForm` フックが load/create/update/loading/saving を一元管理。各フォームはこのフックを使い、`LoadingOverlay` でデータ取得中の操作をブロックする。
 
-**状態管理**: Redux Toolkit + redux-persist。`store/formCacheSlice` でフォームの一時保持を行う。サーバ状態は各 API モジュール経由で取得し、コンポーネントローカルもしくはフックでキャッシュする方針。
+**状態管理**: Redux Toolkit + redux-persist。`store/formCacheSlice` でフォームの一時保持を行う。ログアウト操作ではこのキャッシュを消して `/career` を作り直し、経歴書を残さない。セッション切れでは、編集中の内容を守るため残す（`useAuthSession`）。サーバ状態は各 API モジュール経由で取得し、コンポーネントローカルもしくはフックでキャッシュする方針。
 
 **非同期タスク・通知は持たない**: タスクのポーリング（`useTaskPolling` / `useAsyncTaskPage`）と通知ベルは、GitHub 連携・ドラフト生成とともに ADR-0027 で撤去した。API はすべて同期で完結する。
