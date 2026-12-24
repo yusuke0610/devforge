@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
+import { useStore } from "react-redux";
 
 import { FALLBACK_MESSAGES, UI_MESSAGES } from "../constants/messages";
-import { useAppDispatch, useAppSelector } from "../store";
+import { useAppDispatch, useAppSelector, type RootState } from "../store";
 import {
   clearCache,
   setBaseline,
@@ -42,6 +43,7 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
   skipLoad = false,
 }: UseDocumentFormOptions<FormState, Payload, Response>) {
   const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
   const cached = useAppSelector((s) =>
     cacheKey ? s.formCache[cacheKey] : undefined,
   );
@@ -200,7 +202,7 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
   }, [documentId, saving]);
 
   /**
-   * フォームを保存する。`overrideForm` を渡すと現在の form state ではなくそれを保存する
+   * フォームを保存する。`overrideForm` を渡すと、それを画面にも反映して保存する
    * （ログイン後に退避ドラフトを state 反映を待たず即保存するケースで使う）。
    * 成功で true、失敗で false を返す（呼び出し側が成否に応じてドラフト破棄を判断できる）。
    */
@@ -210,6 +212,12 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
       return false;
     }
     const submitted = overrideForm ?? form;
+    // 応答を待つ間の入力が、保存中の内容への追記になるようにする。
+    if (overrideForm) setForm(overrideForm);
+    // baseline はサーバーとの同期かログアウトでしか変わらないため、同じ編集の続きかどうかの目印に使う。
+    const readCachedBaseline = () =>
+      cacheKey ? store.getState().formCache[cacheKey]?.baseline : undefined;
+    const baselineAtStart = readCachedBaseline();
     setSaving(true);
     setError(null);
     setSuccess(null);
@@ -219,6 +227,8 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
       const saved = documentId
         ? await updateDocument(documentId, payload)
         : await createDocument(payload);
+      // 待っている間にログアウトしていたら、消した経歴書をキャッシュへ書き戻さない。
+      if (readCachedBaseline() !== baselineAtStart) return true;
       const mapped = mapResponseToForm(saved);
       setDocumentId(saved.id);
       // 応答を待っている間に入力があれば、それを残す。baseline との差分として未保存の印が付く。

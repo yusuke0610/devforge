@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
-import formCacheReducer, { setCache } from "../store/formCacheSlice";
+import formCacheReducer, { clearCache, setCache } from "../store/formCacheSlice";
 import { useDocumentForm, type UseDocumentFormOptions } from "./useDocumentForm";
 import { ApiError } from "../utils/appError";
 
@@ -291,6 +291,117 @@ describe("useDocumentForm", () => {
       });
 
       expect(result.current.form).toEqual({ title: "サーバーで整えた内容" });
+    });
+  });
+
+  describe("渡したフォームを、画面に入れずに保存したとき", () => {
+    /** 空フォームの新規ユーザーがドラフトの保存を始め、応答を待っている状態にする。 */
+    async function setupPendingDraftSave() {
+      let settle!: { resolve: (r: TestResponse) => void; reject: (e: Error) => void };
+      mockLoadLatest.mockRejectedValue(notFound);
+      mockCreateDocument.mockReturnValue(
+        new Promise<TestResponse>((resolve, reject) => {
+          settle = { resolve, reject };
+        }),
+      );
+      const hook = setup({ cacheKey: "career" });
+      await waitFor(() => expect(hook.result.current.loading).toBe(false));
+      let saving!: Promise<boolean>;
+      await act(async () => {
+        saving = hook.result.current.save({ title: "ドラフト" });
+      });
+      return { ...hook, settle, saving };
+    }
+
+    it("待っている間の入力を、ドラフトへの追記として残す", async () => {
+      const { result, store, settle, saving } = await setupPendingDraftSave();
+
+      await act(async () => result.current.setForm((prev) => ({ title: `${prev.title}に追記` })));
+      await act(async () => {
+        settle.resolve({ id: "new-id", title: "ドラフト" });
+        await saving;
+      });
+
+      expect(result.current.form).toEqual({ title: "ドラフトに追記" });
+      expect(store.getState().formCache.career).toEqual({
+        form: { title: "ドラフトに追記" },
+        baseline: { title: "ドラフト" },
+        documentId: "new-id",
+      });
+    });
+
+    it("失敗しても、ドラフトと待っている間の入力を残す", async () => {
+      const { result, settle, saving } = await setupPendingDraftSave();
+
+      await act(async () => result.current.setForm((prev) => ({ title: `${prev.title}に追記` })));
+      await act(async () => {
+        settle.reject(new Error("失敗"));
+        await saving;
+      });
+
+      expect(result.current.form).toEqual({ title: "ドラフトに追記" });
+      expect(result.current.error).toBe("失敗");
+    });
+  });
+
+  describe("保存の応答より先に画面が閉じられたとき", () => {
+    /** 入力を残して保存を始め、応答が返る前に画面を閉じる。 */
+    async function setupClosedWhileSaving() {
+      let respond!: (response: TestResponse) => void;
+      mockLoadLatest.mockResolvedValue({ id: "doc-1", title: "保存済み" });
+      mockUpdateDocument.mockReturnValue(
+        new Promise<TestResponse>((resolve) => {
+          respond = resolve;
+        }),
+      );
+      const { result, store, unmount } = setup({ cacheKey: "career" });
+      await waitFor(() => expect(result.current.documentId).toBe("doc-1"));
+      let saving!: Promise<boolean>;
+      act(() => {
+        saving = result.current.save();
+      });
+      await act(async () => result.current.setForm({ title: "待っている間の入力" }));
+      unmount();
+      const finish = async () => {
+        respond({ id: "doc-1", title: "保存した内容" });
+        await saving;
+      };
+      return { store, finish };
+    }
+
+    it("ログアウト済みなら、消したキャッシュへ書き戻さない", async () => {
+      const { store, finish } = await setupClosedWhileSaving();
+      store.dispatch(clearCache("career"));
+
+      await finish();
+
+      expect(store.getState().formCache.career).toBeUndefined();
+    });
+
+    it("ログアウト後に始まった別の入力を上書きしない", async () => {
+      const { store, finish } = await setupClosedWhileSaving();
+      store.dispatch(clearCache("career"));
+      store.dispatch(setCache({ key: "career", form: { title: "次の人" }, documentId: null }));
+
+      await finish();
+
+      expect(store.getState().formCache.career).toEqual({
+        form: { title: "次の人" },
+        baseline: null,
+        documentId: null,
+      });
+    });
+
+    it("別のページへ移っただけなら、保存の結果をキャッシュに反映する", async () => {
+      const { store, finish } = await setupClosedWhileSaving();
+
+      await finish();
+
+      expect(store.getState().formCache.career).toEqual({
+        form: { title: "待っている間の入力" },
+        baseline: { title: "保存した内容" },
+        documentId: "doc-1",
+      });
     });
   });
 
