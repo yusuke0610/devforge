@@ -49,15 +49,14 @@ function pick(extracted: string | undefined, current: string): string {
 function toExperienceForm(exp: ImportExperience): CareerExperienceForm {
   // 各 experience が blank のネスト構造を共有しないよう深いコピーを作る
   const base = structuredClone(blankCareerExperience);
-  const endDate = exp.end_date ?? "";
   return {
     ...base,
     company: exp.company ?? "",
     business_description: exp.business_description ?? "",
     start_date: exp.start_date ?? "",
-    end_date: endDate,
-    // 終了日が空 = 在籍中とみなす
-    is_current: endDate.trim() === "",
+    end_date: exp.end_date ?? "",
+    // 終了日を読み取れなかっただけの場合もあるため、空かどうかではなく backend の判定に従う
+    is_current: exp.is_current ?? false,
     description: exp.description ?? "",
   };
 }

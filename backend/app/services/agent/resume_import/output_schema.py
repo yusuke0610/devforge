@@ -50,12 +50,12 @@ def build_import_output_schema() -> dict:
             "start_date": {
                 "type": "string",
                 "maxLength": MAX_DATE_LENGTH,
-                "description": "在籍開始（例: 2020-04 / 2020年4月）。読み取れない場合は空文字",
+                "description": "在籍開始年月。西暦の YYYY-MM（例: 2020-04）。読み取れない場合は空文字",
             },
             "end_date": {
                 "type": "string",
                 "maxLength": MAX_DATE_LENGTH,
-                "description": "在籍終了（在籍中は空文字）",
+                "description": "在籍終了年月。西暦の YYYY-MM（例: 2023-03）。在籍中は空文字",
             },
             "description": {
                 "type": "string",

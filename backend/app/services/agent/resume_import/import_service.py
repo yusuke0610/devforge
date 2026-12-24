@@ -16,8 +16,9 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
+from ....core.date_utils import normalize_year_month
 from ....schemas.agent import AgentModelAlias
 from .._utils import strip_code_fence
 from ..llm.base import AgentResponseParseError, AgentUsage
@@ -43,6 +44,10 @@ _PROMPTS_DIR = Path(__file__).resolve().parents[3] / "prompts"
 _SYSTEM_PROMPT = (_PROMPTS_DIR / "agent_resume_import.md").read_text(encoding="utf-8")
 
 
+# 在籍中を表す終了日の表記。スキーマでは空文字を求めるが、原文のまま返ることもある。
+_CURRENT_END_DATES = {"", "現在", "在籍中", "在職中"}
+
+
 @dataclass(frozen=True)
 class ResumeImportResult:
     """run_resume_import の戻り値（フォーム注入用 payload + 観測用の使用量）。"""
@@ -59,6 +64,18 @@ class _ImportExperience(BaseModel):
     start_date: str = Field(default="", max_length=MAX_DATE_LENGTH)
     end_date: str = Field(default="", max_length=MAX_DATE_LENGTH)
     description: str = Field(default="", max_length=MAX_EXPERIENCE_DESCRIPTION_LENGTH)
+    is_current: bool = False
+
+    @model_validator(mode="after")
+    def _normalize_dates(self) -> "_ImportExperience":
+        """日付を保存できる YYYY-MM に直す。読み取れない日付は空にして、利用者の入力に任せる。
+
+        終了日を読み取れなかっただけの職歴を在籍中と誤らせないため、値を消す前に判定する。
+        """
+        self.is_current = self.end_date.strip() in _CURRENT_END_DATES
+        self.start_date = normalize_year_month(self.start_date)
+        self.end_date = normalize_year_month(self.end_date)
+        return self
 
 
 class _ImportOutput(BaseModel):

@@ -16,6 +16,8 @@ import type {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** GitHub アカウント URL の接頭辞。値があるときだけ前方一致で検証する。 */
 const GITHUB_URL_PREFIX = "https://github.com/";
+/** 年月の形式（UX 補助）。正本は backend schemas/resume.py の YearMonth。 */
+const YEAR_MONTH_PATTERN = /^[1-9]\d{3}-(0[1-9]|1[0-2])$/;
 
 export type TeamMemberForm = {
   role: string;
@@ -128,6 +130,30 @@ export function validateDateRange(
   if (isCurrent || !startDate || !endDate) return null;
   if (endDate < startDate) return VALIDATION_MESSAGES.DATE_RANGE_INVALID;
   return null;
+}
+
+/**
+ * 期間の必須・形式・前後関係を検証し、最初のエラーを該当フィールド付きで返す。
+ * 職務経歴・休暇・プロジェクトで共通の規則。必須エラーの文言だけが対象ごとに違う。
+ */
+function validatePeriodFields(
+  period: { start: string; end: string; isCurrent: boolean },
+  requiredMessages: { start: string; end: string },
+): { field: "start_date" | "end_date"; message: string } | null {
+  const start = period.start.trim();
+  if (!start) return { field: "start_date", message: requiredMessages.start };
+  if (!YEAR_MONTH_PATTERN.test(start)) {
+    return { field: "start_date", message: VALIDATION_MESSAGES.YEAR_MONTH_INVALID };
+  }
+  // 継続中の終了年月には触れない（古い下書きには null が残っていることがある）。
+  if (period.isCurrent) return null;
+  const end = period.end.trim();
+  if (!end) return { field: "end_date", message: requiredMessages.end };
+  if (!YEAR_MONTH_PATTERN.test(end)) {
+    return { field: "end_date", message: VALIDATION_MESSAGES.YEAR_MONTH_INVALID };
+  }
+  const rangeError = validateDateRange(start, end, false);
+  return rangeError ? { field: "end_date", message: rangeError } : null;
 }
 
 /** periods 配列内にエラーがあれば最初のエラーメッセージを返す */
@@ -286,8 +312,6 @@ export function validateCareerForm(state: CareerFormState): CareerValidationErro
 
     const company = exp.company.trim();
     const business = exp.business_description.trim();
-    const start = exp.start_date.trim();
-    const end = exp.is_current ? "" : exp.end_date.trim();
 
     if (!company) {
       return {
@@ -301,23 +325,16 @@ export function validateCareerForm(state: CareerFormState): CareerValidationErro
         locator: { kind: "experience", expIndex, field: "business_description" },
       };
     }
-    if (!start) {
-      return {
-        message: VALIDATION_MESSAGES.EXPERIENCE_REQUIRED_FIELDS,
-        locator: { kind: "experience", expIndex, field: "start_date" },
-      };
-    }
-    if (!exp.is_current && !end) {
-      return {
-        message: VALIDATION_MESSAGES.EXPERIENCE_END_DATE_REQUIRED,
-        locator: { kind: "experience", expIndex, field: "end_date" },
-      };
-    }
-    if (!exp.is_current && start && end && end < start) {
-      return {
-        message: VALIDATION_MESSAGES.DATE_RANGE_INVALID,
-        locator: { kind: "experience", expIndex, field: "end_date" },
-      };
+    const periodError = validatePeriodFields(
+      { start: exp.start_date, end: exp.end_date, isCurrent: exp.is_current },
+      {
+        start: VALIDATION_MESSAGES.EXPERIENCE_REQUIRED_FIELDS,
+        end: VALIDATION_MESSAGES.EXPERIENCE_END_DATE_REQUIRED,
+      },
+    );
+    if (periodError) {
+      const { message, field } = periodError;
+      return { message, locator: { kind: "experience", expIndex, field } };
     }
 
     if (!exp.is_it_company) {
@@ -335,25 +352,20 @@ export function validateCareerForm(state: CareerFormState): CareerValidationErro
       if (!clientIncluded(client)) continue;
 
       if (client.is_vacation) {
-        const vs = client.vacation_start_date.trim();
-        const ve = client.vacation_is_current ? "" : client.vacation_end_date.trim();
-        if (!vs) {
-          return {
-            message: VALIDATION_MESSAGES.VACATION_START_DATE_REQUIRED,
-            locator: { kind: "vacation", expIndex, clientIndex, field: "start_date" },
-          };
-        }
-        if (!client.vacation_is_current && !ve) {
-          return {
-            message: VALIDATION_MESSAGES.VACATION_END_DATE_REQUIRED,
-            locator: { kind: "vacation", expIndex, clientIndex, field: "end_date" },
-          };
-        }
-        if (!client.vacation_is_current && vs && ve && ve < vs) {
-          return {
-            message: VALIDATION_MESSAGES.DATE_RANGE_INVALID,
-            locator: { kind: "vacation", expIndex, clientIndex, field: "end_date" },
-          };
+        const vacationError = validatePeriodFields(
+          {
+            start: client.vacation_start_date,
+            end: client.vacation_end_date,
+            isCurrent: client.vacation_is_current,
+          },
+          {
+            start: VALIDATION_MESSAGES.VACATION_START_DATE_REQUIRED,
+            end: VALIDATION_MESSAGES.VACATION_END_DATE_REQUIRED,
+          },
+        );
+        if (vacationError) {
+          const { message, field } = vacationError;
+          return { message, locator: { kind: "vacation", expIndex, clientIndex, field } };
         }
         continue;
       }
@@ -371,24 +383,18 @@ export function validateCareerForm(state: CareerFormState): CareerValidationErro
         }
         for (let periodIndex = 0; periodIndex < proj.periods.length; periodIndex += 1) {
           const period = proj.periods[periodIndex];
-          const ps = period.start_date.trim();
-          const pe = period.is_current ? "" : period.end_date.trim();
-          if (!ps) {
+          const projectError = validatePeriodFields(
+            { start: period.start_date, end: period.end_date, isCurrent: period.is_current },
+            {
+              start: VALIDATION_MESSAGES.PROJECT_START_DATE_REQUIRED,
+              end: VALIDATION_MESSAGES.PROJECT_END_DATE_REQUIRED,
+            },
+          );
+          if (projectError) {
+            const { message, field } = projectError;
             return {
-              message: VALIDATION_MESSAGES.PROJECT_START_DATE_REQUIRED,
-              locator: { kind: "project", expIndex, clientIndex, projIndex, periodIndex, field: "start_date" },
-            };
-          }
-          if (!period.is_current && !pe) {
-            return {
-              message: VALIDATION_MESSAGES.PROJECT_END_DATE_REQUIRED,
-              locator: { kind: "project", expIndex, clientIndex, projIndex, periodIndex, field: "end_date" },
-            };
-          }
-          if (!period.is_current && ps && pe && pe < ps) {
-            return {
-              message: VALIDATION_MESSAGES.DATE_RANGE_INVALID,
-              locator: { kind: "project", expIndex, clientIndex, projIndex, periodIndex, field: "end_date" },
+              message,
+              locator: { kind: "project", expIndex, clientIndex, projIndex, periodIndex, field },
             };
           }
         }
@@ -404,6 +410,12 @@ export function validateCareerForm(state: CareerFormState): CareerValidationErro
     if (!acquired) {
       return {
         message: VALIDATION_MESSAGES.QUALIFICATION_REQUIRED_FIELDS,
+        locator: { kind: "qualification", index, field: "acquired_date" },
+      };
+    }
+    if (!YEAR_MONTH_PATTERN.test(acquired)) {
+      return {
+        message: VALIDATION_MESSAGES.YEAR_MONTH_INVALID,
         locator: { kind: "qualification", index, field: "acquired_date" },
       };
     }

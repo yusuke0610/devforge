@@ -665,7 +665,7 @@ describe("buildCareerPayload (qualifications)", () => {
     expect(() =>
       buildCareerPayload(
         baseState({
-          qualifications: [{ acquired_date: "2024-01-01", name: "" }],
+          qualifications: [{ acquired_date: "2024-01", name: "" }],
         }),
       ),
     ).toThrow(/資格/);
@@ -674,10 +674,10 @@ describe("buildCareerPayload (qualifications)", () => {
   it("両方埋まった qualification は trim されて残る", () => {
     const payload = buildCareerPayload(
       baseState({
-        qualifications: [{ acquired_date: " 2024-01-01 ", name: " 基本情報 " }],
+        qualifications: [{ acquired_date: " 2024-01 ", name: " 基本情報 " }],
       }),
     );
-    expect(payload.qualifications).toEqual([{ acquired_date: "2024-01-01", name: "基本情報" }]);
+    expect(payload.qualifications).toEqual([{ acquired_date: "2024-01", name: "基本情報" }]);
   });
 });
 
@@ -815,6 +815,94 @@ describe("validateCareerForm (locator)", () => {
       projIndex: 0,
       periodIndex: 0,
       field: "end_date",
+    });
+  });
+
+  // <input type="month"> は YYYY-MM 以外を空欄として表示するため、
+  // 利用者が気付けるよう、送信前に該当欄を示す。
+  describe("YYYY-MM 以外の年月", () => {
+    const INVALID = ["2020年4月", "2021/04", "2021-4", "2021-13", "2021-00", "2020-04-01", "0999-01"];
+    const formatError = (locator: object) => ({
+      message: "年月は YYYY-MM の形式で入力してください。",
+      locator,
+    });
+
+    it.each(INVALID)("職務経歴の開始年月 %s", (value) => {
+      const state = baseState({ experiences: [blankExperience({ start_date: value })] });
+      expect(validateCareerForm(state)).toEqual(
+        formatError({ kind: "experience", expIndex: 0, field: "start_date" }),
+      );
+    });
+
+    it("職務経歴の終了年月（在職中なら対象外）", () => {
+      const invalidEnd = { end_date: "2024年1月" };
+      expect(
+        validateCareerForm(baseState({ experiences: [blankExperience(invalidEnd)] })),
+      ).toEqual(formatError({ kind: "experience", expIndex: 0, field: "end_date" }));
+      expect(
+        validateCareerForm(
+          baseState({ experiences: [blankExperience({ ...invalidEnd, is_current: true })] }),
+        ),
+      ).toBeNull();
+    });
+
+    it("在職中の終了年月は、null が残った古い下書きでも検証しない", () => {
+      const legacy = blankExperience({ is_current: true, end_date: null as unknown as string });
+      expect(validateCareerForm(baseState({ experiences: [legacy] }))).toBeNull();
+    });
+
+    it("休暇の期間", () => {
+      const vacation = (overrides: Partial<CareerClientForm>) =>
+        baseState({
+          experiences: [
+            blankExperience({
+              clients: [
+                blankClient({
+                  is_vacation: true,
+                  vacation_start_date: "2023-02",
+                  vacation_end_date: "2023-03",
+                  ...overrides,
+                }),
+              ],
+            }),
+          ],
+        });
+      const locator = { kind: "vacation", expIndex: 0, clientIndex: 0 };
+      expect(validateCareerForm(vacation({ vacation_start_date: "2023/2" }))).toEqual(
+        formatError({ ...locator, field: "start_date" }),
+      );
+      expect(validateCareerForm(vacation({ vacation_end_date: "2023/3" }))).toEqual(
+        formatError({ ...locator, field: "end_date" }),
+      );
+    });
+
+    it("プロジェクトの 2 件目の期間", () => {
+      const project = (period: Partial<CareerProjectPeriodForm>) =>
+        baseState({
+          experiences: [
+            blankExperience({
+              clients: [
+                blankClient({
+                  projects: [blankProject({ periods: [blankPeriod(), blankPeriod(period)] })],
+                }),
+              ],
+            }),
+          ],
+        });
+      const locator = { kind: "project", expIndex: 0, clientIndex: 0, projIndex: 0, periodIndex: 1 };
+      expect(validateCareerForm(project({ start_date: "2024.1" }))).toEqual(
+        formatError({ ...locator, field: "start_date" }),
+      );
+      expect(validateCareerForm(project({ end_date: "2024.6" }))).toEqual(
+        formatError({ ...locator, field: "end_date" }),
+      );
+    });
+
+    it("資格の取得年月", () => {
+      const state = baseState({ qualifications: [{ acquired_date: "2020年4月", name: "資格" }] });
+      expect(validateCareerForm(state)).toEqual(
+        formatError({ kind: "qualification", index: 0, field: "acquired_date" }),
+      );
     });
   });
 
