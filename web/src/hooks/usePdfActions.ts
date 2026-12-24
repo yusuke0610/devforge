@@ -28,12 +28,6 @@ export function usePdfActions({
     setPreviewUrl(null);
   };
 
-  /** error / success メッセージをリセットする。 */
-  const clearMessages = () => {
-    setError(null);
-    setSuccess(null);
-  };
-
   /**
    * PDF をダウンロードする。
    * @param id ドキュメント ID
@@ -89,6 +83,5 @@ export function usePdfActions({
     onPreviewPdf,
     error,
     success,
-    clearMessages,
   };
 }

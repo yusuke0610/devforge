@@ -33,9 +33,6 @@ class SingleUserDocumentRepository:
     def get_current(self) -> Any:
         return self.db.scalar(self._statement())
 
-    def get_latest(self) -> Any:
-        return self.get_current()
-
     def get_by_id(self, entity_id: str) -> Any:
         statement = self._statement().where(self._model.id == entity_id)
         return self.db.scalar(statement)

@@ -16,7 +16,6 @@ web/playwright-report/
 web/tsconfig.app.tsbuildinfo
 web/tsconfig.functions.tsbuildinfo
 web/tsconfig.node.tsbuildinfo
-web/vite.config.js
 
 # OpenTofu / Terraform
 .terraform/

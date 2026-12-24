@@ -13,7 +13,7 @@ type UseCareerDraftRestoreOptions = {
   documentId: string | null;
   /** 退避ドラフトをフォームへ復元する（useDocumentForm.setForm）。 */
   setForm: Dispatch<SetStateAction<CareerFormState>>;
-  /** ドラフトを保存する（useDocumentForm.save）。成功で true。 */
+  /** ドラフトを画面に反映して保存する（useDocumentForm.save）。成功で true。 */
   save: (overrideForm?: CareerFormState) => Promise<boolean>;
   /** 既存経歴書ありでドラフトを復元したときの通知（情報トースト）。 */
   notifyRestored: () => void;
@@ -53,15 +53,10 @@ export function useCareerDraftRestore({
     if (documentId === null) {
       // 新規ユーザー: 退避ドラフトをそのまま保存する。
       void (async () => {
-        const ok = await save(draft);
-        if (ok) {
-          clearCareerDraft();
-        } else {
-          // 保存失敗（例: バリデーション 422）。データを失わないようフォームへ展開し、
-          // ユーザーが修正して再保存できるようにする。エラーはトーストで別途通知済み。
-          setForm(draft);
-          clearCareerDraft();
-        }
+        // save がドラフトを画面にも反映するため、失敗しても（例: バリデーション 422）、
+        // ユーザーが修正して再保存できる。エラーはトーストで別途通知済み。
+        await save(draft);
+        clearCareerDraft();
       })();
     } else {
       // 既存経歴書あり: ドラフトをフォームへ復元し、更新はユーザー判断に委ねる。

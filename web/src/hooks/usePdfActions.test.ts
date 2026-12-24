@@ -84,30 +84,4 @@ describe("usePdfActions", () => {
 
     revokeObjectURLSpy.mockRestore();
   });
-
-  /** clearMessages を呼ぶと error と success がクリアされること */
-  it("clearMessages を呼ぶと error と success がクリアされる", async () => {
-    mockDownloadPdf.mockRejectedValueOnce(new Error("ダウンロードに失敗しました"));
-
-    const { result } = renderHook(() =>
-      usePdfActions({
-        downloadPdf: mockDownloadPdf,
-        downloadMarkdown: mockDownloadMarkdown,
-        getPdfBlobUrl: mockGetPdfBlobUrl,
-      }),
-    );
-
-    await act(async () => {
-      await result.current.onDownloadPdf("doc-err", "完了");
-    });
-
-    expect(result.current.error).toBe("ダウンロードに失敗しました");
-
-    act(() => {
-      result.current.clearMessages();
-    });
-
-    expect(result.current.error).toBeNull();
-    expect(result.current.success).toBeNull();
-  });
 });

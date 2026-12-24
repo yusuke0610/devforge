@@ -8,15 +8,8 @@ from markdown.inlinepatterns import SubstituteTagInlineProcessor
 from weasyprint.urls import URLFetcher, URLFetcherResponse
 
 from ....core.date_utils import JST
-from ...shared.resume_format import CATEGORY_LABELS as _CATEGORY_LABELS
-from ...shared.resume_format import (
-    attr as _a,
-)
-from ...shared.resume_format import (
-    group_stacks_by_category,
-    normalize_clients,
-    normalize_team,
-)
+from ...shared.resume_format import CATEGORY_LABELS, group_stacks_by_category
+from ...shared.resume_format import attr as _a
 
 _CSS_PATH = Path(__file__).resolve().parent.parent / "templates" / "resume.css"
 _FONT_PATH = (
@@ -78,13 +71,8 @@ def _format_periods(periods: list) -> str:
 
 
 def _format_team(project) -> str:
-    """体制の人数情報を「6名（PM：1名、SE：6名）」形式の1行文字列にする。
-
-    後方互換（旧 scale → team）の正規化は shared に集約。情報が無ければ空文字を返す。
-    """
-    team = normalize_team(project)
-    if not team:
-        return ""
+    """体制の人数情報を「7名（PM：1名、SE：6名）」形式の1行文字列にする。無ければ空文字を返す。"""
+    team = _a(project, "team", {})
     total = _a(team, "total")
     total_text = f"{_esc(total)}名" if total else ""
     members = _a(team, "members", [])
@@ -143,7 +131,7 @@ def _build_project_html(project) -> str:
     grouped = group_stacks_by_category(stacks)
     right_parts: list[str] = []
     for cat, names in grouped.items():
-        label = _CATEGORY_LABELS.get(cat, cat)
+        label = CATEGORY_LABELS.get(cat, cat)
         right_parts.append(
             f"<strong>【{_esc(label)}】</strong><br/>" f"{_esc(', '.join(names))}",
         )
@@ -187,136 +175,112 @@ def _build_vacation_html(client) -> str:
     )
 
 
-def _build_html(resume: dict) -> str:
-    """職務経歴書データからHTML文字列を組み立てる。"""
-    parts: list[str] = []
-
-    # タイトル
-    parts.append("<h1>職 務 経 歴 書</h1>")
-
-    # 氏名
-    full_name = resume.get("full_name") or ""
-    parts.append(
-        f'<div class="meta">氏名　{_esc(full_name)}</div>',
-    )
-
+def _build_header_html(resume: dict) -> list[str]:
+    """表題・氏名・連絡先・記載日を組み立てる。"""
+    parts = [
+        "<h1>職 務 経 歴 書</h1>",
+        f'<div class="meta">氏名　{_esc(resume.get("full_name") or "")}</div>',
+    ]
     # 連絡先（メールは必須・GitHub URL は任意。値があるときだけ行を出す）
     email = resume.get("email") or ""
     if email:
-        parts.append(
-            f'<div class="meta">email　{_esc(email)}</div>',
-        )
+        parts.append(f'<div class="meta">email　{_esc(email)}</div>')
     github_url = resume.get("github_url") or ""
     if github_url:
         # github URL はハイパーリンク表示（青・下線）にする。href は schema で
         # https://github.com/ 始まりに検証済みのため安全。
         esc_url = _esc(github_url)
         parts.append(
-            f'<div class="meta">github　'
+            '<div class="meta">github　'
             f'<a class="meta-link" href="{esc_url}">{esc_url}</a></div>',
         )
-
-    # 記載日（日本時間）
     today = datetime.now(JST)
-    parts.append(
-        f'<div class="meta">記載日　{today.year}年{today.month}月{today.day}日</div>',
-    )
+    parts.append(f'<div class="meta">記載日　{today.year}年{today.month}月{today.day}日</div>')
+    return parts
 
-    # 職務要約
-    parts.append("<h2>■職務要約</h2>")
-    career_summary = resume.get("career_summary", "")
-    parts.append(
-        '<div class="body-text">'
-        f"{_md(career_summary)}</div>",
-    )
 
-    # 職務経歴
+def _build_text_section_html(title: str, text: str) -> list[str]:
+    """見出しと、Markdown で書かれた本文からなる節（職務要約・自己PR）を組み立てる。"""
+    return [f"<h2>■{title}</h2>", f'<div class="body-text">{_md(text)}</div>']
+
+
+def _build_company_info(experience) -> str:
+    """事業内容・資本金・従業員数を 1 行にまとめる。値の無い項目は、事業内容を除いて出さない。"""
+    info = [f"事業内容：{_esc(_a(experience, 'business_description'))}"]
+    capital = _a(experience, "capital")
+    if capital:
+        info.append(f"資本金：{_esc(capital)}{_esc(_a(experience, 'capital_unit', '千万円'))}")
+    employee_count = _a(experience, "employee_count")
+    if employee_count:
+        info.append(f"従業員数：{_esc(employee_count)}名")
+    return "　".join(info)
+
+
+def _build_client_html(client) -> list[str]:
+    """取引先1件分（休暇、または案件名とプロジェクト）を組み立てる。"""
+    if _a(client, "is_vacation", False):
+        return [_build_vacation_html(client)]
+    parts: list[str] = []
+    name = _a(client, "name")
+    if name:
+        parts.append(f'<div class="client-name">案件名：{_esc(name)}</div>')
+    parts.extend(_build_project_html(project) for project in _a(client, "projects", []))
+    return parts
+
+
+def _build_experience_html(experience) -> list[str]:
+    """職歴1件分を組み立てる。"""
+    period = _format_period(
+        _a(experience, "start_date"),
+        _a(experience, "end_date", ""),
+        _a(experience, "is_current", False),
+    )
+    parts = [
+        '<div class="company">',
+        f'<div class="company-header">{_esc(period)}　{_esc(_a(experience, "company"))}</div>',
+        f'<div class="company-info">{_build_company_info(experience)}</div>',
+        '<div class="company-body">',
+    ]
+    if _a(experience, "is_it_company", True):
+        for client in _a(experience, "clients", []):
+            parts.extend(_build_client_html(client))
+    else:
+        # 非IT企業: 取引先/プロジェクトの代わりに詳細を表示
+        detail = _a(experience, "description")
+        parts.append(f'<div class="company-detail">{_md(detail)}</div>' if detail else "<p>-</p>")
+    parts.append("</div></div>")
+    return parts
+
+
+def _build_qualification_html(qualification) -> str:
+    """資格1件分の行を組み立てる。取得年月（YYYY-MM）は「YYYY年M月取得」と表示する。"""
+    year, _, month = _a(qualification, "acquired_date").partition("-")
+    acquired = f"{year}年{month.lstrip('0')}月取得"
+    return f"<tr><td>{_esc(_a(qualification, 'name'))}</td><td>{_esc(acquired)}</td></tr>"
+
+
+def _build_html(resume: dict) -> str:
+    """職務経歴書データからHTML文字列を組み立てる。"""
+    parts = _build_header_html(resume)
+    parts.extend(_build_text_section_html("職務要約", resume.get("career_summary", "")))
+
     parts.append("<h2>■職務経歴</h2>")
     experiences = resume.get("experiences", [])
     if not experiences:
         parts.append("<p>-</p>")
-    else:
-        for exp in experiences:
-            period = _format_period(
-                _a(exp, "start_date"),
-                _a(exp, "end_date", ""),
-                _a(exp, "is_current", False),
-            )
-            company = _esc(_a(exp, "company"))
+    for experience in experiences:
+        parts.extend(_build_experience_html(experience))
 
-            biz = _esc(
-                _a(exp, "business_description") or _a(exp, "title"),
-            )
-            capital_raw = _a(exp, "capital")
-            emp_raw = _a(exp, "employee_count")
-            capital_unit = _a(exp, "capital_unit", "千万円")
-            capital = f"{_esc(capital_raw)}{_esc(capital_unit)}" if capital_raw else ""
-            emp = f"{_esc(emp_raw)}名" if emp_raw else ""
-            info_parts = [f"事業内容：{biz}"]
-            if capital:
-                info_parts.append(f"資本金：{capital}")
-            if emp:
-                info_parts.append(f"従業員数：{emp}")
-
-            parts.append('<div class="company">')
-            parts.append(f'<div class="company-header">{_esc(period)}　{company}</div>')
-            parts.append(
-                f'<div class="company-info">' f'{"　".join(info_parts)}</div>',
-            )
-            parts.append('<div class="company-body">')
-
-            if not _a(exp, "is_it_company", True):
-                # 非IT企業: 取引先/プロジェクトの代わりに詳細を表示
-                detail = _a(exp, "description")
-                parts.append(
-                    f'<div class="company-detail">{_md(detail)}</div>' if detail else "<p>-</p>",
-                )
-            else:
-                # 取引先 → プロジェクト（後方互換含む正規化は shared に集約）
-                clients = normalize_clients(exp)
-                for client in clients:
-                    if _a(client, "is_vacation", False):
-                        parts.append(_build_vacation_html(client))
-                        continue
-                    client_name = _a(client, "name")
-                    if client_name:
-                        parts.append(f'<div class="client-name">案件名：{_esc(client_name)}</div>')
-                    projects = _a(client, "projects", [])
-                    for proj in projects:
-                        parts.append(_build_project_html(proj))
-
-            parts.append("</div></div>")
-
-    # 資格
     parts.append("<h2>■資格</h2>")
     qualifications = resume.get("qualifications", [])
-    if not qualifications:
-        parts.append("<p>-</p>")
-    else:
+    if qualifications:
         parts.append('<table class="qual-table">')
-        for q in qualifications:
-            name = _esc(_a(q, "name"))
-            raw_date = _a(q, "acquired_date")
-            if raw_date and "-" in raw_date:
-                dp = _esc(raw_date).split("-")
-                if len(dp) == 3:
-                    ds = f"{dp[0]}年{dp[1].lstrip('0')}月" f"{dp[2].lstrip('0')}日取得"
-                elif len(dp) == 2:
-                    ds = f"{dp[0]}年{dp[1].lstrip('0')}月取得"
-                else:
-                    ds = f"{_esc(raw_date)}取得"
-            else:
-                ds = f"{_esc(raw_date)}取得" if raw_date else ""
-            parts.append(f"<tr><td>{name}</td><td>{ds}</td></tr>")
+        parts.extend(_build_qualification_html(q) for q in qualifications)
         parts.append("</table>")
+    else:
+        parts.append("<p>-</p>")
 
-    # 自己PR
-    parts.append("<h2>■自己PR</h2>")
-    self_pr = resume.get("self_pr", "")
-    parts.append(
-        '<div class="body-text">' f"{_md(self_pr)}</div>",
-    )
-
+    parts.extend(_build_text_section_html("自己PR", resume.get("self_pr", "")))
     return "\n".join(parts)
 
 

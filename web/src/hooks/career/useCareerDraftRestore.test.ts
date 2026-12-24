@@ -62,6 +62,16 @@ describe("useCareerDraftRestore", () => {
     expect(setForm).not.toHaveBeenCalled();
   });
 
+  it("自動保存に失敗しても、待っている間の入力をドラフトで上書きしない", async () => {
+    saveCareerDraft(draftForm());
+    const save = vi.fn().mockResolvedValue(false);
+
+    const { setForm } = setup({ documentId: null, save });
+
+    await waitFor(() => expect(loadCareerDraft()).toBeNull());
+    expect(setForm).not.toHaveBeenCalled();
+  });
+
   it("既存ユーザー（documentId あり）はフォームへ復元し通知する（自動保存しない）", async () => {
     const draft = draftForm();
     saveCareerDraft(draft);

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Artifact Registry の古い Docker イメージを削除するスクリプト。
 #
-# Terraform の cleanup_policies と同じ方針を手動実行する:
+# Terraform の cleanup_policies が自動で消すのは untagged のイメージだけで、
+# CI がコミット SHA のタグを付けたイメージは残り続ける。このスクリプトは両方を対象にする:
 #   - タグ付きイメージ: UPDATE_TIME 降順で最新 3 件を保持、それ以外を削除
 #   - タグなし (untagged) イメージ: 1 日 (86400 秒) 以上経過したものを削除
 #
@@ -38,7 +39,7 @@ done
 
 # ── 設定 ──────────────────────────────────────────────────────────────
 
-KEEP_COUNT=3           # タグ付きイメージの保持件数（Terraform ポリシーと同値）
+KEEP_COUNT=3           # タグ付きイメージの保持件数（Terraform の keep_count と同値）
 MAX_AGE_SECS=86400     # untagged 削除までの経過秒数（1 日）
 LOCATION="asia-northeast1"
 

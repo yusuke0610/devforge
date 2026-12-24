@@ -85,7 +85,6 @@ function QualificationRow({
               onChange={(val) => onUpdate(index, "name", val)}
               options={qualificationNames}
               placeholder="例: 基本情報技術者試験"
-              allowCustom
               inputRef={nameRef}
               invalid={nameInvalid}
             />

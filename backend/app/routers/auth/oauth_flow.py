@@ -10,6 +10,7 @@ from fastapi import HTTPException, Request, status
 
 from ...core.errors import ErrorCode, raise_app_error
 from ...core.messages import get_error
+from ...core.security.constant_time import constant_time_equals
 from ...core.settings import get_callback_base_url, get_cors_origins, get_github_client_id
 
 logger = logging.getLogger(__name__)
@@ -124,14 +125,11 @@ def validate_github_oauth_state(
 
     state が一致しない場合は401を発生させる。
     """
-    if not stored_state or not provided_state:
-        raise_app_error(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            code=ErrorCode.AUTH_EXPIRED,
-            message=get_error("auth.oauth_state_invalid"),
-            action="GitHub ログインをやり直してください",
-        )
-    if not secrets.compare_digest(stored_state, provided_state):
+    if (
+        not stored_state
+        or not provided_state
+        or not constant_time_equals(stored_state, provided_state)
+    ):
         raise_app_error(
             status_code=status.HTTP_401_UNAUTHORIZED,
             code=ErrorCode.AUTH_EXPIRED,

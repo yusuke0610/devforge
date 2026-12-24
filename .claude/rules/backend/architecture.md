@@ -19,9 +19,11 @@ backend/app/
 │   ├── context.py       # リクエスト相関 ID 等のコンテキスト
 │   └── security/
 │       ├── auth.py      # JWT（RS256）発行・検証
+│       ├── constant_time.py  # 秘密値の比較
 │       ├── csrf.py
 │       ├── dependencies.py
-│       └── request_origin.py  # リクエスト元 IP と Pages 経由かどうかの判定
+│       ├── request_origin.py  # リクエスト元 IP と Pages 経由かどうかの判定
+│       └── session_cookie.py  # 認証 Cookie の名前・有効期間・読み取り
 ├── middleware/
 │   ├── internal_secret.py   # Cloudflare Pages を経由しない直接アクセスの拒否
 │   ├── request_id.py        # リクエスト ID 付与

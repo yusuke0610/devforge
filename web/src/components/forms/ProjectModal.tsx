@@ -313,7 +313,6 @@ export function ProjectModal({
                 onChange={(val) => updateTechStack(stackIndex, "name", val)}
                 options={techStackNamesByCategory.get(stack.category) ?? []}
                 placeholder="例: TypeScript"
-                allowCustom
                 inputRef={stackIndex === invalidStackIndex ? invalidStackRef : undefined}
                 invalid={stackIndex === invalidStackIndex}
               />

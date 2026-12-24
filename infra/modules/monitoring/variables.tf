@@ -16,4 +16,5 @@ variable "pages_domain" {
 variable "alert_email" {
   description = "アラート通知先メールアドレス。"
   type        = string
+  sensitive   = true
 }

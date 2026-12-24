@@ -12,11 +12,12 @@ from sqlalchemy.orm import Session
 from ...core.errors import ErrorCode, raise_app_error
 from ...core.messages import get_error
 from ...core.security.auth import (
-    _decode_token,
+    decode_token,
     get_current_user,
     verify_refresh_token,
 )
 from ...core.security.dependencies import limiter
+from ...core.security.session_cookie import has_session_cookie
 from ...db import get_db
 from ...models import User
 from ...repositories import UserRepository
@@ -29,7 +30,6 @@ from .oauth_flow import (
     validate_github_oauth_state,
 )
 from .token_manager import (
-    GITHUB_OAUTH_SESSION_COOKIE,
     clear_auth_cookies,
     delete_oauth_state_cookie,
     extract_refresh_token_from_session,
@@ -100,13 +100,13 @@ def logout(
     """
     # 別サイトからの要求には Cookie が付かない（SameSite=Lax）。それでも応答の Cookie 削除は
     # ブラウザーで有効になりうるため、返さない。
-    if not request.cookies.get(GITHUB_OAUTH_SESSION_COOKIE):
+    if not has_session_cookie(request):
         return
 
     token = extract_refresh_token_from_session(request)
     if token:
         try:
-            payload = _decode_token(token)
+            payload = decode_token(token)
             user_id: str | None = payload.get("sub")
             if user_id:
                 user = UserRepository(db).get_by_id(user_id)

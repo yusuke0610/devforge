@@ -167,6 +167,8 @@ make test-web       # vitest
 make build-web      # Vite ビルド
 ```
 
+> **`web/vite.config.js` が残っている場合は削除する**: 以前の `make build-web` は `vite.config.ts` から `vite.config.js` を出力していた。Vite は `.js` を先に読むため、残っていると `vite.config.ts` の変更が反映されない。`git status` に `web/vite.config.js` が出たら `rm web/vite.config.js` で消す（現在のビルドは出力しない）。
+
 ### フロントエンド E2E（Playwright）
 
 ```bash

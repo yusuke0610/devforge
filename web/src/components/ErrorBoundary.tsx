@@ -6,22 +6,27 @@ import { logger } from "../utils/logger";
 import styles from "./ErrorBoundary.module.css";
 
 type Props = { children: ReactNode };
-type State = { hasError: boolean };
+/** 画面に出すエラー ID。失敗していない間は null */
+type State = { errorId: string | null };
 
 export default class ErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false };
+  state: State = { errorId: null };
 
   static getDerivedStateFromError(): State {
-    return { hasError: true };
+    return { errorId: generateErrorId() };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    logger.error("ErrorBoundary がレンダリングエラーを捕捉しました", error, info.componentStack);
+    logger.error(
+      `ErrorBoundary がレンダリングエラーを捕捉しました (errorId=${this.state.errorId})`,
+      error,
+      info.componentStack,
+    );
   }
 
   render() {
-    if (this.state.hasError) {
-      const errorId = generateErrorId();
+    const { errorId } = this.state;
+    if (errorId !== null) {
       return (
         <div className={styles.root}>
           <div className={styles.card}>

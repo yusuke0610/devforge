@@ -73,7 +73,9 @@
       "internal_error": "サーバーエラーが発生しました。しばらくしてから再度お試しください。",
       "admin_token_not_configured": "ADMIN_TOKENが設定されていません。",
       "bearer_token_missing": "Bearerトークンがありません。",
-      "rate_limited": "リクエストが多すぎます。しばらくしてからお試しください。"
+      "rate_limited": "リクエストが多すぎます。しばらくしてからお試しください。",
+      "unhealthy": "サービスを一時的に利用できません。",
+      "direct_access_forbidden": "このURLには直接アクセスできません。"
     },
     "master_data": {
       "not_found": "{item}が見つかりません。",
