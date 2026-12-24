@@ -10,6 +10,10 @@ class DocumentAlreadyExistsError(Exception):
     """1 ユーザー 1 件のドキュメントが既に存在する。"""
 
 
+class MasterItemAlreadyExistsError(Exception):
+    """同じ名前のマスタが既に登録されている。"""
+
+
 class SingleUserDocumentRepository:
     """1ユーザー1件のドキュメント用共通リポジトリ。"""
 
@@ -87,9 +91,7 @@ class BaseMasterRepository:
         """マスタを作成する。"""
         item = self._model(name=name, sort_order=sort_order)
         self.db.add(item)
-        self.db.commit()
-        self.db.refresh(item)
-        return item
+        return self._save(item)
 
     def update(self, item_id: str, name: str, sort_order: int = 0):
         """マスタを更新する。"""
@@ -98,7 +100,18 @@ class BaseMasterRepository:
             return None
         item.name = name
         item.sort_order = sort_order
-        self.db.commit()
+        return self._save(item)
+
+    def _save(self, item: Any) -> Any:
+        """変更を確定する。同じ名前が登録済みなら MasterItemAlreadyExistsError を送出する。"""
+        try:
+            self.db.commit()
+        except IntegrityError as exc:
+            self.db.rollback()
+            # 必須項目の欠落など、重複以外の制約違反は不具合なので隠さない。
+            if "UNIQUE constraint failed" not in str(exc.orig):
+                raise
+            raise MasterItemAlreadyExistsError from exc
         self.db.refresh(item)
         return item
 

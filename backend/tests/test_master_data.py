@@ -1,5 +1,6 @@
 import os
 
+import pytest
 from app.db.seed import seed_master_data
 from app.repositories import (
     MQualificationRepository,
@@ -131,3 +132,59 @@ def test_seed_idempotent(db_session):
     count_second = len(MQualificationRepository(db_session).list_all())
     assert count_first == count_second
     assert count_first > 0
+
+
+@pytest.fixture
+def admin_headers(monkeypatch) -> dict[str, str]:
+    monkeypatch.setenv("ADMIN_TOKEN", "test-admin-token")
+    return {"Authorization": "Bearer test-admin-token"}
+
+
+@pytest.mark.parametrize(
+    ("path", "extra", "label"),
+    [
+        ("qualification", {}, "資格マスタ"),
+        ("technology-stack", {"category": "language"}, "技術スタックマスタ"),
+    ],
+)
+def test_duplicate_name_is_conflict(client, admin_headers, path, extra, label):
+    """登録済みの名前での作成・更新は、サーバーエラーではなく 409 と理由を返すこと。"""
+    url = f"/api/master-data/{path}"
+    first, second = (
+        client.post(url, json={"name": name, **extra}, headers=admin_headers).json()
+        for name in ("登録済み", "別の名前")
+    )
+
+    created = client.post(url, json={"name": "登録済み", **extra}, headers=admin_headers)
+    updated = client.put(
+        f"{url}/{second['id']}", json={"name": "登録済み", **extra}, headers=admin_headers
+    )
+
+    for response in (created, updated):
+        assert response.status_code == 409
+        assert response.json()["message"] == f"同じ名前の{label}が既に登録されています。"
+    # 失敗した操作は何も残さない
+    assert sorted(client.get(url).json(), key=lambda item: item["id"]) == sorted(
+        [first, second], key=lambda item: item["id"]
+    )
+
+
+def test_same_technology_name_in_another_category_is_allowed(client, admin_headers):
+    """技術名の重複は、カテゴリの中だけで判定すること。"""
+    url = "/api/master-data/technology-stack"
+    for category in ("language", "framework"):
+        body = {"category": category, "name": "Dart"}
+        assert client.post(url, json=body, headers=admin_headers).status_code == 201
+
+
+def test_update_without_renaming_is_allowed(client, admin_headers):
+    """名前を変えずに並び順だけ更新しても、自分自身とは重複しないこと。"""
+    url = "/api/master-data/qualification"
+    item = client.post(url, json={"name": "資格"}, headers=admin_headers).json()
+
+    response = client.put(
+        f"{url}/{item['id']}", json={"name": "資格", "sort_order": 5}, headers=admin_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()["sort_order"] == 5

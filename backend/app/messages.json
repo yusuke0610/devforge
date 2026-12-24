@@ -76,7 +76,8 @@
       "rate_limited": "リクエストが多すぎます。しばらくしてからお試しください。"
     },
     "master_data": {
-      "not_found": "{item}が見つかりません。"
+      "not_found": "{item}が見つかりません。",
+      "already_exists": "同じ名前の{item}が既に登録されています。"
     }
   },
   "success": {

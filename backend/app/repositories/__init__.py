@@ -3,6 +3,7 @@
 from .base import (
     BaseMasterRepository,
     DocumentAlreadyExistsError,
+    MasterItemAlreadyExistsError,
     SingleUserDocumentRepository,
 )
 from .master_data import MQualificationRepository, MTechnologyStackRepository
@@ -14,6 +15,7 @@ __all__ = [
     "DocumentAlreadyExistsError",
     "MQualificationRepository",
     "MTechnologyStackRepository",
+    "MasterItemAlreadyExistsError",
     "ResumeRepository",
     "SingleUserDocumentRepository",
     "UserRepository",
