@@ -8,7 +8,7 @@ interface FormCacheEntry {
   form: unknown;
   /**
    * サーバの最新スナップショット（dirty 判定の基準値）。
-   * loadLatest 成功時 / save 成功時にのみ更新する。
+   * loadLatest / save / 削除の成功時にのみ更新する。
    * 未ロード状態（load 前）は null。
    */
   baseline: unknown;
@@ -34,7 +34,7 @@ const formCacheSlice = createSlice({
       const prevBaseline = state[key]?.baseline ?? null;
       state[key] = { form, baseline: prevBaseline, documentId };
     },
-    /** baseline を更新する。サーバ同期（load / save）成功時のみ呼ぶこと。 */
+    /** baseline を更新する。サーバ同期（load / save / 削除）成功時のみ呼ぶこと。 */
     setBaseline(
       state,
       action: PayloadAction<{

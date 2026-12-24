@@ -262,6 +262,47 @@ describe("useDocumentForm", () => {
     expect(result.current.loading).toBe(false);
   });
 
+  describe("deleteDoc()", () => {
+    const saved = { id: "doc-1", title: "保存済み" };
+
+    it("空フォームを baseline にし、次の入力を未保存として扱えるようにする", async () => {
+      mockLoadLatest.mockResolvedValue(saved);
+      const { result, store } = setup({
+        cacheKey: "career",
+        deleteDocument: vi.fn().mockResolvedValue({ message: "削除しました" }),
+      });
+      await waitFor(() => expect(result.current.documentId).toBe("doc-1"));
+
+      await act(() => result.current.deleteDoc());
+
+      const empty = { form: { title: "" }, baseline: { title: "" }, documentId: null };
+      expect(result.current).toMatchObject({ ...empty, success: "削除しました", deleting: false });
+      // 離脱時の確認はキャッシュを見て判定する
+      expect(store.getState().formCache.career).toEqual(empty);
+
+      await act(async () => result.current.setForm({ title: "入力し直し" }));
+
+      expect(store.getState().formCache.career).toEqual({ ...empty, form: { title: "入力し直し" } });
+    });
+
+    it("失敗したら、入力と保存済みの内容をどちらも残す", async () => {
+      mockLoadLatest.mockResolvedValue(saved);
+      const { result } = setup({
+        deleteDocument: vi.fn().mockRejectedValue(new Error("削除できませんでした")),
+      });
+      await waitFor(() => expect(result.current.documentId).toBe("doc-1"));
+
+      await act(() => result.current.deleteDoc());
+
+      expect(result.current).toMatchObject({
+        form: { title: "保存済み" },
+        baseline: { title: "保存済み" },
+        documentId: "doc-1",
+        error: "削除できませんでした",
+      });
+    });
+  });
+
   describe("404 以外で読み込みに失敗したとき", () => {
     const serverError = new ApiError({ status: 500, message: "サーバーエラーが発生しました。" });
 

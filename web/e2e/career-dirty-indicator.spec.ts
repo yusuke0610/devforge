@@ -123,6 +123,33 @@ test.describe("職務経歴書 未保存マーク", () => {
     expect(setStateWarnings, setStateWarnings.join("\n")).toEqual([]);
   });
 
+  test("削除してから入力し直すと 🔴 が出て、閉じる前に確認される", async ({ page }) => {
+    await page.route("**/api/resumes", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ message: "職務経歴書を削除しました。" }),
+      }),
+    );
+    await page.goto("/career");
+    await waitForAuthenticatedLayout(page);
+
+    await page.getByRole("button", { name: "データを削除" }).click();
+    await page.getByRole("button", { name: "削除する" }).click();
+    const nameInput = page.getByPlaceholder("例: 山田 太郎");
+    await expect(nameInput).toHaveValue("");
+    await expect(page.getByTestId("dirty-dot")).toHaveCount(0);
+
+    await nameInput.fill("佐藤 花子");
+    await expect(page.getByTestId("dirty-dot").first()).toBeVisible();
+
+    const dialogPromise = page.waitForEvent("dialog");
+    await page.close({ runBeforeUnload: true });
+    const dialog = await dialogPromise;
+    expect(dialog.type()).toBe("beforeunload");
+    await dialog.accept();
+  });
+
   test("編集 → 🔴 表示 → 保存で消える", async ({ page }) => {
     await page.goto("/career");
     await waitForAuthenticatedLayout(page);
