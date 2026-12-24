@@ -1,10 +1,12 @@
 """
-GitHub API 呼び出し（アクセストークン交換・ユーザー情報取得）および DB upsert を担うモジュール。
+GitHub ログインの処理をつなぎ、失敗時の HTTP エラーへの変換を担うモジュール。
+
+GitHub との通信は services/auth/github_oauth.py、ユーザーの対応付けは services/auth/github_account.py が担う。
 """
 
 import logging
+from typing import NoReturn
 
-import httpx
 from fastapi import status
 from sqlalchemy.orm import Session
 
@@ -12,20 +14,51 @@ from ...core.errors import ErrorCode, raise_app_error
 from ...core.logging_utils import log_event
 from ...core.messages import get_error
 from ...core.settings import get_github_client_id, get_github_client_secret
-from ...repositories import UserRepository
-from ...schemas import TokenResponse
+from ...models import User
+from ...services.auth.github_account import resolve_github_account
+from ...services.auth.github_oauth import (
+    GitHubOAuthError,
+    GitHubUnavailableError,
+    GitHubUserInfoError,
+    fetch_github_user,
+)
 
 
-async def authenticate_github_user(
-    db: Session,
-    code: str,
-    redirect_uri: str | None = None,
-) -> TokenResponse:
-    """
-    GitHub OAuth コードを使ってユーザーを認証する。
+def _raise_oauth_failure(exc: GitHubOAuthError) -> NoReturn:
+    """GitHub OAuth の失敗をログに残し、対応する HTTP エラーを送出する。"""
+    unavailable = isinstance(exc, GitHubUnavailableError)
+    status_code = status.HTTP_502_BAD_GATEWAY if unavailable else status.HTTP_401_UNAUTHORIZED
+    log_event(
+        logging.WARNING,
+        "github_oauth_failed",
+        reason=exc.reason,
+        http_status=status_code,
+        status="failed",
+    )
+    if unavailable:
+        raise_app_error(
+            status_code=status_code,
+            code=ErrorCode.INTERNAL_ERROR,
+            message=get_error("auth.github_unavailable"),
+            action="時間をおいてもう一度ログインしてください",
+        )
+    message_key = (
+        "auth.github_user_info_failed"
+        if isinstance(exc, GitHubUserInfoError)
+        else "auth.github_oauth_failed"
+    )
+    raise_app_error(
+        status_code=status_code,
+        code=ErrorCode.AUTH_REQUIRED,
+        message=get_error(message_key),
+        action="GitHub ログインをやり直してください",
+    )
 
-    アクセストークン交換 → GitHub ユーザー情報取得 → DB upsert の順に処理する。
-    認可リクエストで redirect_uri を指定した場合は同じ値を渡すこと。
+
+async def authenticate_github_user(db: Session, code: str, redirect_uri: str) -> User:
+    """GitHub OAuth コードを使ってユーザーを認証する。初回ログインならユーザーを作成する。
+
+    redirect_uri は認可リクエストで指定したものと同じ値を渡すこと。
     """
     client_id = get_github_client_id()
     client_secret = get_github_client_secret()
@@ -37,67 +70,14 @@ async def authenticate_github_user(
             action="システム管理者に連絡してください",
         )
 
-    token_payload: dict = {
-        "client_id": client_id,
-        "client_secret": client_secret,
-        "code": code,
-    }
-    if redirect_uri:
-        token_payload["redirect_uri"] = redirect_uri
-
-    async with httpx.AsyncClient() as client:
-        # アクセストークンの交換
-        token_resp = await client.post(
-            "https://github.com/login/oauth/access_token",
-            json=token_payload,
-            headers={"Accept": "application/json"},
+    try:
+        github_user = await fetch_github_user(
+            client_id=client_id,
+            client_secret=client_secret,
+            code=code,
+            redirect_uri=redirect_uri,
         )
-        token_data = token_resp.json()
-        access_token = token_data.get("access_token")
-        if not access_token:
-            log_event(
-                logging.WARNING,
-                "github_oauth_failed",
-                # GitHub が返す固定のコード（bad_verification_code / redirect_uri_mismatch 等）
-                reason=token_data.get("error", "unknown"),
-                http_status=status.HTTP_401_UNAUTHORIZED,
-                status="failed",
-            )
-            raise_app_error(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                code=ErrorCode.AUTH_REQUIRED,
-                message=get_error("auth.github_oauth_failed"),
-                action="GitHub ログインをやり直してください",
-            )
+    except GitHubOAuthError as exc:
+        _raise_oauth_failure(exc)
 
-        # GitHub ユーザー情報の取得
-        user_resp = await client.get(
-            "https://api.github.com/user",
-            headers={
-                "Authorization": f"Bearer {access_token}",
-                "Accept": "application/vnd.github+json",
-            },
-        )
-        github_user = user_resp.json()
-
-    github_id = github_user.get("id")
-    github_login = github_user.get("login")
-    if not github_id or not github_login:
-        raise_app_error(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            code=ErrorCode.AUTH_REQUIRED,
-            message=get_error("auth.github_user_info_failed"),
-            action="GitHub ログインをやり直してください",
-        )
-
-    # DB upsert
-    repo = UserRepository(db)
-    user = repo.get_by_github_id(github_id)
-    if not user:
-        user = repo.create_github_user(
-            username=github_login,
-            github_id=github_id,
-        )
-        log_event(logging.INFO, "github_user_created", user_id=user.id)
-
-    return TokenResponse(username=user.username, is_github_user=True)
+    return resolve_github_account(db, github_user)

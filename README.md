@@ -1,7 +1,7 @@
 # DevForge
 
 職務経歴書を入力し、PDF / Markdown として出力（ビルド）するWebアプリケーションです。
-手持ちの PDF 経歴書を AI で読み取ってフォームへ流し込むこともできます（ADR-0027 で機能を「入力 → 出力」に絞り込み）。
+手持ちの PDF / Markdown を横に表示し、選んだ文字を入力欄へ流し込めます。機能は「入力 → 出力」に絞っています（ADR-0027 / ADR-0029）。
 
 ## ドキュメント
 
@@ -22,11 +22,10 @@
 - **職務経歴書**: 氏名、職務要約、自己PR、職務経歴、技術スタック、資格の入力と PDF / Markdown 出力
 - フォーム入力状態を Redux でページ遷移間に保持（入力途中で別ページに移動しても失われない）
 
-### PDF 経歴書の取り込み（AI）
-- 手持ちの PDF 経歴書（テキスト埋め込み PDF）をアップロードし、AI で構造化抽出してフォームに反映（ADR-0024）
-- 抽出結果はフォームの入力状態にのみ反映し、保存はユーザーが明示的に実行（取り込み自体は DB を更新しない）
-- モデルは Claude Haiku 固定（本番は Vertex AI 経由 / ADR-0023）。ローカル開発では Ollama でオフライン実行可能（`LLM_LOCAL_OLLAMA`）
-- AI チャットによる文章改善提案、GitHub 連携（スキル推論・経歴書ドラフト生成）、通知は ADR-0027 で撤去済み
+### 手持ちのファイルからの取り込み補助
+- 手持ちの PDF / Markdown をフォームの右側に表示し、選んだ文字を入力欄へ流し込む
+- 処理はブラウザ内で完結し、ファイルをサーバーへ送らない（AI も使わない）
+- AI による自動入力は ADR-0029、AI チャット・GitHub 連携・通知は ADR-0027 で撤去済み
 
 ## 技術スタック
 
@@ -34,10 +33,9 @@
 |---|---|
 | フロントエンド | React 19, TypeScript, Vite, Redux Toolkit, react-pdf, marked |
 | バックエンドAPI | Python 3.13, FastAPI, SQLAlchemy, Pydantic |
-| AI / LLM | Anthropic Claude Haiku（Vertex AI 経由・ADR-0023）、ローカルは Ollama |
 | データベース | Turso (libSQL / SQLite 互換、`sqlalchemy-libsql`) |
 | 認証 | GitHub OAuth, JWT Cookie (PyJWT / RS256) |
-| PDF | 出力: WeasyPrint / 取り込み時のテキスト抽出: pypdf |
+| PDF | 出力: WeasyPrint / 原本の表示: react-pdf（pdf.js） |
 | インフラ | GCP (Cloud Run, Artifact Registry, Secret Manager), Turso, Cloudflare Pages |
 | IaC | OpenTofu（モジュール構成、マルチ環境） |
 | CI/CD | GitHub Actions |
@@ -86,10 +84,6 @@ graph TB
             Secrets["ADMIN_TOKEN<br/>JWT_PRIVATE_KEY / JWT_PUBLIC_KEY<br/>INTERNAL_SECRET<br/>TURSO_AUTH_TOKEN<br/>GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET"]
         end
 
-        subgraph "Vertex AI"
-            Claude["Claude Haiku<br/>（PDF 経歴書の読み取り）"]
-        end
-
         subgraph "IAM"
             SA["サービスアカウント<br/>devforge-{env}-run"]
         end
@@ -106,11 +100,9 @@ graph TB
     CloudRun -->|"libsql HTTPS"| TursoDB
     CloudRun -->|"シークレット取得"| Secrets
     CloudRun -->|"ログイン時のユーザー情報取得"| GitHubOAuth
-    CloudRun -->|"経歴の抽出"| Claude
     AR -->|"イメージ pull"| CloudRun
     SA -->|"実行権限"| CloudRun
     SA -->|"secretAccessor"| Secrets
-    SA -->|"aiplatform.user"| Claude
 ```
 
 ## 使用 OSS / ライセンス表記

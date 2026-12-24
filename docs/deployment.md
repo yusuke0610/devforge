@@ -44,17 +44,7 @@ gcloud storage buckets create gs://devforge-tfstate-${ENV} \
 gcloud iam service-accounts create devforge-github-deploy
 ```
 
-### 2. Claude の利用を申請する（Vertex AI Model Garden）
-
-PDF 取り込みは Vertex AI 経由で Claude を使います（ADR-0015）。API の有効化とは別に、**GCP プロジェクトごとにモデルの利用申請が必要で、OpenTofu では自動化できません**。済んでいないと PDF 取り込みだけが 502 で失敗します。
-
-1. Google Cloud コンソールで対象のプロジェクトを選び、Vertex AI の Model Garden を開く
-2. `Claude Haiku 4.5` を検索して開き、「有効にする」から申請フォームに入力して規約に同意する
-3. モデルのページで、`asia-southeast1`（Singapore。`VERTEX_ANTHROPIC_LOCATION` の既定値）で使えることを確認する
-
-使うモデルの正本は `backend/app/services/agent/model_catalog.py` です。モデルを変えたときは、新しいモデルでも申請してください。
-
-### 3. OpenTofu でインフラを作る
+### 2. OpenTofu でインフラを作る
 
 CLI は Nix devshell の `tofu` を使います。先に次の値を環境変数で渡します。
 
@@ -83,7 +73,7 @@ nix develop --command tofu plan
 nix develop --command tofu apply
 ```
 
-初回の Cloud Run は公開の hello イメージで起動します。アプリのイメージは手順 5 で反映されます。
+初回の Cloud Run は公開の hello イメージで起動します。アプリのイメージは手順 4 で反映されます。
 
 #### シークレットの値を登録する
 
@@ -93,7 +83,7 @@ Cloud Run が常に参照するもの（正本: `infra/modules/cloud_run/main.tf
 |---|---|
 | `devforge-<env>-jwt-private-key` / `devforge-<env>-jwt-public-key` | `make generate-keys` で生成した鍵の組 |
 | `devforge-<env>-admin-token` | `openssl rand -hex 32` |
-| `devforge-<env>-internal-secret` | `openssl rand -hex 32`。**同じ値を手順 4 で Cloudflare Pages にも登録する** |
+| `devforge-<env>-internal-secret` | `openssl rand -hex 32`。**同じ値を手順 3 で Cloudflare Pages にも登録する** |
 | `devforge-<env>-turso-auth-token` | `turso db tokens create devforge-<env>`（[data-model.md](./data-model.md)「Turso セットアップ」） |
 | `devforge-<env>-github-client-id` / `devforge-<env>-github-client-secret` | 環境ごとに登録した GitHub OAuth App の値 |
 
@@ -101,15 +91,15 @@ Cloud Run が常に参照するもの（正本: `infra/modules/cloud_run/main.tf
 # 値は引数に書かず標準入力から渡す（シェルの履歴に残さない）。末尾の改行は値に含めない
 openssl rand -hex 32 | tr -d '\n' | gcloud secrets versions add devforge-${ENV}-admin-token --data-file=-
 
-# 登録した値を後から取り出す（手順 4 で internal-secret を Pages に登録するときなど）
+# 登録した値を後から取り出す（手順 3 で internal-secret を Pages に登録するときなど）
 gcloud secrets versions access latest --secret=devforge-${ENV}-internal-secret
 ```
 
 GitHub OAuth App の Authorization callback URL は `<配信 URL>/github/callback` です。
 
-### 4. Cloudflare Pages と GitHub を設定する
+### 3. Cloudflare Pages と GitHub を設定する
 
-1. Cloudflare ダッシュボードの Pages プロジェクト → Settings → Environment Variables に `INTERNAL_SECRET` を登録する（手順 3 と同じ値。無いと API がすべて 403 になる）
+1. Cloudflare ダッシュボードの Pages プロジェクト → Settings → Environment Variables に `INTERNAL_SECRET` を登録する（手順 2 と同じ値。無いと API がすべて 403 になる）
 2. GitHub Secrets に、環境ごとの GCP の鍵と Cloud Run の URL（上の表）、全環境共通の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` を登録する
 
 ```bash
@@ -117,7 +107,7 @@ GitHub OAuth App の Authorization callback URL は `<配信 URL>/github/callbac
 gcloud run services describe devforge-${ENV} --region ${REGION} --format "value(status.url)"
 ```
 
-### 5. アプリをデプロイする
+### 4. アプリをデプロイする
 
 リポジトリ変数 `DEPLOY_ENABLED` を `true` にし（「自動デプロイの有効化・停止」を参照）、対象ブランチへ push します。`prod` の前に `stg` で動作を確認してください。
 
@@ -141,9 +131,8 @@ gcloud run deploy devforge-${ENV} --image ${IMAGE} --region ${REGION}
 |---|---|---|
 | `Error 403: ... is disabled` | GCP API が未有効 | `gcloud services enable <API名>` |
 | `exec format error` | arm64 でビルドしたイメージを配備した | CI（amd64）でビルドし直す |
-| Cloud Run が `secret ... versions/latest was not found` で起動しない | シークレットの値が未登録 | 手順 3 の表のシークレットをすべて登録する |
-| API がすべて 403 になる | Cloudflare Pages の `INTERNAL_SECRET` が未登録、または値が不一致 | 手順 4 の値を Secret Manager と揃える |
-| PDF 取り込みだけが 502 になる | Claude の利用申請が未完了 | 手順 2 を実施する |
+| Cloud Run が `secret ... versions/latest was not found` で起動しない | シークレットの値が未登録 | 手順 2 の表のシークレットをすべて登録する |
+| API がすべて 403 になる | Cloudflare Pages の `INTERNAL_SECRET` が未登録、または値が不一致 | 手順 3 の値を Secret Manager と揃える |
 | `deletion protection is enabled` | OpenTofu destroy 時 | リソースの `deletion_protection = false` に変更 → `apply` → `destroy` |
 
 ## インフラ構成（OpenTofu）

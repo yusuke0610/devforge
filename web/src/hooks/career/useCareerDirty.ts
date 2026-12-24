@@ -5,7 +5,7 @@ import type {
   CareerExperienceForm,
   CareerFormState,
   CareerProjectForm,
-} from "../../payloadBuilders";
+} from "../../formTypes";
 import type { ResumeQualificationItem } from "../../api/types";
 import { isDeepEqual } from "../../utils/deepEqual";
 

@@ -7,30 +7,6 @@
  * このファイルはその機械的ミラー。直接編集しても次回生成で上書きされる。
  */
 export interface paths {
-    "/api/agent/resume-import/pdf": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Import Resume Pdf
-         * @description 手持ちの PDF 経歴書を構造化抽出し、フォーム注入用 payload を返す（ADR-0024）。
-         *
-         *     テキスト埋め込み PDF のみ対応（スキャン PDF は 422 で案内）。抽出は Claude Haiku で
-         *     行い、DB は更新しない（ADR-0010）。結果はフロントがフォーム state へ注入 → ユーザー
-         *     確認 → 既存の保存 API を呼ぶ。abuse 防止は日次レート制限（#521 / ADR-0023）。
-         */
-        post: operations["import_resume_pdf_api_agent_resume_import_pdf_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/master-data/qualification": {
         parameters: {
             query?: never;
@@ -334,11 +310,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** Body_import_resume_pdf_api_agent_resume_import_pdf_post */
-        Body_import_resume_pdf_api_agent_resume_import_pdf_post: {
-            /** File */
-            file: string;
-        };
         /**
          * Client
          * @description ユーザ（常駐先/クライアント企業）。
@@ -580,74 +551,6 @@ export interface components {
             /** Self Pr */
             self_pr: string;
         };
-        /**
-         * ResumeImportExperience
-         * @description PDF から抽出した職歴 1 件（フラット / ADR-0024 v1）。
-         *
-         *     日付は YYYY-MM か空文字。``is_current=False`` で ``end_date`` が空なら、終了日を
-         *     読み取れなかったことを表す。フォーム注入用のため全フィールド任意（欠落は空文字）。深いネスト（clients /
-         *     projects / periods / technology_stacks）は v1 では抽出せず、ユーザーがフォームで追記する。
-         */
-        ResumeImportExperience: {
-            /**
-             * Business Description
-             * @default
-             */
-            business_description: string;
-            /**
-             * Company
-             * @default
-             */
-            company: string;
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /**
-             * End Date
-             * @default
-             */
-            end_date: string;
-            /**
-             * Is Current
-             * @default false
-             */
-            is_current: boolean;
-            /**
-             * Start Date
-             * @default
-             */
-            start_date: string;
-        };
-        /**
-         * ResumeImportResponse
-         * @description 手持ち PDF 経歴書の抽出結果（ADR-0024）。
-         *
-         *     Resume 互換のフォーム注入用 payload。保存契約（schemas/resume.py の strict な
-         *     バリデーション）とは分離し、抽出できた分だけを返す（全フィールド任意・欠落は空）。
-         *     DB は更新せず、フロントがフォーム state へ注入 → ユーザー確認 → 既存の保存 API を呼ぶ。
-         *     email 等の未抽出フィールドはフォームでユーザーが補完する。
-         */
-        ResumeImportResponse: {
-            /**
-             * Career Summary
-             * @default
-             */
-            career_summary: string;
-            /** Experiences */
-            experiences?: components["schemas"]["ResumeImportExperience"][];
-            /**
-             * Full Name
-             * @default
-             */
-            full_name: string;
-            /**
-             * Self Pr
-             * @default
-             */
-            self_pr: string;
-        };
         /** ResumeQualificationItem */
         ResumeQualificationItem: {
             /** Acquired Date */
@@ -803,39 +706,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    import_resume_pdf_api_agent_resume_import_pdf_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_import_resume_pdf_api_agent_resume_import_pdf_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResumeImportResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_items_api_master_data_qualification_get: {
         parameters: {
             query?: never;

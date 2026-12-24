@@ -45,18 +45,18 @@ def validate_jwt_key_pair() -> None:
         ) from e
 
 
-def create_access_token(username: str) -> str:
-    """短命のアクセストークン（15分）を生成する。"""
+def create_access_token(user_id: str) -> str:
+    """短命のアクセストークン（15分）を生成する。識別子には変わらない内部 ID を使う（ADR-0030）。"""
     expire = datetime.now(timezone.utc) + timedelta(minutes=_ACCESS_TOKEN_EXPIRE_MINUTES)
-    payload = {"sub": username, "type": "access", "exp": expire}
+    payload = {"sub": user_id, "type": "access", "exp": expire}
     return jwt.encode(payload, get_jwt_private_key(), algorithm=_ALGORITHM)
 
 
-def create_refresh_token(username: str) -> tuple[str, str]:
+def create_refresh_token(user_id: str) -> tuple[str, str]:
     """長命のリフレッシュトークン（7日）を生成する。jti（UUID）を埋め込み (token, jti) を返す。"""
     jti = str(uuid.uuid4())
     expire = datetime.now(timezone.utc) + timedelta(days=_REFRESH_TOKEN_EXPIRE_DAYS)
-    payload = {"sub": username, "type": "refresh", "exp": expire, "jti": jti}
+    payload = {"sub": user_id, "type": "refresh", "exp": expire, "jti": jti}
     return jwt.encode(payload, get_jwt_private_key(), algorithm=_ALGORITHM), jti
 
 
@@ -91,17 +91,17 @@ def _decode_token(token: str) -> dict:
 
 
 def verify_refresh_token(token: str) -> tuple[str, str]:
-    """リフレッシュトークンを検証し、(username, jti) を返す。DB 照合は行わない。"""
+    """リフレッシュトークンを検証し、(user_id, jti) を返す。DB 照合は行わない。"""
     payload = _decode_token(token)
     if payload.get("type") != "refresh":
         _raise_auth_failed("refresh_wrong_type")
-    username: str | None = payload.get("sub")
-    if not username:
+    user_id: str | None = payload.get("sub")
+    if not user_id:
         _raise_auth_failed("refresh_missing_sub")
     jti: str | None = payload.get("jti")
     if not jti:
         _raise_auth_failed("refresh_missing_jti")
-    return username, jti
+    return user_id, jti
 
 
 def get_current_user(
@@ -130,13 +130,13 @@ def get_current_user(
     payload = _decode_token(token)
     if payload.get("type") != "access":
         _raise_auth_failed("access_wrong_type")
-    username: str | None = payload.get("sub")
-    if not username:
+    user_id: str | None = payload.get("sub")
+    if not user_id:
         _raise_auth_failed("access_missing_sub")
 
     from ...repositories import UserRepository
 
-    user = UserRepository(db).get_by_username(username)
+    user = UserRepository(db).get_by_id(user_id)
     if not user:
         _raise_auth_failed(
             "user_not_found",

@@ -1,13 +1,13 @@
 import { CAPITAL_UNITS } from "../../../constants";
-import type { CareerExperienceFieldKey, ClientMutationHandlers } from "../../../formTypes";
+import type {
+  CareerExperienceFieldKey,
+  CareerExperienceForm,
+  CareerProjectForm,
+  ClientMutationHandlers,
+} from "../../../formTypes";
 import type { ExperienceDirty } from "../../../hooks/career/useCareerDirty";
 import { useFocusOnMatch } from "../../../hooks/useFocusOnMatch";
-import {
-  validateDateRange,
-  type CareerExperienceForm,
-  type CareerFieldLocator,
-  type CareerProjectForm,
-} from "../../../payloadBuilders";
+import { validateDateRange, type CareerFieldLocator } from "../../../validation/careerValidation";
 import { UI_MESSAGES } from "../../../constants/messages";
 import shared from "../../../styles/shared.module.css";
 import styles from "../CareerResumeForm.module.css";

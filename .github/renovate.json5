@@ -50,7 +50,7 @@
     {
       // Python (backend/pyproject.toml [project.dependencies] + uv.lock / ADR-0021 Phase 0):
       // == 完全固定を維持して版上げ PR を出す。pep621 manager が pyproject を更新し、
-      // uv.lock も同一 PR で追従する。CVE コメント付き行（anthropic / starlette 等）も対象。
+      // uv.lock も同一 PR で追従する。CVE コメント付き行（starlette 等）も対象。
       matchManagers: ["pep621"],
       rangeStrategy: "pin",
     },

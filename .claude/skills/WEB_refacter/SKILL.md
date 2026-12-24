@@ -124,7 +124,7 @@ description: Use when reviewing or planning refactors for the DevForge React web
 1. 状態管理を含むロジック → `src/hooks/` の新規フック
 2. 純粋関数・文字列変換・日付処理 → `src/utils/`
 3. API クライアントの共通パターン → `src/api/client.ts` のラッパー
-4. フォーム入出力変換 → `src/formMappers.ts` / `src/payloadBuilders.ts`
+4. フォーム入出力変換 → `src/formMappers.ts` / `src/payloadBuilders.ts`（入力検証は `src/validation/`）
 5. 共通 UI コンポーネント → `src/components/ui/`
 6. 型定義 → API の型は `src/api/types.ts`（生成型の再エクスポート）、フォームの型は `src/formTypes.ts`
 
@@ -135,7 +135,7 @@ description: Use when reviewing or planning refactors for the DevForge React web
 - `pages/` が本当に薄いか
 - `components/` が feature 単位でまとまっているか
 - `hooks/` が generic hook と feature hook で混ざっていないか
-- `api/`, `types`, `payloadBuilders`, `formMappers` の責務境界が適切か
+- `api/`, `types`, `payloadBuilders`, `formMappers`, `validation/` の責務境界が適切か
 - CSS Module が component 境界と一緒に保守しやすく配置されているか
 
 構成変更を提案するときは、以下をセットで出してください。

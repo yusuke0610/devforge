@@ -7,7 +7,7 @@ paths:
 
 ## TDD 対象の判定（最初に確認）
 
-変更する実装ファイルが `web/stryker.conf.json` の `mutate`（`!` 除外込み）に該当する場合（utils / hooks / formMappers / payloadBuilders / store slice 等の決定論的ロジック層）、**テストを先に書く TDD ワークフローが必須**。手順は `.claude/rules/common/tdd.md`（正本）に従うこと（ADR-0019。`make lint-tdd` が CI で検証する）。該当しない変更は以下のトリガーベース方針に従う。
+変更する実装ファイルが `web/stryker.conf.json` の `mutate`（`!` 除外込み）に該当する場合（utils / hooks / formMappers / payloadBuilders / validation / store slice 等の決定論的ロジック層）、**テストを先に書く TDD ワークフローが必須**。手順は `.claude/rules/common/tdd.md`（正本）に従うこと（ADR-0019。`make lint-tdd` が CI で検証する）。該当しない変更は以下のトリガーベース方針に従う。
 
 ## いつテストを書く・回すか（トリガー）
 
@@ -15,7 +15,7 @@ paths:
 
 - **新規フック追加**: 必ず `*.test.ts` を作成（loading / success / error の 3 パス最低限）
 - **既存フックの契約変更**: 戻り値・副作用が変わる場合、既存 `*.test.ts` の assert を見直す
-- **payloadBuilders / formMappers の変更**: `payloadBuilders.test.ts` を更新（vitest）
+- **payloadBuilders / formMappers / validation の変更**: 同名の `*.test.ts` を更新（vitest）
 - **api/client.ts の変更**: `api/client.test.ts` を更新（401 リダイレクト、Cookie 認証の挙動）
 - **コンポーネント追加**: ロジックを含むものはテストを追加。表示のみのものは省略可
 

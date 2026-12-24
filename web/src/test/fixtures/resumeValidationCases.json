@@ -1,0 +1,46 @@
+{
+  "email": [
+    { "value": "yamada@example.com", "valid": true },
+    { "value": "yamada.taro+job@mail.example.co.jp", "valid": true },
+    { "value": "  yamada@example.com  ", "valid": true },
+    { "value": "", "valid": false },
+    { "value": "　", "valid": false },
+    { "value": "not-an-email", "valid": false },
+    { "value": "foo@bar", "valid": false },
+    { "value": "a@b.", "valid": false },
+    { "value": "no domain.com", "valid": false },
+    { "value": "yama da@example.com", "valid": false },
+    { "value": "yamada@@example.com", "valid": false },
+    { "value": "yamada@example.com\nx@example.com", "valid": false }
+  ],
+  "github_url": [
+    { "value": "", "valid": true },
+    { "value": "  ", "valid": true },
+    { "value": "https://github.com/yamada", "valid": true },
+    { "value": "  https://github.com/yamada  ", "valid": true },
+    { "value": "http://github.com/yamada", "valid": false },
+    { "value": "https://gitlab.com/yamada", "valid": false },
+    { "value": "github.com/yamada", "valid": false },
+    { "value": "https://github.com", "valid": false },
+    { "value": "https://github.com.example.com/yamada", "valid": false },
+    { "value": "HTTPS://github.com/yamada", "valid": false }
+  ],
+  "period": [
+    { "start_date": "2021-04", "end_date": "2024-03", "is_current": false, "valid": true },
+    { "start_date": "2024-04", "end_date": "2024-04", "is_current": false, "valid": true },
+    { "start_date": "2021-04", "end_date": "", "is_current": true, "valid": true },
+    { "start_date": "2021-04", "end_date": "2024-03", "is_current": true, "valid": true },
+    { "start_date": "", "end_date": "2024-03", "is_current": false, "valid": false },
+    { "start_date": "", "end_date": "", "is_current": true, "valid": false },
+    { "start_date": "2021-04", "end_date": "", "is_current": false, "valid": false },
+    { "start_date": "2024-04", "end_date": "2021-03", "is_current": false, "valid": false },
+    { "start_date": "2024-13", "end_date": "", "is_current": true, "valid": false },
+    { "start_date": "2024-00", "end_date": "", "is_current": true, "valid": false },
+    { "start_date": "2024-4", "end_date": "", "is_current": true, "valid": false },
+    { "start_date": "2024/04", "end_date": "", "is_current": true, "valid": false },
+    { "start_date": "2024-04-01", "end_date": "", "is_current": true, "valid": false },
+    { "start_date": "0999-04", "end_date": "", "is_current": true, "valid": false },
+    { "start_date": "２０２４-04", "end_date": "", "is_current": true, "valid": false },
+    { "start_date": "2021-04", "end_date": "2024-13", "is_current": false, "valid": false }
+  ]
+}

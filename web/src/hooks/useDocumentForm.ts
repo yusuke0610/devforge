@@ -9,6 +9,7 @@ import {
   setCache,
   type FormCacheKey,
 } from "../store/formCacheSlice";
+import { isApiError } from "../utils/appError";
 
 export type UseDocumentFormOptions<FormState, Payload, Response extends { id: string }> = {
   createInitialForm: () => FormState;
@@ -65,6 +66,11 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
   const [loading, setLoading] = useState(!cached && !skipLoad);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  /** 読み込みに失敗した理由。既存データの有無が分からないため、この間は編集・保存させない。 */
+  const [loadFailure, setLoadFailure] = useState<string | null>(null);
+  // 読み込み中にセッションが切れると匿名モードに切り替わる。匿名モードは読み込みを必要としない。
+  const loadError = skipLoad ? null : loadFailure;
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -151,8 +157,12 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
         setFormRaw(mapped);
         updateCache(mapped, latest.id);
         commitBaseline(mapped);
-      } catch {
+      } catch (e) {
         if (!active) return;
+        if (!isApiError(e) || e.status !== 404) {
+          setLoadFailure(e instanceof Error ? e.message : FALLBACK_MESSAGES.LOAD);
+          return;
+        }
         // DB に未登録（404）のユーザー向け: 初期空フォームを baseline として確定する。
         // これにより以後のユーザー編集はすべて baseline との差分として検出され、
         // 各フィールド・配下要素（プロジェクト等）の未保存マークが正しく表示される。
@@ -169,7 +179,14 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
     // インライン関数生成のたびに再 fetch しない（無限ループの原因になる）。
     // createInitialForm は catch 経路でしか参照されないため、最新値を見る必要は実用上ない。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadLatest, mapResponseToForm, updateCache, commitBaseline, skipLoad]);
+  }, [loadLatest, mapResponseToForm, updateCache, commitBaseline, skipLoad, loadAttempt]);
+
+  /** 読み込みに失敗したあと、もう一度読み込む。 */
+  const reload = useCallback(() => {
+    setLoadFailure(null);
+    setLoading(true);
+    setLoadAttempt((n) => n + 1);
+  }, []);
 
   const saveButtonText = useMemo(() => {
     if (saving) return UI_MESSAGES.FORM_SAVING;
@@ -182,6 +199,10 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
    * 成功で true、失敗で false を返す（呼び出し側が成否に応じてドラフト破棄を判断できる）。
    */
   const save = async (overrideForm?: FormState): Promise<boolean> => {
+    if (loadError) {
+      setError(loadError);
+      return false;
+    }
     setSaving(true);
     setError(null);
     setSuccess(null);
@@ -243,6 +264,8 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
     baseline,
     documentId,
     loading,
+    loadError,
+    reload,
     saving,
     deleting,
     error,

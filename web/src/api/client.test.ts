@@ -147,8 +147,8 @@ describe("api/client request", () => {
       "fetch",
       vi.fn().mockResolvedValue(
         makeResponse(503, {
-          code: "AGENT_LLM_ERROR",
-          message: "AI の応答取得に失敗しました。",
+          code: "RATE_LIMITED",
+          message: "リクエストが多すぎます。",
           action: "しばらく待ってから再試行してください",
           error_id: "err-1234",
         }),
@@ -156,10 +156,25 @@ describe("api/client request", () => {
     );
 
     await expect(request("/api/test")).rejects.toMatchObject({
-      code: "AGENT_LLM_ERROR",
-      message: "AI の応答取得に失敗しました。",
+      code: "RATE_LIMITED",
+      message: "リクエストが多すぎます。",
       errorId: "err-1234",
     } satisfies Partial<ApiError>);
+  });
+
+  /** 呼び出し側が 404（未登録）とそれ以外の失敗を区別できるよう、HTTP ステータスを保持すること */
+  it.each([404, 401])("%i の応答で ApiError に HTTP ステータスを保持する", async (status) => {
+    // 401 では /auth/refresh も同じ応答で失敗し、元の 401 がエラーになる
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(makeResponse(status, {})));
+
+    await expect(request("/api/test")).rejects.toMatchObject({ status });
+  });
+
+  /** 応答が無い通信失敗では HTTP ステータスが null になること */
+  it("通信失敗の場合 ApiError の HTTP ステータスは null になる", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+
+    await expect(request("/api/test")).rejects.toMatchObject({ status: null });
   });
 
   /** 503 の detail があれば汎用文言ではなく detail を返すこと */

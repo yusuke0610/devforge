@@ -19,6 +19,7 @@ from ...core.security.auth import (
 from ...core.security.dependencies import limiter
 from ...core.settings import get_callback_base_url
 from ...db import get_db
+from ...models import User
 from ...repositories import UserRepository
 from ...schemas import GitHubCallbackRequest, GitHubLoginUrlResponse, TokenResponse
 from .github_auth import authenticate_github_user
@@ -47,6 +48,11 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 logger = logging.getLogger(__name__)
 
 
+def _to_token_response(user: User) -> TokenResponse:
+    """ログイン中のユーザーを応答の形にする。"""
+    return TokenResponse(username=user.username, is_github_user=user.github_id is not None)
+
+
 @router.post("/refresh", response_model=TokenResponse)
 @limiter.limit("20/minute")
 def refresh(
@@ -63,9 +69,9 @@ def refresh(
             message=get_error("auth.login_required"),
             action="ログインし直してください",
         )
-    username, jti = verify_refresh_token(token)
+    user_id, jti = verify_refresh_token(token)
 
-    user = UserRepository(db).get_by_username(username)
+    user = UserRepository(db).get_by_id(user_id)
     if not user:
         raise_app_error(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -83,11 +89,8 @@ def refresh(
             action="ログインし直してください",
         )
 
-    set_auth_cookies(response, user.username, db)
-    return TokenResponse(
-        username=user.username,
-        is_github_user=user.github_id is not None,
-    )
+    set_auth_cookies(response, user, db)
+    return _to_token_response(user)
 
 
 @router.post("/logout", status_code=204)
@@ -104,9 +107,9 @@ def logout(
     if token:
         try:
             payload = _decode_token(token)
-            username: str | None = payload.get("sub")
-            if username:
-                user = UserRepository(db).get_by_username(username)
+            user_id: str | None = payload.get("sub")
+            if user_id:
+                user = UserRepository(db).get_by_id(user_id)
                 if user:
                     UserRepository(db).update_refresh_jti(user, None)
         except HTTPException:
@@ -118,10 +121,7 @@ def logout(
 @limiter.limit("60/minute")
 def me(request: Request, current_user=Depends(get_current_user)) -> TokenResponse:
     """現在のログインユーザー情報を返す。"""
-    return TokenResponse(
-        username=current_user.username,
-        is_github_user=current_user.github_id is not None,
-    )
+    return _to_token_response(current_user)
 
 
 @router.get("/github/login-url", response_model=GitHubLoginUrlResponse)
@@ -162,8 +162,8 @@ async def github_callback(
     frontend_url = resolve_frontend_url_from_request(request)
     callback_base = get_callback_base_url() or get_frontend_origin(frontend_url)
     redirect_uri = f"{callback_base}{GITHUB_CALLBACK_PATH}"
-    token_response = await authenticate_github_user(db, payload.code, redirect_uri)
-    set_auth_cookies(response, token_response.username, db)
+    user = await authenticate_github_user(db, payload.code, redirect_uri)
+    set_auth_cookies(response, user, db)
     # 照合済みの state Cookie を破棄（使い捨て・リプレイ防止）
     delete_oauth_state_cookie(response)
-    return token_response
+    return _to_token_response(user)

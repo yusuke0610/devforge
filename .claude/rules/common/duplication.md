@@ -59,10 +59,10 @@ CLAUDE.md にある通り「PEP8 を守るな、PEP8 を理解した上で抽象
 
 ### Frontend (React + TypeScript)
 
-1. **状態管理を含む共通ロジック** → `web/src/hooks/` の新規フック（`useDocumentForm`, `useResumeImport` パターン）
+1. **状態管理を含む共通ロジック** → `web/src/hooks/` の新規フック（`useDocumentForm`, `usePdfActions` パターン）
 2. **純粋関数 / 文字列変換 / 日付処理** → `web/src/utils/`
 3. **API クライアントの共通パターン** → `web/src/api/client.ts` のラッパー追加
-4. **フォーム入出力変換** → `web/src/formMappers.ts` / `web/src/payloadBuilders.ts`
+4. **フォーム入出力変換** → `web/src/formMappers.ts` / `web/src/payloadBuilders.ts`（入力検証は `web/src/validation/`）
 5. **共通 UI コンポーネント** → `web/src/components/ui/`（toast/, Skeleton 等の配置例）
 6. **型定義** → API の型は `web/src/api/types.ts`（生成型の再エクスポート）、フォームの型は `web/src/formTypes.ts`
 
@@ -80,6 +80,7 @@ CLAUDE.md にある通り「PEP8 を守るな、PEP8 を理解した上で抽象
 2. **環境変数名**: backend の `app/core/env_keys.py` を正本とし、infra 側 (`infra/modules/cloud_run/main.tf` の `env` ブロック) / `docker-compose.yml` / `docs/api.md` を合わせる（`docs/api.md` 以外の一致は `make lint-env-keys` が検証）
 3. **手順書 / README / docs**: 重複しがちな手順は `docs/` に正本を置き、README からはリンクで参照する
 4. **技術カテゴリの表示名**: backend の `CATEGORY_LABELS`（PDF / Markdown）と web の `careerTechnologyStackCategoryLabels`（画面）は言語境界の複製として残し、一致を `backend/tests/test_technology_category_sync.py` が検証する
+5. **入力検証の規則**（メール形式・GitHub URL・期間）: backend の `schemas/resume.py` を正本とし、web の `validation/careerValidation.ts` は即時に知らせるための複製として残す。規則を変えたら共通の入力例 `web/src/test/fixtures/resumeValidationCases.json` を更新する（両側のテストが同じ例を使い、ずれを検知する）
 
 ## 検知の運用
 

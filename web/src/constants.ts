@@ -10,7 +10,7 @@ import type {
   CareerProjectForm,
   CareerProjectPeriodForm,
   TeamMemberForm,
-} from "./payloadBuilders";
+} from "./formTypes";
 
 export const blankResumeQualification: ResumeQualificationItem = {
   acquired_date: "",

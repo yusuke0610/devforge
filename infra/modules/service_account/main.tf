@@ -28,9 +28,3 @@ resource "google_project_iam_member" "deployer_run_developer" {
   role    = "roles/run.developer"
   member  = "serviceAccount:${var.deployer_service_account_email}"
 }
-
-resource "google_project_iam_member" "aiplatform_user" {
-  project = var.project_id
-  role    = "roles/aiplatform.user"
-  member  = "serviceAccount:${google_service_account.app.email}"
-}
