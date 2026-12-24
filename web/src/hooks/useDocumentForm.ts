@@ -54,7 +54,7 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
   });
   /**
    * dirty 判定の基準値となるサーバ最新スナップショット。
-   * loadLatest / save 成功時にのみ更新し、編集中の setForm では変えない。
+   * loadLatest / save / 削除の成功時にのみ更新し、編集中の setForm では変えない。
    * 未ロード状態では null（dirty 判定側で null は「すべて未変更」として扱う）。
    */
   const [baseline, setBaselineState] = useState<FormState | null>(
@@ -246,10 +246,12 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
       setDocumentId(null);
       const initial = createInitialForm();
       setFormRaw(initial);
-      setBaselineState(null);
       if (cacheKeyRef.current) {
         dispatch(clearCache(cacheKeyRef.current));
       }
+      // 未登録（404）のときと同じく空フォームを baseline にする。
+      // null のままだと、入力し直しても未保存として扱われず、画面を閉じるときに確認が出ない。
+      commitBaseline(initial);
       setSuccess(result.message);
     } catch (deleteError) {
       const message =
