@@ -115,7 +115,7 @@ description: Use when reviewing or planning refactors for the DevForge React web
 
 - **本質的重複**（抽出すべき）: 同じデータ取得 + フォーム状態管理のロジック、同じ payload 変換、同じエラーマッピング、同じ API 呼び出しパターン、複数 component に散らばった同一 derived state
 - **偶発的重複**（抽出しない）: import 文の塊、Redux slice の boilerplate、同形の TypeScript interface 定義（変更理由が違う）、CSS Module の class 列、test の arrange-act-assert の流れ
-- **意味的重複**（jscpd では拾えない）: 別 hook で「同じデータ取得 + loading/error 管理 + キャッシュ」を別実装している、複数 component で「同じ条件分岐 + 描画」を別実装している。grep + 目視で別途探す。`useDocumentForm` / `useAsyncResource` のような既存共通フックで吸収できないか確認する
+- **意味的重複**（jscpd では拾えない）: 別 hook で「同じデータ取得 + loading/error 管理 + キャッシュ」を別実装している、複数 component で「同じ条件分岐 + 描画」を別実装している。grep + 目視で別途探す。`useDocumentForm` のような既存共通フックで吸収できないか確認する
 
 本質的重複は「3 回目で抽出（Rule of Three）」を守る。
 

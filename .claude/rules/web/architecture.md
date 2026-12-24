@@ -37,7 +37,7 @@ web/src/
 │   ├── useResumeImport.ts       # PDF 経歴書の取り込み（ADR-0024）
 │   ├── useAuthSession.ts        # 認証セッション状態
 │   ├── useTheme.ts
-│   └── career/                  # useCareerDirty / useCareerExperienceMutators / useProjectModalForm / useProjectModalState / usePhotoUpload / useImportPanelLayout / useResumeImportAssist 等
+│   └── career/                  # useCareerDirty / useCareerExperienceMutators / useProjectModalForm / useProjectModalState / useImportPanelLayout / useResumeImportAssist 等
 ├── api/
 │   ├── client.ts                # fetch ラッパー（Cookie 認証、401 ハンドリング）
 │   └── *.ts                     # ドメイン別 API モジュール（auth, resumes, master-data, download, agent（PDF 取り込み））
