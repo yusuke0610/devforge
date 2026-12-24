@@ -37,6 +37,11 @@ variable "deployer_service_account_email" {
 
 # --- アプリケーション設定 ---
 
+variable "github_repository_id" {
+  description = "デプロイを許可する GitHub リポジトリの数値 ID。"
+  type        = string
+}
+
 variable "cors_origins" {
   description = "API が許可する CORS origin（カンマ区切り）。"
   type        = string

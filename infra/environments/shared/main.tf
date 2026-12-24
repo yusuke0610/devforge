@@ -25,6 +25,10 @@ provider "turso" {
 # --------------------------------------------------------------------
 locals {
   frontend_url = "https://${var.cloudflare_pages_project_name}.pages.dev"
+
+  # デプロイを許可する GitHub リポジトリの数値 ID（公開情報）。
+  # 調べ方: gh api repos/<owner>/<repo> --jq .id
+  github_repository_id = "1138343124"
 }
 
 # --------------------------------------------------------------------
@@ -41,6 +45,7 @@ module "devforge_stack" {
   app_name                       = var.app_name
   region                         = var.region
   deployer_service_account_email = var.deployer_service_account_email
+  github_repository_id           = local.github_repository_id
 
   cors_origins        = local.frontend_url
   callback_base_url   = local.frontend_url

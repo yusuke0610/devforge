@@ -13,3 +13,13 @@ variable "deployer_service_account_email" {
   type        = string
   default     = ""
 }
+
+variable "github_repository_id" {
+  description = "デプロイを許可する GitHub リポジトリの数値 ID。"
+  type        = string
+}
+
+variable "deploy_branch" {
+  description = "この環境へのデプロイを許可するブランチ名。"
+  type        = string
+}

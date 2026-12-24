@@ -24,6 +24,7 @@
 | [ADR-0028](./0028-nix-provided-docker-runtime.md) | ローカル Docker 実行環境の Nix 提供（Docker Desktop 非依存化） | 開発プロセス / 品質 | macOS の Docker 実行環境（Colima + CLI）を devshell で提供。初回の `docker` 実行時に VM を起動し、状態はプロジェクト専用に分離 |
 | [ADR-0029](./0029-remove-ai-resume-import.md) | PDF の AI 自動入力の撤去と LLM 依存の全廃 | プロダクト / 機能整理 | 最後の LLM 機能だった PDF の自動入力と、専用の基盤（Vertex AI の権限・日次上限・Ollama）を撤去。原本ビューからの流し込み（AI 不使用）は存続 |
 | [ADR-0030](./0030-user-id-as-auth-subject.md) | ログインの識別子を内部 ID にする | 基盤 | JWT の `sub` を GitHub のユーザー名から `users.id` に変え、改名や名前の再利用があっても本人のアカウントに結びつける |
+| [ADR-0031](./0031-workload-identity-for-deploy.md) | デプロイの認証に Workload Identity 連携を使う | 基盤 | GitHub Actions から GCP への認証を、期限の無い鍵から実行ごとの短命なトークンに変え、受け付けるリポジトリとブランチを限定する |
 
 ## 全 ADR 一覧
 
@@ -62,6 +63,7 @@
 | [ADR-0028](./0028-nix-provided-docker-runtime.md) | ローカル Docker 実行環境の Nix 提供（Docker Desktop 非依存化） | Accepted | 開発プロセス / 品質 | 関連: 0021（devshell 集約を Docker まで拡張）、0014（flake.lock の追従） | P7・P6 |
 | [ADR-0029](./0029-remove-ai-resume-import.md) | PDF の AI 自動入力の撤去と LLM 依存の全廃 | Accepted | プロダクト / 機能整理 | Supersedes: 0024・0023。関連: 0027（撤去の条件を実行）、0010（再導入時に守る不変条件）、0015（Vertex 認証）。手本: 0008・0022 | P1・P2・P5・P6 |
 | [ADR-0030](./0030-user-id-as-auth-subject.md) | ログインの識別子を内部 ID にする | Accepted | 基盤 | 改訂: 0002（`sub` の中身。方式は不変） | P2・P3 |
+| [ADR-0031](./0031-workload-identity-for-deploy.md) | デプロイの認証に Workload Identity 連携を使う | Accepted | 基盤 | 関連: 0014（サプライチェーン対策）、0005（デプロイ先） | P7・P3・P6 |
 
 ## テーマ別の決定系統
 
@@ -112,9 +114,10 @@ graph LR
     B0001["0001<br/>SQLite + GCS"] -.->|"制約の起点"| B0005["0005<br/>single instance"]
     B0001 -->|"Turso 移行で廃止"| BX["(Turso / libSQL)"]
     B0002["0002<br/>JWT + Cookie 認証"] -.->|"sub を改訂"| B0030["0030<br/>識別子を内部 ID に"]
+    B0031["0031<br/>デプロイの認証を鍵なしに"]
 ```
 
-0005 の single instance 制約は当初 0001（SQLite の同時書き込み不可）に起因していた。Turso 移行で 0001 は Deprecated になったが、0005 は「コスト最適化・個人開発規模」という別の根拠で存続している。**同じ決定でも根拠が入れ替わることがある**ため、系統図は「何に依存していた判断か」を追う手がかりになる。0002 は独立した判断だが、「PII をブラウザに置かない」方針の起点として 0003 / 0011 に思想面で連なる。0030 は 0002 の方式を保ったまま、トークンに入れる識別子だけを変わらない値に改めた。
+0005 の single instance 制約は当初 0001（SQLite の同時書き込み不可）に起因していた。Turso 移行で 0001 は Deprecated になったが、0005 は「コスト最適化・個人開発規模」という別の根拠で存続している。**同じ決定でも根拠が入れ替わることがある**ため、系統図は「何に依存していた判断か」を追う手がかりになる。0002 は独立した判断だが、「PII をブラウザに置かない」方針の起点として 0003 / 0011 に思想面で連なる。0030 は 0002 の方式を保ったまま、トークンに入れる識別子だけを変わらない値に改めた。0031 は利用者のログインではなく、GitHub Actions がデプロイするときの認証を扱う独立した判断である。
 
 ### フロントエンド
 

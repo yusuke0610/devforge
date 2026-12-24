@@ -14,7 +14,7 @@ GCP への本番デプロイ手順、OpenTofu によるインフラ構成、CI/C
 | tfstate バケット | `devforge-tfstate-dev` | `devforge-tfstate-stg` | `devforge-tfstate-prod` |
 | Pages プロジェクト（配信 URL） | `devforge-dev`（`https://devforge-dev.pages.dev`） | `devforge-stg`（`https://devforge-stg.pages.dev`） | `devforge`（`https://devforge.pages.dev`） |
 | デプロイ元ブランチ | `dev` | `stg` | `main` |
-| GitHub Secrets（GCP の鍵） | `GCP_SA_KEY` | `GCP_SA_KEY_STG` | `GCP_SA_KEY_PROD` |
+| GitHub の変数（GCP の認証） | `GCP_WORKLOAD_IDENTITY_PROVIDER_DEV` | `GCP_WORKLOAD_IDENTITY_PROVIDER_STG` | `GCP_WORKLOAD_IDENTITY_PROVIDER_PROD` |
 
 ### 1. GCP の事前準備
 
@@ -38,7 +38,7 @@ gcloud services enable serviceusage.googleapis.com cloudresourcemanager.googleap
 gcloud storage buckets create gs://devforge-tfstate-${ENV} \
   --location=${REGION} --uniform-bucket-level-access
 
-# GitHub Actions がデプロイに使うサービスアカウント。権限は tofu が付与するため、
+# GitHub Actions がデプロイに使うサービスアカウント。鍵は発行しない。権限は tofu が付与するため、
 # 先に作っておくこと（terraform.tfvars の deployer_service_account_email と同じ名前）
 gcloud iam service-accounts create devforge-github-deploy
 ```
@@ -103,11 +103,15 @@ API へのリクエストは、Pages Functions（`web/functions/`）が Cloud Ru
 1. Cloudflare ダッシュボードの Pages プロジェクト → Settings → Environment Variables（Production）に次の 2 つを登録する。変更は次のデプロイから反映される
    - `CLOUD_RUN_URL`: 転送先の URL（下のコマンドで調べる）
    - `INTERNAL_SECRET`: 手順 2 と同じ値
-2. GitHub Secrets に、環境ごとの GCP の鍵（上の表）と、全環境共通の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` を登録する
+2. GitHub の変数に、環境ごとの GCP の認証先（上の表の名前）を登録する。鍵は使わない（[ADR-0031](./adr/0031-workload-identity-for-deploy.md)）
+3. GitHub Secrets に、全環境共通の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` を登録する
 
 ```bash
 # Cloud Run の URL（CLOUD_RUN_URL に登録する値）
 gcloud run services describe devforge-${ENV} --region ${REGION} --format "value(status.url)"
+
+# GCP の認証先（infra/environments/${ENV} で実行する）
+gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER_$(echo ${ENV} | tr a-z A-Z) --body "$(tofu output -raw workload_identity_provider)"
 ```
 
 ### 4. アプリをデプロイする
@@ -148,7 +152,22 @@ gcloud run deploy devforge-${ENV} --image ${IMAGE} --region ${REGION}
 | API を呼ぶと画面の HTML が返る | `web/functions/` がデプロイに含まれていない | `web` フォルダーで `npm run build` の後、`npx wrangler pages deploy dist --project-name=<Pages プロジェクト> --branch=<デプロイ元ブランチ>` を実行する（正本: `deploy.yml`） |
 | API がすべて 500 になる | Cloudflare Pages の `CLOUD_RUN_URL` が未登録 | 手順 3 の値を登録し、デプロイし直す |
 | API がすべて 403 になる | Cloudflare Pages の `INTERNAL_SECRET` が未登録、または値が不一致 | 手順 3 の値を Secret Manager と揃える |
+| デプロイの `Authenticate to GCP` が失敗する | GitHub の変数 `GCP_WORKLOAD_IDENTITY_PROVIDER_*` が未登録か誤り、または対象外のブランチから実行した | 手順 3 の値を登録する。受け付けるブランチは `terraform.tfvars` の `cloudflare_production_branch` |
+| `tofu apply` で Workload Identity プールが作成済みと言われる | 環境を削除してから 30 日間は、同じ ID のプールを作れない | 下の「削除したプールを復元する」を実施してから `apply` する |
 | `deletion protection is enabled` | OpenTofu destroy 時 | リソースの `deletion_protection = false` に変更 → `apply` → `destroy` |
+
+#### 削除したプールを復元する
+
+```bash
+gcloud iam workload-identity-pools undelete github-actions --location=global
+gcloud iam workload-identity-pools providers undelete github \
+  --workload-identity-pool=github-actions --location=global   # 削除済みでなければ不要
+
+cd infra/environments/${ENV}
+POOL=projects/${PROJECT_ID}/locations/global/workloadIdentityPools/github-actions
+tofu import 'module.devforge_stack.module.service_account.google_iam_workload_identity_pool.github[0]' ${POOL}
+tofu import 'module.devforge_stack.module.service_account.google_iam_workload_identity_pool_provider.github[0]' ${POOL}/providers/github
+```
 
 ## インフラ構成（OpenTofu）
 
@@ -178,7 +197,7 @@ infra/
 | モジュール | 概要 |
 |---|---|
 | `devforge_stack` | 下のモジュールの組み合わせと、必要な GCP API の有効化 |
-| `service_account` | Cloud Run ランタイム用のサービスアカウントと、デプロイ用アカウントへの権限付与 |
+| `service_account` | Cloud Run ランタイム用のサービスアカウント、デプロイ用アカウントへの権限付与、GitHub Actions の認証（Workload Identity 連携） |
 | `artifact_registry` | Docker イメージの Artifact Registry リポジトリ |
 | `cloud_run` | Cloud Run サービス、Secret Manager シークレット、IAM |
 | `cloudflare` | Cloudflare Pages プロジェクト |
@@ -251,7 +270,7 @@ gh variable set DEPLOY_ENABLED --body true   # 有効化（全環境共通）
 gh variable delete DEPLOY_ENABLED            # 停止
 ```
 
-有効化しただけではデプロイは始まらず、次にアプリを変更した push から反映される。再開時は、先にインフラと GitHub Secrets（`GCP_SA_KEY*` / `CLOUDFLARE_*`）が有効かを確認すること。
+有効化しただけではデプロイは始まらず、次にアプリを変更した push から反映される。再開時は、先にインフラ、GitHub の変数（`GCP_WORKLOAD_IDENTITY_PROVIDER_*`）、GitHub Secrets（`CLOUDFLARE_*`）が有効かを確認すること。
 
 ### OpenTofu 検証 CI（`.github/workflows/opentofu-ci.yml`）
 

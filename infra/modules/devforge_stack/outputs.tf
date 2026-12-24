@@ -18,6 +18,11 @@ output "cloudflare_pages_project_name" {
   value       = module.cloudflare.pages_project_name
 }
 
+output "workload_identity_provider" {
+  description = "GitHub Actions の認証に使う Workload Identity プロバイダーのリソース名。"
+  value       = module.service_account.workload_identity_provider
+}
+
 output "service_url" {
   description = "Cloud Run サービスの URL。"
   value       = module.cloud_run.service_url

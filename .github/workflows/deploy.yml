@@ -30,10 +30,11 @@ on:
         description: "Cloudflare Pages デプロイ先ブランチ"
         type: string
         required: true
-    secrets:
-      gcp_sa_key:
-        description: "Cloud Run デプロイ用 GCP サービスアカウント鍵 (JSON)"
+      workload_identity_provider:
+        description: "GCP の認証に使う Workload Identity プロバイダーのリソース名"
+        type: string
         required: true
+    secrets:
       cloudflare_api_token:
         description: "Cloudflare API トークン"
         required: true
@@ -90,6 +91,10 @@ jobs:
     # イメージビルドが Dockerfile 内 nix build（ADR-0021 Phase 3）となり、
     # docker layer cache が無い環境では構築に数分かかるため余裕を持たせる
     timeout-minutes: 30
+    permissions:
+      contents: read
+      # GCP の認証に使う短命なトークンを GitHub に発行してもらう（ADR-0031）
+      id-token: write
     env:
       PROJECT_ID: ${{ inputs.project_id }}
       REGION: ${{ inputs.region }}
@@ -111,7 +116,9 @@ jobs:
       - name: Authenticate to GCP
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         with:
-          credentials_json: ${{ secrets.gcp_sa_key }}
+          workload_identity_provider: ${{ inputs.workload_identity_provider }}
+          # 正本: infra/environments/<env>/terraform.tfvars の deployer_service_account_email
+          service_account: devforge-github-deploy@${{ inputs.project_id }}.iam.gserviceaccount.com
 
       - name: Setup gcloud
         uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
