@@ -59,7 +59,7 @@ backend/app/
 │   │   │   └── retry.py         # 呼び出し → パース → 違反時 1 回だけ再生成
 │   │   └── resume_import/       # PDF 経歴書の構造化抽出（ADR-0024）
 │   ├── markdown/                # Markdown 生成（generators / templates / utils）
-│   ├── pdf/                     # WeasyPrint による PDF 生成（generators / utils）
+│   ├── pdf/                     # WeasyPrint による PDF 生成（generators / templates）
 │   └── shared/                  # ドメイン横断の service util
 │       ├── resume_format.py     # レジュメ整形の共通ロジック（md/pdf 共有）
 │       └── sort_utils.py

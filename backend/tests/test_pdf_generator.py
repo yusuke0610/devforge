@@ -1,24 +1,7 @@
-import base64
-
 from app.services.pdf.generators.resume_generator import (
     _build_html,
     build_resume_pdf,
 )
-from app.services.pdf.utils.pdf_utils import (
-    decode_photo as _decode_photo,
-)
-from app.services.pdf.utils.pdf_utils import (
-    format_period as _format_period,
-)
-from app.services.pdf.utils.pdf_utils import (
-    parse_date_ym as _parse_date_ym,
-)
-
-
-def test_format_period_for_current() -> None:
-    # 在籍中は end_date を "" で受ける契約（format_period の docstring 準拠）。
-    period = _format_period("2022-04", "", True)
-    assert "現在" in period
 
 
 def test_build_resume_pdf_returns_pdf_bytes() -> None:
@@ -308,30 +291,3 @@ def test_build_resume_pdf_still_works_with_annotations() -> None:
     }
     pdf_bytes = build_resume_pdf(payload)
     assert pdf_bytes.startswith(b"%PDF")
-
-
-def test_parse_date_ym() -> None:
-    assert _parse_date_ym("2020-04") == ("2020", "4")
-    assert _parse_date_ym("2020-12-01") == ("2020", "12")
-    assert _parse_date_ym("") == ("", "")
-    assert _parse_date_ym("invalid") == ("", "")
-
-
-def test_decode_photo_valid() -> None:
-    # 1x1 red PNG
-    png_bytes = (
-        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01"
-        b"\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00"
-        b"\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00"
-        b"\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
-    )
-    data_url = "data:image/png;base64," + base64.b64encode(png_bytes).decode()
-    result = _decode_photo(data_url)
-    assert result is not None
-    assert result.read()[:4] == b"\x89PNG"
-
-
-def test_decode_photo_none() -> None:
-    assert _decode_photo(None) is None
-    assert _decode_photo("") is None
-    assert _decode_photo("not-a-data-url") is None
