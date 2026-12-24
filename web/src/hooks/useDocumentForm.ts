@@ -143,7 +143,11 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
   useEffect(() => {
     // キャッシュが既にある場合・匿名モード（skipLoad）の場合は API ロードをスキップ。
     // 匿名モードは空フォームで起動し、ログイン後の再マウントで初めてロードする。
-    if (cached || skipLoad) return;
+    if (cached || skipLoad) {
+      // 読み込みの途中で匿名モードになると、中断した読み込みは loading を戻さない。
+      setLoading(false);
+      return;
+    }
 
     let active = true;
     setLoading(true);
