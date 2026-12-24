@@ -98,6 +98,7 @@ backend 内で文字列リテラル `os.getenv("XXX")` を使うことは禁止�
 ### IAM 最小権限
 
 - Cloud Run のサービスアカウントには必要最小限のロールのみ付与する（`infra/modules/service_account/`）
+- サービスアカウントの鍵は発行しない。GitHub Actions からの認証は Workload Identity 連携を使う（ADR-0031）
 - 新規ロールを付与する際は「なぜそのロールが必要か」をコメントで残す
 - `roles/owner` / `roles/editor` 等の広範なロールを Cloud Run SA に付与しない
 

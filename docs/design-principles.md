@@ -141,6 +141,7 @@ CLAUDE.md の「過剰な抽象化を避ける」・`.claude/rules/common/duplic
 - [ADR-0014](./adr/0014-renovate-dependency-automation.md): 完全固定運用を維持したまま Renovate を導入。CVE 対応の後追い・更新差分の肥大化を解消
 - [ADR-0017](./adr/0017-mutation-testing-and-slack-notifications.md): 新規 workflow でも Actions の SHA ピン運用を踏襲
 - [ADR-0007](./adr/0007-openapi-typescript-codegen.md): codegen ツールチェーンも固定の対象
+- [ADR-0031](./adr/0031-workload-identity-for-deploy.md): デプロイの認証から期限の無い鍵を無くし、サプライチェーンを攻撃されたときの被害を抑える
 
 ### 例外・緊張関係
 

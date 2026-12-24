@@ -96,6 +96,9 @@ jobs:
       github.ref == 'refs/heads/dev' && github.event_name == 'push' &&
       needs.detect-changes.outputs.deploy == 'true' &&
       needs.tests.outputs.deploy_gate == 'pass'
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/deploy.yml
     with:
       # 正本: infra/environments/dev/terraform.tfvars の project_id / stack_name
@@ -105,8 +108,8 @@ jobs:
       service: ${{ vars.CLOUD_RUN_SERVICE_DEV || 'devforge-dev' }}
       cf_project: devforge-dev
       cf_branch: dev
+      workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER_DEV }}
     secrets:
-      gcp_sa_key: ${{ secrets.GCP_SA_KEY }}
       cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
@@ -119,6 +122,9 @@ jobs:
       github.ref == 'refs/heads/stg' && github.event_name == 'push' &&
       needs.detect-changes.outputs.deploy == 'true' &&
       needs.tests.outputs.deploy_gate == 'pass'
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/deploy.yml
     with:
       # 正本: infra/environments/stg/terraform.tfvars の project_id / stack_name
@@ -128,8 +134,8 @@ jobs:
       service: ${{ vars.CLOUD_RUN_SERVICE_STG || 'devforge-stg' }}
       cf_project: devforge-stg
       cf_branch: stg
+      workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER_STG }}
     secrets:
-      gcp_sa_key: ${{ secrets.GCP_SA_KEY_STG }}
       cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
@@ -142,6 +148,9 @@ jobs:
       github.ref == 'refs/heads/main' && github.event_name == 'push' &&
       needs.detect-changes.outputs.deploy == 'true' &&
       needs.tests.outputs.deploy_gate == 'pass'
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/deploy.yml
     with:
       # 正本: infra/environments/prod/terraform.tfvars の project_id / stack_name
@@ -151,7 +160,7 @@ jobs:
       service: ${{ vars.CLOUD_RUN_SERVICE_PROD || 'devforge-prod' }}
       cf_project: devforge
       cf_branch: main
+      workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER_PROD }}
     secrets:
-      gcp_sa_key: ${{ secrets.GCP_SA_KEY_PROD }}
       cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

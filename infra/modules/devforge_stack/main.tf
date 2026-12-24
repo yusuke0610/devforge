@@ -8,13 +8,16 @@
 locals {
   stack_name = "${var.app_name}-${var.environment}"
 
-  # Cloud Run / Artifact Registry / Secret Manager / Monitoring / Logging の依存 API
+  # Cloud Run / Artifact Registry / Secret Manager / Monitoring / Logging の依存 API と、
+  # GitHub Actions の認証（Workload Identity 連携）に要る API
   required_apis = [
     "artifactregistry.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",
     "monitoring.googleapis.com",
     "logging.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "sts.googleapis.com",
   ]
 }
 
@@ -34,6 +37,8 @@ module "service_account" {
   project_id                     = var.project_id
   stack_name                     = local.stack_name
   deployer_service_account_email = var.deployer_service_account_email
+  github_repository_id           = var.github_repository_id
+  deploy_branch                  = var.cloudflare_production_branch
 
   depends_on = [google_project_service.apis]
 }
