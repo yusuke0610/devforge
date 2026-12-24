@@ -65,6 +65,7 @@ mutmut は `mutants/` に app / tests / pyproject.toml をコピーし pytest �
 
 - **CI / デプロイ通知は `workflow_run`**（`workflows: ["CI"]` / `types: [completed]`）で受ける。ci.yml 側には一切手を入れず疎結合にする。workflow_run の payload にはジョブ単位の結果が無いため、jobs API（`permissions: actions: read` + runner 標準の `gh` CLI）で失敗ジョブ名・deploy ジョブ結果（再利用ワークフローは `deploy-dev / deploy-web` 形式で列挙）を補完する。
 - **依存更新通知は `pull_request_target` [opened]**: Dependabot actor の `pull_request` イベントは Actions secrets を参照できない（Dependabot secrets に分離される）ため。PR コードは checkout せず、actor をボットに限定しているため安全。
+  - **更新（2026-12-24）**: トリガーを `pull_request` [opened] に変更した。GitHub が 2026-12-02 から公開リポジトリの `pull_request_target` を既定でブロックし、起動に失敗するようになったため。Renovate の PR は同じリポジトリのブランチから作られるので、`pull_request` でも Actions secrets を参照できる。Dependabot は使っていないが、使い始めるときは Dependabot secrets にも `SLACK_WEBHOOK_URL_DEPS` を登録する。GitHub の設定で `pull_request_target` を許可する方法もあるが、base ブランチの権限で動く仕組みを残さないほうを選んだ。
 - **インジェクション対策**: PR タイトル・display_title 等の外部入力は `run` スクリプトへ直接式展開せず `env` 経由で渡し、Slack payload へは `toJSON()` でエスケープして埋め込む。
 
 ## 代替案
@@ -72,7 +73,7 @@ mutmut は `mutants/` に app / tests / pyproject.toml をコピーし pytest �
 - **mutmut ではなく cosmic-ray（backend）**: 並列実行は強いが設定が重く、pytest との統合と結果の可読性（`mutmut browse` / `export-cicd-stats`）で mutmut が優位。
 - **PR ごとの差分ミューテーション（incremental）**: 検出は早いが実行時間が PR CI を直撃する。まず週次で baseline を作る方が導入コストが低い。
 - **通知を ci.yml 内のジョブとして追加**: workflow_run より実装が単純だが、ci.yml / test.yml（再利用ワークフロー）に secrets 配線が増え、通知都合の変更が CI 本体の変更履歴に混ざる。疎結合な workflow_run を採用。
-- **DEPS 通知を `pull_request` トリガーで実装**: Dependabot の secrets 分離で Webhook が参照できず不成立。
+- **DEPS 通知を `pull_request` トリガーで実装**: Dependabot の secrets 分離で Webhook が参照できず不成立。（2026-12-24 に採用へ変更。理由は「通知の実装方式」の更新を参照）
 - **Slack App（chat.postMessage）方式**: チャンネル増減に強いが Bot トークン管理が必要。まず Incoming Webhook のチャンネル分割で開始し、必要になれば移行する。
 
 ## トレードオフ・既知のリスク

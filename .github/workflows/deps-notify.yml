@@ -1,15 +1,15 @@
 # Renovate / Dependabot が依存更新 PR を起票したら SLACK_WEBHOOK_URL_DEPS へ通知する（ADR-0017）。
 #
-# pull_request_target を使う理由: Dependabot が actor の pull_request イベントは
-# Actions secrets ではなく Dependabot secrets しか参照できず Webhook が空になる。
-# pull_request_target は base ブランチのコンテキストで実行され通常の secrets を参照できる。
-# PR のコードは一切 checkout / 実行せず（イベントペイロードの文字列のみ扱う）、
-# actor をボットに限定しているため pull_request_target でも安全。
+# pull_request を使う理由: pull_request_target は 2026-12-02 から、公開リポジトリでは
+# GitHub が既定でブロックし、起動に失敗する。Renovate の PR は同じリポジトリのブランチから
+# 作られるため、pull_request でも Actions secrets を参照できる。
+# Dependabot の PR は Dependabot secrets しか参照できない。使い始めるときは、
+# SLACK_WEBHOOK_URL_DEPS をそちらにも登録する。
 # PR タイトル等の外部入力は run 内に直接式展開せず env 経由で渡す（インジェクション対策）。
 name: Deps Notify
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened]
 
 permissions:

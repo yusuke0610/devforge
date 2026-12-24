@@ -132,7 +132,7 @@ CI 定義: `.github/workflows/ci.yml`
 | `SLACK_WEBHOOK_URL_CI` | 通常 CI の失敗のみ | `notify.yml`（workflow_run） |
 | `SLACK_WEBHOOK_URL_DEPLOY` | Cloud Run / Cloudflare Pages デプロイ結果（成功・失敗とも） | `notify.yml`（workflow_run） |
 | `SLACK_WEBHOOK_URL_QUALITY` | ミューテーションテスト結果（score が閾値未満で ⚠️ 強調） | `mutation.yml` |
-| `SLACK_WEBHOOK_URL_DEPS` | Renovate / Dependabot の PR 起票 | `deps-notify.yml`（pull_request_target） |
+| `SLACK_WEBHOOK_URL_DEPS` | Renovate / Dependabot の PR 起票 | `deps-notify.yml`（pull_request） |
 
 Secrets は未登録の間は通知が静かに skip される（CI は green のまま）。チャンネル作成後の登録は `gh secret set SLACK_WEBHOOK_URL_CI --body "https://hooks.slack.com/services/..."`（4 つとも。手順詳細: `docs/development.md`）。
 

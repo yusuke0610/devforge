@@ -248,6 +248,12 @@ GitHub Actions の結果を用途別の Slack チャンネルへ Incoming Webhoo
    gh secret set SLACK_WEBHOOK_URL_DEPS    --body "https://hooks.slack.com/services/..."
    ```
 
+   Dependabot を使い始めるときは、`SLACK_WEBHOOK_URL_DEPS` を Dependabot secrets にも登録する（Dependabot の PR からは Actions secrets を参照できないため）:
+
+   ```bash
+   gh secret set SLACK_WEBHOOK_URL_DEPS --app dependabot --body "https://hooks.slack.com/services/..."
+   ```
+
 3. 動作確認: `gh workflow run mutation.yml` を手動実行し QUALITY チャンネルへの通知を確認する
 
 > **Secret 未登録の間の挙動**: 各通知ステップは Webhook が空だと静かに skip される（ワークフローは green のまま）。チャンネル作成前に導入しても CI は壊れない。
