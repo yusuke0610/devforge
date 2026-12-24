@@ -7,7 +7,7 @@ description: Use when reviewing or planning refactors for the DevForge infra (Op
 
 DevForge の infra (`infra/modules/` `infra/environments/{dev,stg,prod}`) を対象にした保守性レビュー。
 
-`make dupe-check` の baseline では **HCL の重複率が 21.92% と全領域で最大**。本 skill はそれを構造的に解消する設計提案を出すために使う。
+3 環境の構成は `environments/shared/` への symlink と `modules/devforge_stack` で共通化済み（環境ごとの差分は `backend.tf` と `terraform.tfvars` だけ）。残る重複は、symlink 済みのファイルを「コピペ」と誤認しないように確認してから指摘する。
 
 ## 先に読む
 

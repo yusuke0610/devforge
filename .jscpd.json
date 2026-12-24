@@ -29,7 +29,6 @@
     "docs",
     ".claude",
     "README.md",
-    "AGENTS.md",
     "flake.nix",
     "Makefile"
   ],
@@ -49,9 +48,6 @@
     "**/infra/environments/dev/variables.tf",
     "**/infra/environments/stg/variables.tf",
     "**/infra/environments/prod/variables.tf",
-    "**/infra/environments/dev/moved.tf",
-    "**/infra/environments/stg/moved.tf",
-    "**/infra/environments/prod/moved.tf",
     "**/infra/environments/dev/outputs.tf",
     "**/infra/environments/stg/outputs.tf",
     "**/infra/environments/prod/outputs.tf",

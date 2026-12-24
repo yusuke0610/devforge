@@ -29,8 +29,8 @@ CLAUDE.md にある通り「PEP8 を守るな、PEP8 を理解した上で抽象
 - **ドメインロジック**: スコア計算 / 正規化 / バリデーション / 状態遷移
 - **エラーマッピング**: バックエンドのエラーコード ↔ ユーザー向けメッセージの対応表
 - **API パス文字列**: `/api/v1/...` のリテラルが複数モジュールに散在
-- **環境変数名のリテラル**: `os.environ["TURSO_DATABASE_URL"]` のような文字列を `settings.py` 以外で参照
-- **DTO / 型定義**: backend `app/schemas/` ↔ web `src/types.ts` の二重定義（同じフィールド構造を別言語で持つこと自体は許容、ただし片方の変更がもう片方の更新を忘れさせるなら検知できる仕組みが必要）
+- **環境変数名のリテラル**: `os.environ["TURSO_DATABASE_URL"]` のような文字列での直接参照（正本は `backend/app/core/env_keys.py`）
+- **DTO / 型定義**: backend `app/schemas/` と同じ構造を web で手書きすること。web の型は `make codegen-types` で生成し、`web/src/api/types.ts` から使う（ADR-0007）
 
 ## 許容される類似（偶発的重複）
 
@@ -64,7 +64,7 @@ CLAUDE.md にある通り「PEP8 を守るな、PEP8 を理解した上で抽象
 3. **API クライアントの共通パターン** → `web/src/api/client.ts` のラッパー追加
 4. **フォーム入出力変換** → `web/src/formMappers.ts` / `web/src/payloadBuilders.ts`
 5. **共通 UI コンポーネント** → `web/src/components/ui/`（toast/, Skeleton 等の配置例）
-6. **型定義** → `web/src/types.ts` / `web/src/formTypes.ts`
+6. **型定義** → API の型は `web/src/api/types.ts`（生成型の再エクスポート）、フォームの型は `web/src/formTypes.ts`
 
 ### Infra (OpenTofu)
 
@@ -72,12 +72,12 @@ CLAUDE.md にある通り「PEP8 を守るな、PEP8 を理解した上で抽象
 2. **環境別の値だけが違う構成** → モジュール側を `variable` 化、`environments/<env>/main.tf` で値を渡す
 3. **モジュール内部の重複** → サブモジュール化は慎重に（HCL のサブモジュール深掘りは可読性を下げる）
 
-参考: `infra/modules/cloud_run/` `artifact_registry/` `cloudflare/` `monitoring/` `service_account/` が既存モジュール例。
+参考: `infra/modules/cloud_run/` `artifact_registry/` `cloudflare/` `monitoring/` `service_account/` `turso/` が既存モジュール例。これらは `devforge_stack/` が束ね、環境からは `devforge_stack` だけを呼ぶ。
 
 ### 領域横断 (BE ↔ FE ↔ infra)
 
-1. **エラーコード**: backend の `app/core/errors.py` を Single Source of Truth とし、web の `utils/appError.ts` は OpenAPI 経由で同期できないか検討する
-2. **環境変数名**: backend の `app/core/settings.py` で定義したフィールド名を、infra 側 (`infra/modules/cloud_run/main.tf` の `env` ブロック) と CI (`.github/workflows/ci.yml`) で参照する。リテラル文字列のコピペは避ける
+1. **エラーコード**: backend の `app/core/errors.py` を Single Source of Truth とし、web の `constants/errorCodes.ts` を合わせる（一致は `make lint-env-keys` が検証）
+2. **環境変数名**: backend の `app/core/env_keys.py` を正本とし、infra 側 (`infra/modules/cloud_run/main.tf` の `env` ブロック) / `docker-compose.yml` / `docs/api.md` を合わせる（`docs/api.md` 以外の一致は `make lint-env-keys` が検証）
 3. **手順書 / README / docs**: 重複しがちな手順は `docs/` に正本を置き、README からはリンクで参照する
 
 ## 検知の運用
@@ -90,11 +90,11 @@ PR 前に 1 度走らせて、新規重複が増えていないか確認する�
 しきい値 (`.jscpd.json`):
 
 - `minTokens: 50` / `minLines: 5` — これ未満の小片は無視
-- `threshold: 0` — Phase 1 は fail させない（baseline 確定後に引き上げ）
+- `threshold: 100` — Phase 1 は fail させない（baseline 確定後に引き下げ）
 
 ### symlink 採用に伴う計測の前提（infra）
 
-`infra/environments/{dev,stg,prod}/{variables,moved,outputs}.tf` は `../shared/<file>.tf` への symlink で 1 ファイルに物理統合してある。jscpd は symlink 経由で同一ファイルを 3 回スキャンすると 100% 重複として誤検出するため、`.jscpd.json` の `ignore` で 9 件（3 環境 × 3 ファイル）を明示除外している。
+`infra/environments/{dev,stg,prod}/{main,variables,versions,outputs}.tf` は `../shared/<file>.tf` への symlink で 1 ファイルに物理統合してある。jscpd は symlink 経由で同一ファイルを 3 回スキャンすると 100% 重複として誤検出するため、`.jscpd.json` の `ignore` ですべて明示除外している（漏れは `make lint-infra` が検知する）。同じ理由で、`.claude/CLAUDE.md` への symlink である `AGENTS.md` も計測対象に入れない。
 
 そのため `make dupe-check` の HCL 重複率は「真の重複ゼロ」ではなく「symlink 除外後の重複ゼロ」を意味する。`infra/environments/shared/` 配下の正本だけがスキャン対象になっている前提で読むこと。新規に環境別 symlink を増やす場合は同様に `.jscpd.json` に追記する。
 
