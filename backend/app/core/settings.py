@@ -128,7 +128,7 @@ def get_callback_base_url() -> str:
 
     Cloudflare Pages → Cloud Run 構成では x-forwarded-host が正しく伝播しない場合があるため、
     CALLBACK_BASE_URL に Cloudflare Pages の URL（例: https://devforge.pages.dev）を明示することで
-    redirect_uri を固定できる。空の場合は呼び出し元が build_external_base_url にフォールバックする。
+    redirect_uri を固定できる。空の場合は、呼び出し元がログイン後に戻る画面のオリジンを使う。
     """
     url = os.getenv(env_keys.CALLBACK_BASE_URL, "").strip()
     return url.rstrip("/") if url else ""

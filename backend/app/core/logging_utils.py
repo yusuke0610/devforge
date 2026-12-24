@@ -8,12 +8,8 @@ severity フィールドにより Cloud Logging のログレベルとして自�
 
 **extra dict 標準キー（これ以外のキーは使用禁止）:**
   request_id  : str  - リクエスト ID（RequestIDMiddleware がセット）
-  user_id     : str  - GitHub OAuth ユーザー ID
-  task_id     : str  - 非同期タスク ID
-  record_id   : int  - DB レコード ID
+  user_id     : str  - ユーザーの内部 ID
   status      : str  - "running" | "completed" | "failed"
-  duration_ms : int  - 処理時間（ミリ秒）
-  operation   : str  - 計測対象の操作名
   error_type  : str  - 例外クラス名
   http_status : int  - HTTP ステータスコード
   error_id    : str  - エラー追跡 ID
@@ -40,13 +36,8 @@ from .settings import get_environment, get_log_format, get_log_level
 _STRUCTURED_KEYS = frozenset(
     {
         "request_id",
-        "task_id",
         "user_id",
-        "record_id",
         "status",
-        "duration_ms",
-        "operation",
-        "model",
         "error_type",
         "http_status",
         "error_id",

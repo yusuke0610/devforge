@@ -1,6 +1,6 @@
 """Pydantic スキーマ。"""
 
-from .auth import GitHubCallbackRequest, GitHubLoginUrlResponse, TokenResponse, UserResponse
+from .auth import GitHubCallbackRequest, GitHubLoginUrlResponse, TokenResponse
 from .master_data import (
     MasterItem,
     MasterItemCreate,
@@ -42,5 +42,4 @@ __all__ = [
     "TechStackMasterUpdate",
     "TechnologyStackItem",
     "TokenResponse",
-    "UserResponse",
 ]

@@ -17,7 +17,6 @@ from ...core.security.auth import (
     verify_refresh_token,
 )
 from ...core.security.dependencies import limiter
-from ...core.settings import get_callback_base_url
 from ...db import get_db
 from ...models import User
 from ...repositories import UserRepository
@@ -25,7 +24,7 @@ from ...schemas import GitHubCallbackRequest, GitHubLoginUrlResponse, TokenRespo
 from .github_auth import authenticate_github_user
 from .oauth_flow import (
     begin_github_oauth,
-    get_frontend_origin,
+    build_github_redirect_uri,
     resolve_frontend_url_from_request,
     validate_github_oauth_state,
 )
@@ -38,12 +37,6 @@ from .token_manager import (
     set_auth_cookies,
     set_oauth_state_cookie,
 )
-
-# GitHub OAuth Callback URL のパス
-# /github/callback はフロントの React ルートで受け取り、POST /auth/github/callback でトークン交換する。
-# Cloudflare Pages（web/functions/）が Cloud Run へ転送するのは /auth/* などだけなので、
-# GitHub がリダイレクトする /github/callback は SPA フォールバックで React が処理する。
-GITHUB_CALLBACK_PATH = "/github/callback"
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 logger = logging.getLogger(__name__)
@@ -167,9 +160,7 @@ async def github_callback(
     validate_github_oauth_state(read_oauth_state_cookie(request), payload.state)
 
     frontend_url = resolve_frontend_url_from_request(request)
-    callback_base = get_callback_base_url() or get_frontend_origin(frontend_url)
-    redirect_uri = f"{callback_base}{GITHUB_CALLBACK_PATH}"
-    user = await authenticate_github_user(db, payload.code, redirect_uri)
+    user = await authenticate_github_user(db, payload.code, build_github_redirect_uri(frontend_url))
     set_auth_cookies(response, user, db)
     # 照合済みの state Cookie を破棄（使い捨て・リプレイ防止）
     delete_oauth_state_cookie(response)
