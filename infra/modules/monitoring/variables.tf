@@ -8,6 +8,11 @@ variable "cloud_run_domain" {
   type        = string
 }
 
+variable "pages_domain" {
+  description = "利用者がアクセスする Cloudflare Pages のドメイン（例: devforge.pages.dev）。"
+  type        = string
+}
+
 variable "alert_email" {
   description = "アラート通知先メールアドレス。"
   type        = string

@@ -8,7 +8,8 @@ DevForge の不正アクセス検知・自動遮断・通知の運用手順を�
 | --- | --- | --- |
 | 認証失敗の急増（ブルートフォース） | `devforge/auth_failed`（ログベース指標） | `DevForge Auth Failed Surge`（メール） |
 | レートリミット超過の連発 | `devforge/rate_limit_exceeded`（ログベース指標） | `DevForge Rate Limit Surge`（メール） |
-| API ヘルスチェック失敗 | `monitoring.googleapis.com/uptime_check/check_passed` | `DevForge API Down`（メール） |
+| Cloud Run の API が応答しない | `monitoring.googleapis.com/uptime_check/check_passed` | `DevForge API Down`（メール） |
+| Cloudflare Pages 経由の API が応答しない | 同上 | `DevForge Pages API Down`（メール） |
 
 通知チャンネルは `google_monitoring_notification_channel.email` を全アラートで共通利用する。
 通知先は `alert_email` 変数で指定する。公開リポジトリにメールアドレスを残さないよう、`terraform.tfvars` には書かず `TF_VAR_alert_email` で渡す。
@@ -64,10 +65,13 @@ Notification Channel (Email)
 - **発火条件**: 5 分窓でログの件数の合計が 500 を超え、その状態が 60 秒持続したとき。
 - **意味**: アプリ側でブロック済みのため緊急性は Auth Failed Surge より低いが、攻撃が継続中であることを示すので無視してはいけない。
 
-### 3. DevForge API Down
+### 3. DevForge API Down / DevForge Pages API Down
 
-- **目的**: `/health` が応答しない状態を検知する（5 分間隔で複数の監視拠点から確認）。
-- **発火条件**: 2 か所以上の監視拠点が失敗した状態が 5 分続いたとき。
+- **目的**: API が応答しない状態を検知する（5 分間隔で複数の監視拠点から確認）。
+- **監視先**:
+  - `DevForge API Down`: Cloud Run の `/health`（DB への接続も確認する）
+  - `DevForge Pages API Down`: Cloudflare Pages の `/api/master-data/qualification`。利用者と同じ経路を通り、`INTERNAL_SECRET` の検証も受ける（`/health` は検証の対象外なので、値の不一致を検知できない）
+- **発火条件**: 2 か所以上の監視拠点が失敗した状態が 5 分続いたとき。API に転送されず画面の HTML が返った場合も失敗とみなす。
 
 ## 発火試験
 
@@ -115,6 +119,19 @@ Notification Channel (Email)
 1. アプリは正常にブロックしているため、まず深呼吸する。
 2. Auth Failed Surge と同じ手順で攻撃元 IP を特定。
 3. 攻撃が長時間継続するなら GCP Armor で恒久ブロック。
+
+### API Down / Pages API Down を受信した場合
+
+1. **どちらが届いたかで切り分ける**
+   - 両方、または `API Down` だけ → Cloud Run か DB の障害。Cloud Run のログと `<Cloud Run の URL>/health` の応答を確認する
+   - `Pages API Down` だけ → Pages から API への転送の問題。次の手順へ進む
+2. **Pages 経由の応答を確認する**
+   ```bash
+   curl -sS -i https://<Pages ドメイン>/api/master-data/qualification | head -20
+   ```
+   - `403` → Pages と Secret Manager の `INTERNAL_SECRET` が一致していない
+   - `200` で HTML → `web/functions/` がデプロイされていない
+   - `5xx` → Pages の `CLOUD_RUN_URL` が未登録か誤り。または API の障害
 
 ## 閾値チューニング指針
 

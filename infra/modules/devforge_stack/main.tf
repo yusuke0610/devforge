@@ -78,6 +78,7 @@ module "monitoring" {
 
   project_id       = var.project_id
   cloud_run_domain = replace(module.cloud_run.service_url, "https://", "")
+  pages_domain     = replace(var.callback_base_url, "https://", "")
   alert_email      = var.alert_email
 
   depends_on = [google_project_service.apis]
