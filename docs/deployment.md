@@ -137,10 +137,25 @@ gcloud auth configure-docker ${REGION}-docker.pkg.dev   # 初回のみ
 
 IMAGE=${REGION}-docker.pkg.dev/${PROJECT_ID}/devforge-${ENV}/devforge-${ENV}:$(git rev-parse HEAD)
 # build context はリポジトリルート（Dockerfile が flake.nix を参照するため / ADR-0021）
-docker build -f backend/Dockerfile -t ${IMAGE} .
+# --provenance=false: 1 回の push を 1 件にする（古いイメージの自動削除が件数で判定するため）
+docker build --provenance=false -f backend/Dockerfile -t ${IMAGE} .
 docker push ${IMAGE}
 gcloud run deploy devforge-${ENV} --image ${IMAGE} --region ${REGION}
 ```
+
+### 古いイメージの自動削除
+
+Artifact Registry は、作成から 1 日以上たち、最新 3 件にも入らないイメージを自動で削除します（正本: `infra/modules/artifact_registry/main.tf`）。
+
+- **前の版に戻せるのは、残っている 3 件の範囲です。** それより古い版に戻すときは、そのコミットからイメージを作り直してデプロイします。
+- **削除したイメージは元に戻せません。** 条件を変えたとき（初めて適用するときを含む）は、`tofu apply` の前に削除対象を確認してください。`tofu plan` には表示されません。
+
+```bash
+gcloud config set project ${PROJECT_ID}
+bash scripts/cleanup_docker_images.sh   # 確認のみ。何も削除しない
+```
+
+残したいイメージが対象に入っている場合は、`cleanup_policy_dry_run = true` にすると削除を止められます。
 
 ### トラブルシューティング
 
