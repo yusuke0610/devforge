@@ -155,11 +155,16 @@ def test_logout_with_broken_token_still_clears_cookies(client) -> None:
     assert 'session=""' in response.headers["set-cookie"]
 
 
-def test_logout_without_token_returns_204(client) -> None:
-    """リフレッシュトークンなしでもログアウトが 204 を返すことを確認する。"""
+def test_logout_without_session_does_not_clear_cookies(client) -> None:
+    """session Cookie の無い要求には、Cookie の削除を返さないこと。
+
+    別サイトからの要求には Cookie が付かないが、応答の Cookie 削除はブラウザーで有効になりうる。
+    返すと、別サイトが利用者をログアウトさせられる。
+    """
     response = client.post("/auth/logout")
 
     assert response.status_code == 204
+    assert "set-cookie" not in response.headers
 
 
 # ── /auth/me ─────────────────────────────────────────────────────

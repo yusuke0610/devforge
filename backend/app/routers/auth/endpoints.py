@@ -30,6 +30,7 @@ from .oauth_flow import (
     validate_github_oauth_state,
 )
 from .token_manager import (
+    GITHUB_OAUTH_SESSION_COOKIE,
     clear_auth_cookies,
     delete_oauth_state_cookie,
     extract_refresh_token_from_session,
@@ -101,8 +102,14 @@ def logout(
     db: Session = Depends(get_db),
 ) -> None:
     """ログアウト処理。DB の refresh_jti を無効化し Cookie を削除する。
-    トークン解析が失敗した場合でも必ず Cookie を削除して 204 を返す。
+    トークン解析が失敗した場合でも Cookie を削除して 204 を返す。
+    session Cookie が無い要求では何もせず 204 を返す。
     """
+    # 別サイトからの要求には Cookie が付かない（SameSite=Lax）。それでも応答の Cookie 削除は
+    # ブラウザーで有効になりうるため、返さない。
+    if not request.cookies.get(GITHUB_OAUTH_SESSION_COOKIE):
+        return
+
     token = extract_refresh_token_from_session(request)
     if token:
         try:
