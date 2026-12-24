@@ -1,19 +1,16 @@
 """CSRF 対策モジュール（ダブルサブミット Cookie パターン）。"""
 
-import secrets
-
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from ..messages import get_error
 from ..settings import get_cookie_samesite, get_cookie_secure
+from .constant_time import constant_time_equals
+from .session_cookie import SESSION_COOKIE_MAX_AGE, has_session_cookie
 
 CSRF_COOKIE_NAME = "csrf_token"
 CSRF_HEADER_NAME = "x-csrf-token"
-
-# CSRF トークンの有効期間（リフレッシュトークンに合わせて 7 日）
-CSRF_COOKIE_MAX_AGE = 7 * 24 * 60 * 60
 
 # CSRF チェックをスキップするパス（認証確立・OAuth・ヘルスチェック）
 _CSRF_SKIP_PATHS = {
@@ -31,7 +28,7 @@ _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 def set_csrf_cookie(response: Response, token: str) -> None:
     """CSRF トークンを httpOnly=False Cookie にセットする（JS から読み取り可能）。
 
-    samesite は session Cookie と揃える。片方だけ送られると CSRF 検証に失敗するため。
+    samesite と有効期間は session Cookie と揃える。片方だけ送られると CSRF 検証に失敗するため。
     """
     response.set_cookie(
         key=CSRF_COOKIE_NAME,
@@ -39,7 +36,7 @@ def set_csrf_cookie(response: Response, token: str) -> None:
         httponly=False,
         secure=get_cookie_secure(),
         samesite=get_cookie_samesite(),
-        max_age=CSRF_COOKIE_MAX_AGE,
+        max_age=SESSION_COOKIE_MAX_AGE,
         path="/",
     )
 
@@ -56,7 +53,7 @@ class CSRFMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         # セッション Cookie がない場合は CSRF チェック不要（Bearer 認証など）
-        if not request.cookies.get("session"):
+        if not has_session_cookie(request):
             return await call_next(request)
 
         cookie_token = request.cookies.get(CSRF_COOKIE_NAME, "")
@@ -68,7 +65,7 @@ class CSRFMiddleware(BaseHTTPMiddleware):
                 content={"detail": get_error("auth.csrf_token_missing")},
             )
 
-        if not secrets.compare_digest(cookie_token, header_token):
+        if not constant_time_equals(cookie_token, header_token):
             return JSONResponse(
                 status_code=403,
                 content={"detail": get_error("auth.csrf_token_invalid")},

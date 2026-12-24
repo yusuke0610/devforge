@@ -1,10 +1,9 @@
-import secrets
-
 from fastapi import Header, HTTPException, status
 from slowapi import Limiter
 
 from ..messages import get_error
 from ..settings import get_admin_token
+from .constant_time import constant_time_equals
 from .request_origin import resolve_client_ip
 
 # 既定の IP 単位レート制限。1 IP から 1 万リクエスト級の攻撃が来た場合、
@@ -30,7 +29,7 @@ def verify_admin_token(
         )
 
     provided_token = authorization.removeprefix("Bearer ").strip()
-    if not secrets.compare_digest(provided_token, configured_token):
+    if not constant_time_equals(provided_token, configured_token):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=get_error("auth.forbidden"),

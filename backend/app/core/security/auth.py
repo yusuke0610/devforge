@@ -1,4 +1,3 @@
-import json
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -14,18 +13,13 @@ from ..errors import ErrorCode, raise_app_error
 from ..logging_utils import log_event
 from ..messages import get_error
 from ..settings import get_jwt_private_key, get_jwt_public_key
+from .session_cookie import (
+    REFRESH_TOKEN_EXPIRE_DAYS,
+    has_session_cookie,
+    read_session_cookie,
+)
 
-# アクセストークン Cookie 名（後方互換性のため公開）
-_COOKIE_NAME = "access_token"
-_REFRESH_COOKIE_NAME = "refresh_token"
-
-# アクセストークン: 15分
 _ACCESS_TOKEN_EXPIRE_MINUTES = 15
-_COOKIE_MAX_AGE = _ACCESS_TOKEN_EXPIRE_MINUTES * 60  # 900秒
-
-# リフレッシュトークン: 7日
-_REFRESH_TOKEN_EXPIRE_DAYS = 7
-_REFRESH_COOKIE_MAX_AGE = _REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60  # 604800秒
 
 _ALGORITHM = "RS256"
 
@@ -55,7 +49,7 @@ def create_access_token(user_id: str) -> str:
 def create_refresh_token(user_id: str) -> tuple[str, str]:
     """長命のリフレッシュトークン（7日）を生成する。jti（UUID）を埋め込み (token, jti) を返す。"""
     jti = str(uuid.uuid4())
-    expire = datetime.now(timezone.utc) + timedelta(days=_REFRESH_TOKEN_EXPIRE_DAYS)
+    expire = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
     payload = {"sub": user_id, "type": "refresh", "exp": expire, "jti": jti}
     return jwt.encode(payload, get_jwt_private_key(), algorithm=_ALGORITHM), jti
 
@@ -82,7 +76,7 @@ def _raise_auth_failed(
     )
 
 
-def _decode_token(token: str) -> dict:
+def decode_token(token: str) -> dict:
     """JWT をデコードしてペイロードを返す。失敗時は 401 を送出する。"""
     try:
         return jwt.decode(token, get_jwt_public_key(), algorithms=[_ALGORITHM])
@@ -92,7 +86,7 @@ def _decode_token(token: str) -> dict:
 
 def verify_refresh_token(token: str) -> tuple[str, str]:
     """リフレッシュトークンを検証し、(user_id, jti) を返す。DB 照合は行わない。"""
-    payload = _decode_token(token)
+    payload = decode_token(token)
     if payload.get("type") != "refresh":
         _raise_auth_failed("refresh_wrong_type")
     user_id: str | None = payload.get("sub")
@@ -108,26 +102,23 @@ def get_current_user(
     request: Request,
     db: Session = Depends(get_db),
 ) -> User:
-    # session Cookie に JSON 形式で格納したアクセストークンを取り出す
-    raw = request.cookies.get("session")
-    if not raw:
+    if not has_session_cookie(request):
         _raise_auth_failed(
             "missing_cookie",
             code=ErrorCode.AUTH_REQUIRED,
             message_key="auth.login_required",
         )
-    try:
-        data = json.loads(raw)
-    except (json.JSONDecodeError, TypeError):
+    session = read_session_cookie(request)
+    if session is None:
         _raise_auth_failed("invalid_session_cookie")
-    token = data.get("access_token") if isinstance(data, dict) else None
+    token = session.get("access_token")
     if not token:
         _raise_auth_failed(
             "missing_access_token",
             code=ErrorCode.AUTH_REQUIRED,
             message_key="auth.login_required",
         )
-    payload = _decode_token(token)
+    payload = decode_token(token)
     if payload.get("type") != "access":
         _raise_auth_failed("access_wrong_type")
     user_id: str | None = payload.get("sub")

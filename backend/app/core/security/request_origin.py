@@ -1,10 +1,9 @@
 """リクエストがどこから来たかの判定。レート制限・ログ・直接アクセスの拒否で共有する。"""
 
-import secrets
-
 from starlette.requests import Request
 
 from ..settings import get_internal_secret
+from .constant_time import constant_time_equals
 
 _INTERNAL_SECRET_HEADER = "x-internal-secret"
 
@@ -14,8 +13,7 @@ def has_internal_secret(request: Request, secret: str) -> bool:
     if not secret:
         return False
     incoming = request.headers.get(_INTERNAL_SECRET_HEADER, "")
-    # 比較時間から値を推測されないよう compare_digest を使う
-    return secrets.compare_digest(incoming.encode(), secret.encode())
+    return constant_time_equals(incoming, secret)
 
 
 def resolve_client_ip(request: Request) -> str:

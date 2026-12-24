@@ -3,26 +3,21 @@ Cookie設定・削除・JWT生成・トークン検証を担うモジュール�
 """
 
 import json
-import logging
 import secrets
 
 from fastapi import Request, Response
 from sqlalchemy.orm import Session
 
-from ...core.security.auth import (
-    _REFRESH_COOKIE_MAX_AGE,
-    create_access_token,
-    create_refresh_token,
-)
+from ...core.security.auth import create_access_token, create_refresh_token
 from ...core.security.csrf import CSRF_COOKIE_NAME, set_csrf_cookie
+from ...core.security.session_cookie import (
+    SESSION_COOKIE_MAX_AGE,
+    SESSION_COOKIE_NAME,
+    read_session_cookie,
+)
 from ...core.settings import get_cookie_samesite, get_cookie_secure
 from ...models import User
 from ...repositories import UserRepository
-
-logger = logging.getLogger(__name__)
-
-# 認証セッション Cookie 名（access/refresh token を JSON でまとめて保持する）
-GITHUB_OAUTH_SESSION_COOKIE = "session"
 
 # GitHub OAuth state Cookie 名。
 # CSRF 対策として認可開始時にサーバーが発行し、コールバックでサーバー側照合する。
@@ -34,22 +29,9 @@ _OAUTH_STATE_COOKIE_MAX_AGE = 600
 
 
 def extract_refresh_token_from_session(request: Request) -> str | None:
-    """session Cookie に JSON で格納された refresh_token を取り出す。
-
-    refresh と logout の両方で同形のパース処理が必要なため集約する。
-    Cookie 不在・JSON 不正・型不一致の場合は `None` を返す。
-    """
-    raw = request.cookies.get(GITHUB_OAUTH_SESSION_COOKIE)
-    if not raw:
-        return None
-    try:
-        data = json.loads(raw)
-    except (ValueError, TypeError):
-        logger.debug("session Cookie の JSON パースに失敗", exc_info=True)
-        return None
-    if not isinstance(data, dict):
-        return None
-    token = data.get("refresh_token")
+    """session Cookie から refresh_token を取り出す。無い・壊れている場合は None を返す。"""
+    session = read_session_cookie(request)
+    token = session.get("refresh_token") if session else None
     return token if isinstance(token, str) else None
 
 
@@ -69,7 +51,6 @@ def set_cookie(response: Response, key: str, value: str, max_age: int) -> None:
 def delete_cookie(response: Response, key: str, path: str = "/") -> None:
     """指定したキーの Cookie を削除する。"""
     response.delete_cookie(key=key, path=path)
-
 
 
 def set_oauth_state_cookie(response: Response, state: str) -> None:
@@ -102,7 +83,7 @@ def set_auth_cookies(response: Response, user: User, db: Session) -> None:
 
     # アクセストークン・リフレッシュトークンを JSON で1つの session Cookie にまとめる（7日）
     session_payload = json.dumps({"access_token": access_token, "refresh_token": refresh_token})
-    set_cookie(response, GITHUB_OAUTH_SESSION_COOKIE, session_payload, _REFRESH_COOKIE_MAX_AGE)
+    set_cookie(response, SESSION_COOKIE_NAME, session_payload, SESSION_COOKIE_MAX_AGE)
 
     # CSRF トークン（httpOnly=False: JS から読み取れる）
     set_csrf_cookie(response, csrf_token)
@@ -113,7 +94,7 @@ def set_auth_cookies(response: Response, user: User, db: Session) -> None:
 
 def clear_auth_cookies(response: Response) -> None:
     """認証関連の Cookie をすべて削除する。"""
-    delete_cookie(response, GITHUB_OAUTH_SESSION_COOKIE, path="/")
+    delete_cookie(response, SESSION_COOKIE_NAME, path="/")
     # 旧 Cookie の削除（移行期の互換）
     delete_cookie(response, "access_token", path="/")
     delete_cookie(response, "refresh_token", path="/auth/")
