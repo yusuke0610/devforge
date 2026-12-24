@@ -31,11 +31,16 @@ Playwright のルートハンドラーは **LIFO（後登録優先）**。登録
 
 ```typescript
 // 正しい登録順序
-await page.route("http://localhost:8000/**", catchAllHandler);  // ① キャッチオール（最初）
-await page.route("**/auth/me", specificMock);                   // ② 具体的モック（後）
+await page.route("/api/**", catchAllHandler);  // ① キャッチオール（最初。/auth/** と /health も同様）
+await page.route("**/auth/me", specificMock);  // ② 具体的モック（後）
 ```
 
-キャッチオールパターンは **`http://localhost:8000/**`** を使うこと。`**/api/**` は Vite の開発サーバー（`localhost:5173`）上のソースファイルにもマッチし、モジュールロードが壊れる。
+キャッチオールは `mocks.ts` の `mockBackendNotFound` が登録する（`setupAuth` / `mockSignedIn` / `mockSignedOut` が呼ぶ）。パターンは **`/api/**`・`/auth/**`・`/health`** のように **`/` で始める**こと。`/` で始まるパターンは、Playwright が `baseURL`（`http://localhost:5173`）を付けて URL 全体と比べる。
+
+- `http://localhost:8000/**` は**一致しない**。ブラウザーは画面と同じオリジンの `/api` などを呼び、`localhost:8000` へは Vite の proxy（`vite.config.ts` の `server.proxy`）が転送するため、`page.route` からは見えない。モックし忘れた API が実 backend へ向かい、ログに `ECONNREFUSED 127.0.0.1:8000` が出る
+- `**/api/**` は Vite の開発サーバー（`localhost:5173`）が配るソースファイル（`/src/api/...`）にもマッチし、モジュールロードが壊れる
+
+`server.proxy` に転送するパスを足したら、`mockBackendNotFound` にも足す。
 
 ### LoadingOverlay への対処
 

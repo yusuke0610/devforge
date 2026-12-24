@@ -4,8 +4,8 @@ import type { Page } from "@playwright/test";
  * API のモック。
  *
  * Playwright のルートは後から登録したものが優先される。そのため、最初に `mockSignedIn`
- * （`setupAuth` が呼ぶ）か `mockSignedOut` を呼んで全 API を 404 にし、その後に個別の API を
- * 登録する。同じ API を登録し直すと、後の応答に変わる。
+ * （`setupAuth` が呼ぶ）か `mockSignedOut` を呼んで、マスタデータ以外の全 API を 404 にし、
+ * その後に個別の API を登録する。同じ API を登録し直すと、後の応答に変わる。
  */
 
 const NOT_FOUND = { code: "NOT_FOUND", message: "not found" };
@@ -17,21 +17,32 @@ async function mockJson(page: Page, url: string, body: unknown, status = 200) {
   );
 }
 
-// backend への全リクエストを 404 にする（モックし忘れた API で LoadingOverlay が残るのを防ぐ）。
-// 「/api/ を含む URL」で絞ると Vite が配る src/api/*.ts にも一致して壊れるため、ホスト名で絞る。
+// backend への全リクエストを 404 にする（モックし忘れた API が Vite の proxy 経由で実 backend へ届くのを防ぐ）。
+// API は画面と同じオリジンの /api・/auth・/health で呼ばれる（vite.config.ts の proxy と同じ範囲）。
+// 「/」で始めると baseURL のオリジンとパスの先頭から比べるため、Vite が配る /src/api/*.ts には一致しない。
 async function mockBackendNotFound(page: Page) {
-  await mockJson(page, "http://localhost:8000/**", NOT_FOUND, 404);
+  for (const path of ["/api/**", "/auth/**", "/health"]) {
+    await mockJson(page, path, NOT_FOUND, 404);
+  }
 }
 
-/** ログイン済みにする。ほかの API は 404 になる。 */
+/** ログイン状態によらず画面が読み込むマスタデータを、空の一覧にする。 */
+async function mockMasterData(page: Page) {
+  await mockJson(page, "**/api/master-data/qualification", []);
+  await mockJson(page, "**/api/master-data/technology-stack", []);
+}
+
+/** ログイン済みにする。マスタデータは空、ほかの API は 404 になる。 */
 export async function mockSignedIn(page: Page) {
   await mockBackendNotFound(page);
+  await mockMasterData(page);
   await mockJson(page, "**/auth/me", { username: "e2e-test-user", is_github_user: true });
 }
 
-/** 未ログインにする。ほかの API は 404 になる。 */
+/** 未ログインにする。マスタデータは空、ほかの API は 404 になる。 */
 export async function mockSignedOut(page: Page) {
   await mockBackendNotFound(page);
+  await mockMasterData(page);
   await mockJson(page, "**/auth/me", { detail: "Unauthorized" }, 401);
 }
 
@@ -70,9 +81,7 @@ export function buildResume(overrides: Record<string, unknown> = {}) {
   };
 }
 
-/** 職務経歴書の画面が使う API をモックする。`resume` が null なら未登録（404）にする。 */
+/** 保存済みの職務経歴書の取得をモックする。`resume` が null なら未登録（404）にする。 */
 export async function mockResumeApi(page: Page, resume: ReturnType<typeof buildResume> | null) {
-  await mockJson(page, "**/api/master-data/qualification", []);
-  await mockJson(page, "**/api/master-data/technology-stack", []);
   await mockJson(page, "**/api/resumes/latest", resume ?? NOT_FOUND, resume ? 200 : 404);
 }

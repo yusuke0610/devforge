@@ -65,8 +65,7 @@ test.describe("未認証ユーザー（お試し入力）", () => {
   test("退避ドラフトはログイン後に自動保存され失われない（新規ユーザー）", async ({ page }) => {
     // 認証済み（サイドバー付き）状態をセットアップ。
     await setupAuth(page);
-    // 新規ユーザー（既存の経歴書なし）。未モックの /api/* が実 backend に届いて 401 が返ると
-    // 匿名へ戻ってしまうため、画面が使う API をすべて塞ぐ。
+    // 新規ユーザー（既存の経歴書なし）にする。
     await mockResumeApi(page, null);
     // 自動保存の POST を捕捉する。
     let createdName: string | null = null;

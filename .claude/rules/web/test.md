@@ -57,7 +57,7 @@ nix develop --command bash -c "cd web && npx vitest run src/hooks/useDocumentFor
 
 - **ルートモックは LIFO 登録**: キャッチオールを先、具体的モックを後（`.claude/rules/web/typescript.md` 参照）
 - **`LoadingOverlay` 対策**: `waitForAuthenticatedLayout(page)` を必ず呼び出す。`position: fixed; z-index: 100` が要素クリックを邪魔する
-- **キャッチオールパターン**: `http://localhost:8000/**` を使う。`**/api/**` は Vite dev server のソースファイルにもマッチして壊れる
+- **キャッチオールパターン**: `/api/**`・`/auth/**`・`/health` のように `/` で始める。`http://localhost:8000/**` は一致せず、`**/api/**` は Vite dev server のソースファイルにもマッチして壊れる（理由: `.claude/rules/web/typescript.md`）
 
 ## アンチパターン
 
