@@ -9,6 +9,7 @@
 - /auth/github/callback のトークン交換と Cookie 発行
 """
 
+import logging
 import os
 from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import parse_qs, urlparse
@@ -308,3 +309,57 @@ def test_github_callback_post_uses_frontend_origin_when_callback_base_url_unset(
     assert response.status_code == 200
     posted_kwargs = mock_http.post.call_args.kwargs
     assert posted_kwargs["json"]["redirect_uri"] == "http://localhost:8788/github/callback"
+
+
+def test_github_callback_logs_user_id_on_first_login(client, caplog) -> None:
+    """初回ログインでユーザーを作成したとき、どのユーザーかがログに残ること。"""
+    token_response = MagicMock()
+    token_response.json.return_value = {"access_token": "github-access-token"}
+    user_response = MagicMock()
+    user_response.json.return_value = {"id": 97531, "login": "octo-new"}
+    _seed_oauth_state(client, "matching-state")
+
+    with patch("httpx.AsyncClient") as mock_cls:
+        mock_http = AsyncMock()
+        mock_http.__aenter__ = AsyncMock(return_value=mock_http)
+        mock_http.__aexit__ = AsyncMock(return_value=False)
+        mock_http.post.return_value = token_response
+        mock_http.get.return_value = user_response
+        mock_cls.return_value = mock_http
+        with caplog.at_level(logging.INFO, logger="devforge"):
+            response = client.post(
+                "/auth/github/callback",
+                json={"code": "test-code", "state": "matching-state"},
+            )
+
+    assert response.status_code == 200
+    records = [r for r in caplog.records if r.getMessage() == "github_user_created"]
+    assert len(records) == 1
+    assert getattr(records[0], "user_id", None)
+
+
+def test_github_callback_logs_reason_when_token_exchange_fails(client, caplog) -> None:
+    """GitHub がトークン交換を拒否したとき、理由のコードがログに残ること。"""
+    token_response = MagicMock()
+    token_response.json.return_value = {
+        "error": "redirect_uri_mismatch",
+        "error_description": "The redirect_uri MUST match the registered callback URL.",
+    }
+    _seed_oauth_state(client, "matching-state")
+
+    with patch("httpx.AsyncClient") as mock_cls:
+        mock_http = AsyncMock()
+        mock_http.__aenter__ = AsyncMock(return_value=mock_http)
+        mock_http.__aexit__ = AsyncMock(return_value=False)
+        mock_http.post.return_value = token_response
+        mock_cls.return_value = mock_http
+        with caplog.at_level(logging.WARNING, logger="devforge"):
+            response = client.post(
+                "/auth/github/callback",
+                json={"code": "test-code", "state": "matching-state"},
+            )
+
+    assert response.status_code == 401
+    records = [r for r in caplog.records if r.getMessage() == "github_oauth_failed"]
+    assert len(records) == 1
+    assert getattr(records[0], "reason", None) == "redirect_uri_mismatch"

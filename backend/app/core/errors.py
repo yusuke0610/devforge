@@ -1,9 +1,12 @@
+import logging
 from enum import Enum
 from typing import Any, NoReturn
 from uuid import uuid4
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict
+
+logger = logging.getLogger(__name__)
 
 
 class ErrorCode(str, Enum):
@@ -99,7 +102,7 @@ def infer_error_code(status_code: int, detail: Any = None) -> ErrorCode:
         try:
             return ErrorCode(detail["code"])
         except ValueError:
-            pass
+            logger.debug("未知のエラーコードのため HTTP ステータスから推定: %s", detail["code"])
 
     if status_code == 401:
         return ErrorCode.AUTH_REQUIRED
