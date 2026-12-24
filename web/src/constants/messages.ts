@@ -6,14 +6,16 @@
  * - **API 経由のエラー**: backend `backend/app/messages.json` を正本とし、
  *   `AppErrorResponse.message` をそのまま画面表示する。本ファイルでは扱わない。
  * - **frontend 完結のメッセージ**: backend を経由しない文言（フォームのバリデーション・
- *   catch ブロックの fallback・JSX 直書きなど）は本ファイルに集約する。
+ *   catch ブロックの fallback・JSX に出すエラー表示など）は本ファイルに集約する。
+ * - **画面ラベル**: 見出し・項目名・ボタンなどは JSX に直書きしてよい。文言をそろえたいものは
+ *   `UI_MESSAGES` に置いてもよい。
  *
  * ## ルール
  *
  * - ts/tsx 内で `throw new Error("...")` `setError("...")` `toast.error("...")`
  *   などにユーザー向け日本語リテラルを直接書かない。必ず本ファイルの定数を参照する。
- * - 検知は ESLint (`no-restricted-syntax`) と `make lint-frontend-messages` で機械化されている。
- * - 詳細は `.claude/rules/frontend/messages.md` 参照。
+ * - 検知は ESLint (`no-restricted-syntax`) と `make lint-web-messages` で機械化されている。
+ * - 詳細は `.claude/rules/web/messages.md` 参照。
  */
 
 /** フォーム入力時の事前バリデーションメッセージ（payloadBuilders などで使用） */
@@ -31,10 +33,9 @@ export const VALIDATION_MESSAGES = {
   VACATION_END_DATE_REQUIRED: "休暇の終了年月を入力するか、継続中を選択してください。",
   PROJECT_START_DATE_REQUIRED: "プロジェクトの開始年月を入力してください。",
   PROJECT_END_DATE_REQUIRED: "プロジェクトの終了年月を入力するか、参画中を選択してください。",
+  YEAR_MONTH_INVALID: "年月は YYYY-MM の形式で入力してください。",
   DATE_RANGE_INVALID: "開始日は終了日より前に設定してください。",
   QUALIFICATION_REQUIRED_FIELDS: "資格は取得日と名称を両方入力してください。",
-  RESUME_PDF_REQUIRED: "PDF をアップロードしてください。",
-  RESUME_PDF_SIZE_EXCEEDED: "10 MB 以下の PDF をアップロードしてください。",
 } as const;
 
 /** ネットワーク / API クライアント層の fallback メッセージ */
@@ -52,9 +53,6 @@ export const FALLBACK_MESSAGES = {
   PREVIEW: "プレビューに失敗しました。",
   SAVE: "保存中に不明なエラーが発生しました。",
   DELETE: "削除中に不明なエラーが発生しました。",
-  ANALYSIS: "分析に失敗しました",
-  ANALYSIS_DELETE: "削除に失敗しました",
-  ANALYSIS_RERUN: "再実行に失敗しました",
   DOWNLOAD: "ダウンロードに失敗しました",
   PREVIEW_FETCH: "プレビューの取得に失敗しました",
   AUTH_CHECK: "ログイン状態の確認に失敗しました。",
@@ -94,7 +92,7 @@ export const AUTH_PROMPT_MESSAGES = {
   DRAFT_RESTORED: "入力内容を復元しました。保存すると既存の職務経歴書を更新します。",
 } as const;
 
-/** JSX に直書きされていた UI 文言（ErrorBoundary など） */
+/** JSX に出すエラー表示・確認文（ErrorBoundary など）と、文言をそろえたい画面ラベル */
 export const UI_MESSAGES = {
   ERROR_BOUNDARY_TITLE: "予期しないエラーが発生しました",
   ERROR_BOUNDARY_BODY:
@@ -187,9 +185,7 @@ export const IMPORT_ASSIST_MESSAGES = {
   TITLE: "ファイルから下書きを取り込む",
   HINT: "フォームの入力欄をクリックして選ぶ（緑枠）と、右の原本上で選択した文字がその欄に流し込まれます。テキスト欄は続けて選択で追記できます。",
   SELECT_FILE: "ファイルから取り込み",
-  RESELECT_FILE: "ファイルを選び直す",
   RENDERING: "ファイルを表示中...",
-  EMPTY: "PDFまたはMarkdownを選ぶと、ここに原本が表示されます。文字をドラッグで選択して入力欄へ流し込めます。",
   /** 空状態のドロップゾーン文言（ドラッグ&ドロップ or クリックで選択）。 */
   DROPZONE: "PDF / Markdown をここにドラッグ＆ドロップ、またはクリックして選択。原本の文字を選ぶと入力欄へ流し込めます。",
   /** ドラッグ中にドロップゾーンへ重ねたときの文言。 */
@@ -207,17 +203,6 @@ export const IMPORT_ASSIST_MESSAGES = {
   ZOOM_IN: "拡大",
   ZOOM_OUT: "縮小",
 } as const;
-
-
-/** 左右 diff で「変更なし領域」を畳んだときの展開ラベル（件数を埋め込む）。 */
-export function foldedSectionLabel(count: number): string {
-  return `変更なし ${count} 項目を表示`;
-}
-
-/** 左右 diff の編集中ペインで、削除された項目の跡に出すプレースホルダ文言。 */
-export function removedStubLabel(text: string): string {
-  return `（削除）${text}`;
-}
 
 /** ダウンロード失敗時のメッセージにファイル名を付与する。 */
 export function downloadFailureMessage(filename: string): string {

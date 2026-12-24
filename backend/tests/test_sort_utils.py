@@ -1,7 +1,7 @@
 from datetime import date
 from types import SimpleNamespace
 
-from app.services.shared.sort_utils import sort_by_date_asc, sort_by_date_desc, sort_by_period_desc
+from app.services.shared.sort_utils import sort_by_date_asc, sort_by_period_desc
 
 
 def _exp(start: str, end: str | None = None) -> dict:
@@ -85,43 +85,6 @@ def test_with_string_dates():
     assert result[2]["end_date"] == "2020-03"
 
 
-# ===== sort_by_date_desc テスト =====
-
-
-def _qual(acquired: str | None) -> dict:
-    """テスト用の資格 dict を生成する。"""
-    return {
-        "acquired_date_value": date.fromisoformat(acquired) if acquired else None,
-        "name": f"資格_{acquired}",
-    }
-
-
-def test_date_desc_none_last():
-    """日付が None の項目が最下位に来ること。"""
-    items = [_qual(None), _qual("2023-06-01"), _qual("2020-01-15")]
-    result = sort_by_date_desc(items)
-    assert result[-1]["acquired_date_value"] is None
-    assert result[0]["acquired_date_value"] == date(2023, 6, 1)
-
-
-def test_date_desc_empty():
-    """空リストでエラーにならないこと。"""
-    assert sort_by_date_desc([]) == []
-
-
-def test_date_desc_with_full_string_dates():
-    """フル日付文字列（YYYY-MM-DD, 長さ10）を _to_date のフル解析分岐で処理できること。
-    YYYY-MM（長さ7）専用の分岐と異なり、len!=7 の else 側（date.fromisoformat(value)）を
-    通す唯一のテスト。この分岐のミューテーションを撃破するため長さ10の文字列を使う。"""
-    items = [
-        {"date": "2020-03-15", "name": "A"},
-        {"date": "2023-06-01", "name": "B"},
-    ]
-    result = sort_by_date_desc(items, date_key="date")
-    assert result[0]["name"] == "B"
-    assert result[1]["name"] == "A"
-
-
 # ===== sort_by_date_asc テスト =====
 
 
@@ -152,3 +115,13 @@ def test_date_asc_none_last():
 def test_date_asc_empty():
     """空リストでエラーにならないこと。"""
     assert sort_by_date_asc([]) == []
+
+
+def test_date_asc_with_full_string_dates():
+    """YYYY-MM-DD の文字列でも並べ替えできること（YYYY-MM とは別の変換経路を通る）。"""
+    items = [
+        {"date": "2023-06-01", "name": "B"},
+        {"date": "2020-03-15", "name": "A"},
+    ]
+    result = sort_by_date_asc(items, date_key="date")
+    assert [item["name"] for item in result] == ["A", "B"]

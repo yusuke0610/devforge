@@ -30,9 +30,11 @@ PR 後の CodeRabbit 指摘対応・手動レビュー・`/code-review` の結�
 - 非同期の競合: await 漏れ、順序依存、並行更新
 - 変更した条件分岐の反転・取りこぼし
 - 日時文字列を日付へ切り詰めて期間・閾値判定に使っていないか（時刻成分が落ちて閾値直下が通る。PR #581 で CodeRabbit が検出）
+- DB ドライバの例外型で分岐する処理（`except IntegrityError` 等）を、本番と同じドライバで確かめたか（libsql は制約違反を `ValueError` で上げるため、標準 SQLite のテストは通るのに本番でだけ素通りしていた実例。日付形式統一の RV で発覚）
 - 自作の lint / パーサが対象言語の**全コメント形式**（行末 `#` / `//`、ブロック `/* */`）と文字列リテラル・複数行文字列（heredoc `<<` / `<<-`）を考慮しているか（`sensitive = true # 説明` を値ごと読んで誤検知する、コメント内の brace で深さ計算が壊れる、heredoc 本文の `key = value` を宣言として拾う。PR #615 で CodeRabbit が検出）
 - パス・識別子を grep で突合する自作 lint が固定文字列検索（`grep -F`）になっているか（`variables.tf` の `.` が任意一文字に一致し、`variablesXtf` のような誤エントリでも通過する。PR #615 で CodeRabbit が検出）
 - 「正本 A と複製 B の一致」を検証する lint が、比較対象から実際に drift する属性を落としていないか（`description` を比較していなければ文言の分裂は検知できない。PR #615 で CodeRabbit が検出）
+- 監視アラートの集計方法（aligner / reducer）が、しきい値の単位と合っているか。`tofu validate` では検知できないため、変えたら発火試験をする（ログの件数を数えるつもりで `ALIGN_COUNT` = データ点の数を使い、しきい値に届かないアラートになっていた実例。リファクタレビューで発覚）
 - 集合 A→B を検証する lint に逆方向 B→A があるか（shared 起点の symlink 検査は環境側だけに増えた野良ファイルを拾えない。PR #615 で CodeRabbit が検出）
 - docs の疎通確認コマンドが失敗を検知できる形か（`curl -s` は HTTP 4xx/5xx でも成功終了する。`curl -fsS` を使う。PR #604 で CodeRabbit が検出）
 - docs の手順に実行時決定の値（IP / サブネット / 動的ポート）を決め打ちで書いていないか（compose が `networks` / `ipam` を宣言しなければ Docker がサブネットを動的割り当てするため `172.17.0.0/16` 前提は成立しない。実値を取得する手順を書く。PR #604 で CodeRabbit が検出）
@@ -71,7 +73,7 @@ PR 後の CodeRabbit 指摘対応・手動レビュー・`/code-review` の結�
 ### ルール違反
 
 - 例外の握りつぶし（`except X: pass`、ログ無しの `catch {}`）— `.claude/rules/backend/python.md`
-- web のユーザー向けメッセージ直書き — `.claude/rules/web/messages.md`
+- web のエラー・通知メッセージの直書き（画面ラベルは直書きしてよい）— `.claude/rules/web/messages.md`
 - テストで DB をモックしている — `.claude/rules/backend/test.md`
 - `os.getenv("XXX")` の文字列リテラル直接参照 — `.claude/rules/security.md`
 - 秘密情報のログ出力・`dangerouslySetInnerHTML` の新規使用 — `.claude/rules/security.md`

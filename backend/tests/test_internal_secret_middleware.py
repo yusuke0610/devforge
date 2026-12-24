@@ -1,5 +1,5 @@
 import pytest
-from app.main import InternalSecretMiddleware
+from app.middleware.internal_secret import InternalSecretMiddleware
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 

@@ -46,24 +46,6 @@ def sort_by_period_desc(
     return sorted(items, key=sort_key)
 
 
-def sort_by_date_desc(
-    items: list[Any],
-    date_key: str = "acquired_date_value",
-) -> list[Any]:
-    """
-    単一日付キーの降順でソートする（資格の取得日など）。
-    日付が None の項目は最下位。安定ソート。
-    """
-
-    def sort_key(item: Any) -> tuple:
-        item_date = _to_date(_get(item, date_key))
-        if item_date is None:
-            return (1,)
-        return (0, date.max - item_date)
-
-    return sorted(items, key=sort_key)
-
-
 def sort_by_date_asc(
     items: list[Any],
     date_key: str = "occurred_on_value",

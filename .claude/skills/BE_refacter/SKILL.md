@@ -20,7 +20,7 @@ description: Use when reviewing or planning refactors for the DevForge FastAPI b
 - `backend/app/**`
 - `backend/tests/**`
 - `backend/alembic_migrations/**`
-- 必要に応じて `backend/scripts/**`, `backend/Dockerfile`, `backend/requirements.txt`
+- 必要に応じて `backend/scripts/**`, `backend/Dockerfile`, `backend/pyproject.toml`
 
 ## 成果物の出力先（必須）
 

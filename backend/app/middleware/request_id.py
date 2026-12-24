@@ -25,20 +25,7 @@ from ..core.context import (
     request_method_var,
     request_path_var,
 )
-
-
-def _resolve_client_ip(request: Request) -> str:
-    """Cloud Run のロードバランサ越しでも実 IP を取れるよう X-Forwarded-For を優先する。"""
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        # カンマ区切りの先頭が原クライアント
-        return forwarded.split(",", 1)[0].strip()
-    real_ip = request.headers.get("X-Real-IP")
-    if real_ip:
-        return real_ip.strip()
-    if request.client:
-        return request.client.host
-    return ""
+from ..core.security.request_origin import resolve_client_ip
 
 
 class RequestIDMiddleware(BaseHTTPMiddleware):
@@ -47,7 +34,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
         rid_token = request_id_var.set(request_id)
-        ip_token = client_ip_var.set(_resolve_client_ip(request))
+        ip_token = client_ip_var.set(resolve_client_ip(request))
         path_token = request_path_var.set(request.url.path)
         method_token = request_method_var.set(request.method)
         try:

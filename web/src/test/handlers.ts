@@ -11,11 +11,3 @@ const authMe = http.get("*/auth/me", () =>
 
 /** デフォルトハンドラー */
 export const handlers = [authMe];
-
-/** エラーシナリオ用（server.use() でオーバーライドして使う） */
-export const errorHandlers = {
-  /** 認証エラー: 401 */
-  unauthorized: http.get("*/auth/me", () =>
-    HttpResponse.json({ detail: "Unauthorized" }, { status: 401 }),
-  ),
-};

@@ -8,7 +8,7 @@ from ..core.messages import get_error, get_success
 from ..core.security.auth import get_current_user
 from ..db import get_db
 from ..models import Resume, User
-from ..repositories import ResumeRepository
+from ..repositories import DocumentAlreadyExistsError, ResumeRepository
 from ..schemas import (
     ResumeCreate,
     ResumeResponse,
@@ -20,6 +20,7 @@ from ..services.markdown.generators.resume_generator import (
 from ..services.pdf.generators.resume_generator import (
     build_resume_pdf,
 )
+from ..services.shared.resume_order import sort_resume_payload
 from .download_utils import stream_markdown, stream_pdf
 
 router = APIRouter(prefix="/api/resumes", tags=["resumes"])
@@ -60,11 +61,11 @@ def create_resume(
 ) -> ResumeResponse:
     repository = ResumeRepository(db, current_user.id)
     try:
-        return repository.create(payload.model_dump())
-    except ValueError as exc:
+        return repository.create(sort_resume_payload(payload.model_dump()))
+    except DocumentAlreadyExistsError as exc:
         raise HTTPException(
             status_code=409,
-            detail=get_error(str(exc), document="職務経歴書"),
+            detail=get_error("document.already_exists", document="職務経歴書"),
         ) from exc
 
 
@@ -102,7 +103,7 @@ def update_resume(
 ) -> ResumeResponse:
     repository = ResumeRepository(db, current_user.id)
     resume = _get_resume_or_404(repository, resume_id)
-    return repository.update(resume, payload.model_dump())
+    return repository.update(resume, sort_resume_payload(payload.model_dump()))
 
 
 @router.delete("")

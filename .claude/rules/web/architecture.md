@@ -3,7 +3,7 @@ paths:
   - web/**
 ---
 
-# Frontend アーキテクチャ (React 18 + Vite + TypeScript)
+# Frontend アーキテクチャ (React 19 + Vite + TypeScript)
 
 ```
 web/src/
@@ -37,7 +37,7 @@ web/src/
 │   ├── useResumeImport.ts       # PDF 経歴書の取り込み（ADR-0024）
 │   ├── useAuthSession.ts        # 認証セッション状態
 │   ├── useTheme.ts
-│   └── career/                  # useCareerDirty / useCareerExperienceMutators / useProjectModalForm / useProjectModalState / usePhotoUpload / useImportPanelLayout / useResumeImportAssist 等
+│   └── career/                  # useCareerDirty / useCareerExperienceMutators / useProjectModalForm / useProjectModalState / useImportPanelLayout / useResumeImportAssist 等
 ├── api/
 │   ├── client.ts                # fetch ラッパー（Cookie 認証、401 ハンドリング）
 │   └── *.ts                     # ドメイン別 API モジュール（auth, resumes, master-data, download, agent（PDF 取り込み））
@@ -49,7 +49,7 @@ web/src/
 │   ├── appError.ts
 │   ├── errorId.ts
 │   ├── careerDraft.ts           # 未ログインのお試し入力を OAuth 往復の間だけ退避
-│   ├── deepEqual.ts             # フォーム dirty 判定用の再帰等価比較（useCareerDirty / useProjectFormDirty で共用）
+│   ├── deepEqual.ts             # フォーム dirty 判定用の再帰等価比較（useCareerDirty が使う）
 │   ├── resumeImport.ts          # PDF 取り込み結果をフォーム state へ注入する決定論変換
 │   └── pdfjs.ts
 ├── constants/ + constants.ts    # 定数定義

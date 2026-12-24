@@ -209,17 +209,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Github Callback Redirect
-         * @description GitHub OAuth コールバックを処理し、フロントエンドへリダイレクトする。
-         *
-         *     一部の CDN / リバースプロキシは 303 レスポンスの Set-Cookie を除去することがあるため、
-         *     200 + HTML リダイレクトで Cookie を確実にセットする。
-         *
-         *     state は認可開始時に発行した HttpOnly Cookie とサーバー側で照合する（CSRF 対策）。
-         *     照合失敗時はトークン交換に進まず、エラー付きでフロントへリダイレクトする。
-         */
-        get: operations["github_callback_redirect_auth_github_callback_get"];
+        get?: never;
         put?: never;
         /**
          * Github Callback
@@ -230,26 +220,6 @@ export interface paths {
          *     redirect_uri は GitHub OAuth App の登録値 (`/github/callback`) と一致させる必要がある。
          */
         post: operations["github_callback_auth_github_callback_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/github/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Github Login
-         * @description GitHub OAuth 認可 URL へリダイレクトする。
-         */
-        get: operations["github_login_auth_github_login_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -614,7 +584,8 @@ export interface components {
          * ResumeImportExperience
          * @description PDF から抽出した職歴 1 件（フラット / ADR-0024 v1）。
          *
-         *     フォーム注入用のため全フィールド任意（欠落は空文字）。深いネスト（clients /
+         *     日付は YYYY-MM か空文字。``is_current=False`` で ``end_date`` が空なら、終了日を
+         *     読み取れなかったことを表す。フォーム注入用のため全フィールド任意（欠落は空文字）。深いネスト（clients /
          *     projects / periods / technology_stacks）は v1 では抽出せず、ユーザーがフォームで追記する。
          */
         ResumeImportExperience: {
@@ -638,6 +609,11 @@ export interface components {
              * @default
              */
             end_date: string;
+            /**
+             * Is Current
+             * @default false
+             */
+            is_current: boolean;
             /**
              * Start Date
              * @default
@@ -1309,38 +1285,6 @@ export interface operations {
             };
         };
     };
-    github_callback_redirect_auth_github_callback_get: {
-        parameters: {
-            query?: {
-                code?: string | null;
-                state?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     github_callback_auth_github_callback_post: {
         parameters: {
             query?: never;
@@ -1361,37 +1305,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TokenResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    github_login_auth_github_login_get: {
-        parameters: {
-            query?: {
-                return_to?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

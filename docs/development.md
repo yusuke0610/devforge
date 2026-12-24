@@ -129,7 +129,11 @@ curl -fsS http://localhost:11434/api/tags                     # ホストから
 docker compose exec api curl -fsS http://host.docker.internal:11434/api/tags  # api コンテナから
 ```
 
-ローカルの compose では `LLM_LOCAL_OLLAMA` が既定 `1`（無料パス）で、選択モデルに関わらず全リクエストがホストの Ollama に流れる。実プロバイダの API（Anthropic / OpenAI / Gemini）で試す場合は、`.env` に `LLM_LOCAL_OLLAMA=0` と対応する API キー（例: `ANTHROPIC_API_KEY`）を設定して再起動し、UI のモデル選択で該当プロバイダのモデル（Claude / GPT / Gemini）を選ぶ。プロバイダはモデルエイリアスに紐づいて切り替わるため、グローバルな `LLM_PROVIDER` は無い（ADR-0013）。
+ローカルの compose では `LLM_LOCAL_OLLAMA` が既定 `1`（無料パス）で、PDF 取り込みの抽出はホストの Ollama で動く。本番と同じ Claude Haiku（Vertex AI 経由 / ADR-0023）で試す場合は、次のようにする。
+
+- 認証はサービスアカウント（ADC）で行うため、API キーは使わない。`gcloud auth application-default login` を済ませておく
+- compose の `api` コンテナにはホストの ADC を渡していない。下の「バックエンドだけ uvicorn で動かしたい場合」の手順で起動し、`backend/.env` に `LLM_LOCAL_OLLAMA=0` と `GCP_PROJECT_ID` を設定する
+- 使う GCP プロジェクトで、Claude の利用申請を済ませておく（[deployment.md](./deployment.md)）
 
 #### フロントエンド単体起動（バックエンドは docker / 別途）
 

@@ -47,7 +47,7 @@ jobs:
 
       # env_keys.py↔docker-compose / errors.py↔errorCodes.ts の SSoT drift 検知。
       # grep/sed/comm のみに依存する（ripgrep は使わない）。
-      - name: Lint SSoT (env names / error codes)
+      - name: Lint SSoT (env names / error codes / Node.js version)
         run: bash scripts/lint-env-keys.sh
 
       # ADR 索引（docs/adr/README.md）↔ ADR ファイルの drift 検知。
@@ -85,7 +85,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: web/package-lock.json
 
@@ -115,7 +115,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: web/package-lock.json
 
@@ -154,7 +154,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: web/package-lock.json
 

@@ -13,7 +13,7 @@ severity フィールドにより Cloud Logging のログレベルとして自�
   record_id   : int  - DB レコード ID
   status      : str  - "running" | "completed" | "failed"
   duration_ms : int  - 処理時間（ミリ秒）
-  operation   : str  - 計測対象の操作名（metrics.py が付与）
+  operation   : str  - 計測対象の操作名
   error_type  : str  - 例外クラス名
   http_status : int  - HTTP ステータスコード
   error_id    : str  - エラー追跡 ID
@@ -107,15 +107,6 @@ class CloudLoggingFormatter(logging.Formatter):
         return json.dumps(payload, ensure_ascii=False)
 
 
-def get_logger(name: str) -> logging.Logger:
-    """統一インターフェースでロガーを取得する。
-
-    各モジュールで ``logging.getLogger(__name__)`` の代わりに使用すること。
-    返されるロガーはルートロガーの設定（JSON フォーマット等）を継承する。
-    """
-    return logging.getLogger(name)
-
-
 def setup_logging() -> None:
     """ルートロガーを構成する。
 
@@ -144,6 +135,17 @@ def setup_logging() -> None:
 
 
 def log_event(level: int, event: str, **fields: Any) -> None:
-    """構造化フィールド付きのイベントログを出力する。"""
+    """構造化フィールド付きのイベントログを出力する。
+
+    標準キー以外は出力しない（機密情報の混入防止）。黙って捨てると必要な情報が
+    欠けていることに気づけないため、項目名だけを警告に残す。
+    """
     logger = logging.getLogger("devforge")
     logger.log(level, event, extra={k: v for k, v in fields.items() if k in _STRUCTURED_KEYS})
+    unknown = sorted(fields.keys() - _STRUCTURED_KEYS)
+    if unknown:
+        logger.warning(
+            "log_event に標準キー以外が渡されたため出力しない: event=%s keys=%s",
+            event,
+            ",".join(unknown),
+        )

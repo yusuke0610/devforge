@@ -8,7 +8,7 @@ type RecoveryAction = {
 /**
  * エラーコード → メッセージ + 回復アクションのマップ。
  *
- * キーは `frontend/src/constants/errorCodes.ts` の `ErrorCodeKey` で型縛り。
+ * キーは `web/src/constants/errorCodes.ts` の `ErrorCodeKey` で型縛り。
  * backend `backend/app/core/errors.py:ErrorCode` に新しいコードを追加した場合、
  * ERROR_CODES と本マップの両方に同時追加が必要（型エラーで漏れを検出）。
  */
@@ -26,10 +26,6 @@ export const ERROR_CONFIG: Record<
   AUTH_REQUIRED: {
     message: "認証が必要です",
     recovery: { label: "ログインし直す", fn: () => window.location.assign("/login") },
-  },
-  QIITA_RATE_LIMITED: {
-    message: "Qiita API の制限に達しました",
-    recovery: { label: "1時間後に再試行", fn: null },
   },
   AGENT_LLM_ERROR: {
     message: "AI の応答取得に失敗しました",

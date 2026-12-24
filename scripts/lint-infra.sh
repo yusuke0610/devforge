@@ -77,7 +77,7 @@ SECRET_NAME_PATTERN='(^|_)(token|secret|password|api_key|private_key)(_|$)'
 # (4) 片側専用として 2 層同期の対象外にする variable。
 #     env 専用: provider の api_token（module へは渡さず provider ブロックが受ける）
 #     stack 専用: env 側は main.tf の local から導出するため variable を持たない
-LAYER_ONLY_ENV="cloudflare_api_token turso_api_token"
+LAYER_ONLY_ENV="cloudflare_api_token turso_api_token template_version"
 LAYER_ONLY_STACK="cors_origins callback_base_url"
 
 fail=0
