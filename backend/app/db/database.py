@@ -50,7 +50,7 @@ if engine.dialect.driver == "libsql":
 # 1 回目の commit 後に attribute が expire され、2 回目の commit 時に
 # `_collect_update_commands` 内の history 比較で expired attribute を reload する
 # SELECT が走り、その SELECT が失効した stream に当たって落ちる。
-# バックグラウンドタスクは commit 後の fresh データ参照を必要としないため安全に無効化できる。
+# commit 後の最新値が必要な箇所は refresh などで明示的に読み直すため、無効にしてよい。
 SessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,

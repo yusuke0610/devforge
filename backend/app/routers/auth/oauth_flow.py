@@ -14,6 +14,12 @@ from ...core.settings import get_callback_base_url, get_cors_origins, get_github
 
 logger = logging.getLogger(__name__)
 
+# GitHub OAuth Callback URL のパス
+# /github/callback はフロントの React ルートで受け取り、POST /auth/github/callback でトークン交換する。
+# Cloudflare Pages（web/functions/）が Cloud Run へ転送するのは /auth/* などだけなので、
+# GitHub がリダイレクトする /github/callback は SPA フォールバックで React が処理する。
+GITHUB_CALLBACK_PATH = "/github/callback"
+
 # 他モジュールが oauth_flow 経由でインポートできるよう再エクスポート
 __all__ = [
     "get_default_frontend_origin",
@@ -23,6 +29,7 @@ __all__ = [
     "resolve_frontend_url_from_request",
     "validate_github_oauth_state",
     "build_github_authorization_url",
+    "build_github_redirect_uri",
     "begin_github_oauth",
 ]
 
@@ -150,6 +157,15 @@ def build_github_authorization_url(
     return f"https://github.com/login/oauth/authorize?{query}"
 
 
+def build_github_redirect_uri(frontend_url: str) -> str:
+    """GitHub からの戻り先 URL を返す。
+
+    認可の開始とトークン交換で同じ値を送らないと GitHub に拒否されるため、両方がこの関数を使う。
+    """
+    callback_base = get_callback_base_url() or get_frontend_origin(frontend_url)
+    return f"{callback_base}{GITHUB_CALLBACK_PATH}"
+
+
 def begin_github_oauth(
     request: Request,
     frontend_url: str,
@@ -181,8 +197,7 @@ def begin_github_oauth(
             action="システム管理者に連絡してください",
         )
 
-    callback_base = get_callback_base_url() or get_frontend_origin(frontend_url)
-    redirect_uri = f"{callback_base}/github/callback"
+    redirect_uri = build_github_redirect_uri(frontend_url)
     state = secrets.token_urlsafe(32)
 
     authorization_url = build_github_authorization_url(

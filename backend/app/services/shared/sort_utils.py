@@ -51,7 +51,7 @@ def sort_by_date_asc(
     date_key: str = "occurred_on_value",
 ) -> list[Any]:
     """
-    単一日付キーの昇順でソートする（履歴書の学歴・職歴など）。
+    単一日付キーの昇順でソートする（資格の取得日など）。
     日付が None の項目は最下位。安定ソート。
     """
 

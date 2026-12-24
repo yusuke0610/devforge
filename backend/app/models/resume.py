@@ -221,32 +221,6 @@ class ResumeProject(Base):
         return list(self.period_rows)
 
     @property
-    def is_current(self) -> bool:
-        return any(p.is_current for p in self.period_rows)
-
-    @property
-    def start_date_value(self) -> date | None:
-        """ソート用: 全期間のうち最も新しい開始日を返す。"""
-        values = [p.start_date_value for p in self.period_rows if p.start_date_value]
-        return max(values) if values else None
-
-    @property
-    def end_date_value(self) -> date | None:
-        """ソート用: いずれかの期間が参画中なら None、それ以外は全期間の最大終了日を返す。"""
-        if self.is_current:
-            return None
-        values = [p.end_date_value for p in self.period_rows if p.end_date_value]
-        return max(values) if values else None
-
-    @property
-    def start_date(self) -> str:
-        return format_year_month(self.start_date_value) or ""
-
-    @property
-    def end_date(self) -> str:
-        return format_year_month(self.end_date_value) or ""
-
-    @property
     def team(self) -> dict:
         return {
             "total": self.team_total,

@@ -1,16 +1,9 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 
 class TokenResponse(BaseModel):
     username: str
     is_github_user: bool = False
-
-
-class UserResponse(BaseModel):
-    username: str
-    email: str | None = None
-
-    model_config = ConfigDict(from_attributes=True)
 
 
 class GitHubCallbackRequest(BaseModel):

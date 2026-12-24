@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from ..models import User
 
@@ -39,6 +39,3 @@ class UserRepository:
         """refresh_jti を更新する。None を渡すとトークンを失効させる。"""
         user.refresh_jti = jti
         self.db.commit()
-
-    def count(self) -> int:
-        return self.db.scalar(select(func.count()).select_from(User)) or 0
