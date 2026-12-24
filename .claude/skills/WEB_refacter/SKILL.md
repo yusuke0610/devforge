@@ -18,7 +18,7 @@ description: Use when reviewing or planning refactors for the DevForge React web
 ## 対象
 
 - `web/src/**`
-- `web/tests/**`
+- `web/e2e/**`（単体テストは `web/src/**/*.test.{ts,tsx}` に実装と並べて置いてある）
 - 必要に応じて `web/package.json`, `web/vite.config.ts`, `web/eslint.config.js`
 
 ## 成果物の出力先（必須）
@@ -57,8 +57,8 @@ description: Use when reviewing or planning refactors for the DevForge React web
 
 ### 1. インベントリ
 
-- `rg --files web/src web/tests`
-- 大きいファイルを洗う: `rg --files web/src web/tests | xargs wc -l | sort -nr | head -n 30`
+- `rg --files web/src web/e2e`
+- 大きいファイルを洗う: `rg --files web/src web/e2e | xargs wc -l | sort -nr | head -n 30`
 - まず以下の層で把握する
   - pages: ルート入口。薄いラッパーであるべき
   - components: 表示と局所状態
@@ -126,7 +126,7 @@ description: Use when reviewing or planning refactors for the DevForge React web
 3. API クライアントの共通パターン → `src/api/client.ts` のラッパー
 4. フォーム入出力変換 → `src/formMappers.ts` / `src/payloadBuilders.ts`
 5. 共通 UI コンポーネント → `src/components/ui/`
-6. 型定義 → `src/types.ts` / `src/formTypes.ts`
+6. 型定義 → API の型は `src/api/types.ts`（生成型の再エクスポート）、フォームの型は `src/formTypes.ts`
 
 ### 5. ディレクトリ構成レビュー
 

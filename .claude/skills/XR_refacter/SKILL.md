@@ -23,13 +23,12 @@ description: Use when reviewing duplication that crosses backend / web / infra b
 
 | 観点 | BE 側 | FE 側 | infra/CI 側 |
 |---|---|---|---|
-| DTO / 型 | `backend/app/schemas/**` | `web/src/types.ts`, `formTypes.ts` | — |
-| エラーコード | `backend/app/core/errors.py` | `web/src/utils/appError.ts` | — |
-| API パス | `backend/app/routers/**` | `web/src/api/**` | — |
-| 環境変数名 | `backend/app/core/settings.py` | `web/.env*`, `vite.config.*` | `infra/modules/cloud_run/main.tf` の `env` ブロック、`.github/workflows/ci.yml`、`docker-compose.yml` |
+| DTO / 型 | `backend/app/schemas/**` | `web/src/api/generated.ts`（自動生成 / ADR-0007）, `api/types.ts`, `formTypes.ts` | — |
+| エラーコード | `backend/app/core/errors.py` | `web/src/constants/errorCodes.ts`, `errorMessages.ts` | — |
+| API パス | `backend/app/routers/**` | `web/src/api/paths.ts` | — |
+| 環境変数名 | `backend/app/core/env_keys.py` | `web/.env*`, `vite.config.*` | `infra/modules/cloud_run/main.tf` の `env` ブロック、`.github/workflows/ci.yml`、`docker-compose.yml` |
 | 領域共通の値（region / image / project_id） | `core/settings.py` | — | `infra/environments/<env>/terraform.tfvars` |
-| 手順説明 | `backend/README.md` | `web/README.md` | `infra/README.md` |
-| プロジェクト概要 | — | — | `README.md`, `CLAUDE.md`, `AGENT.md`, `docs/**` |
+| 手順説明・プロジェクト概要 | — | — | `README.md`, `.claude/CLAUDE.md`（`AGENTS.md` は symlink）, `.claude/rules/**`, `docs/**` |
 
 ## 成果物の出力先（必須）
 
@@ -61,43 +60,43 @@ description: Use when reviewing duplication that crosses backend / web / infra b
 
 - DTO の二重定義
   - `rg -n "class \w+\(BaseModel\)" backend/app/schemas/`
-  - `rg -n "^(export )?(interface|type) \w+" web/src/types.ts web/src/formTypes.ts`
+  - `rg -n "^(export )?(interface|type) \w+" web/src/api/types.ts web/src/formTypes.ts`（`api/types.ts` は生成型の再エクスポートなので重複に数えない。手書きで構造を複製した型を探す）
 - API パスの散在
   - `rg -n "['\"]/api/" web/src/api/`
   - backend 側のパスは `routers/**` の `@router.<method>("/...")` を抽出
 - 環境変数名の散在
-  - `rg -n "os\.environ\[" backend/app/`
+  - `rg -n "os\.(environ|getenv)" backend/app/`
   - `rg -n "VITE_\w+" web/`
   - `rg -n "env\s*=\s*\[" infra/modules/`
   - `.github/workflows/*.yml` の `env:` / `with:` ブロック
 - エラーコード
   - `backend/app/core/errors.py` の `ErrorCode` enum
-  - `web/src/utils/appError.ts` のマップ定義
+  - `web/src/constants/errorCodes.ts` / `errorMessages.ts`（コード集合の一致は `make lint-env-keys` が検証済み）
 - 手順書
-  - `README.md`, `CLAUDE.md`, `AGENT.md`, `docs/**`, `backend/README.md`, `web/README.md`, `infra/README.md` の見出し列を比較
+  - `README.md`, `.claude/CLAUDE.md`, `.claude/rules/**`, `docs/**` の見出し列を比較
 
 ### 2. 重複の分類
 
 検出した重複を 3 つに分類する。
 
 - **SSoT 違反**（要修正）: 同じ意味の情報が複数領域に独立して定義されており、片方の変更で他方が壊れる
-  - 例: `User` DTO が backend と web で別個に定義され、フィールド追加時に同期忘れする
-  - 例: `TURSO_DATABASE_URL` という名前が `settings.py` / `cloud_run/main.tf` / `ci.yml` / `docker-compose.yml` に文字列で散在
+  - 例: 技術カテゴリの表示名が backend と web で別個に定義され、画面と PDF で表記が食い違う
+  - 例: 同じ形式チェックが backend と web で別の条件になっている
 - **意図的な複製**（許容）: 言語境界やデプロイ境界で物理的に同期できないが、それぞれの正本がある
-  - 例: Pydantic schema と TypeScript interface（言語が違うので別定義は不可避、ただし生成元 OpenAPI など SSoT 経路は検討余地あり）
+  - 例: 環境変数名が `env_keys.py` / `cloud_run/main.tf` / `docker-compose.yml` にある（正本は `env_keys.py`。`make lint-env-keys` が一致を検証）
   - 例: `terraform.tfvars` の env 別値（環境差分なので冗長ではない）
 - **記述の重複**（統合候補）: README や docs の手順説明が複数ファイルに同じ手順を貼り付けている
-  - 例: 「Nix devshell の入り方」を README.md と CLAUDE.md と docs/setup.md に貼っている
+  - 例: 「Nix devshell の入り方」を README.md と CLAUDE.md と docs/development.md に貼っている
   - → 正本を 1 つに決めて他はリンク参照に置き換える
 
 ### 3. SSoT 候補の選定
 
 SSoT 違反に対して、どこを正本にするかを提案する:
 
-- **エラーコード**: `backend/app/core/errors.py` を正本とし、web は OpenAPI から型生成するか、enum を別途同期する運用ルールを明文化
-- **環境変数名**: `backend/app/core/settings.py` の `Settings` モデルのフィールド名を正本とし、infra / CI はそれを参照（コメントで対応関係を明記）
-- **API パス**: backend の router がパスの正本。web は API クライアントモジュール 1 箇所に定数化してから呼ぶ
-- **DTO**: 短期は backend `schemas/` を正本として web は手動同期、中期は OpenAPI → TypeScript 型生成パイプラインを検討
+- **エラーコード**: `backend/app/core/errors.py` を正本とし、web の `constants/errorCodes.ts` を手動で合わせる（一致は `make lint-env-keys` が検証）
+- **環境変数名**: `backend/app/core/env_keys.py` を正本とし、同ファイルのコメントにある 4 箇所を合わせる（`make lint-env-keys` が検証）
+- **API パス**: backend の router がパスの正本。web は `api/paths.ts` の定数から呼ぶ
+- **DTO**: backend の `schemas/` を正本とし、web は `make codegen-types` で生成した型を使う（ADR-0007）。手書きの複製を見つけたら生成型に置き換える
 
 ### 4. 構造変更の提案
 
@@ -112,7 +111,7 @@ SSoT 違反に対して、どこを正本にするかを提案する:
 
 - 「形が似ている」だけで SSoT 違反と断定しない。**変更理由が同じ**ことを確認する
 - ドキュメント重複は「リンク参照に置換」だけで済む。コードと違って慎重になりすぎない
-- DTO 自動生成（OpenAPI codegen 等）は重い投資。現状の手動同期が破綻していない場合は提案を Medium / Low に留める
+- 既に機械検証（`codegen-drift` / `make lint-env-keys`）がある複製は、違反ではなく「許容」に分類する
 
 ## 推奨出力フォーマット
 

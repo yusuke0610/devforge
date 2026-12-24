@@ -67,10 +67,10 @@ Allowed Duplication: 7（記録のみ・実装変更なし）
    - web: コメント・JSDoc 日本語、any 禁止
    - infra: modules の variable 化、env 別値は tfvars で
 3. **SSoT 統合パターン**:
-   - **環境変数名**: backend `settings.py` を正本に。infra の `cloud_run/main.tf` と `.github/workflows/ci.yml`、`docker-compose.yml` を順に書き換える。コメントで「正本: backend/app/core/settings.py の `Settings.XXX`」と明記
-   - **エラーコード**: backend `core/errors.py` の `ErrorCode` 列挙を正本に。web `utils/appError.ts` のマップを手で同期。OpenAPI codegen は本 PR の対象外（別 PR）
-   - **API パス**: web `api/<scope>.ts` に定数 `const ENDPOINTS = { ... }` を作り、コンポーネントからは定数経由でのみ参照させる
-   - **DTO**: backend が正本。web `types.ts` / `formTypes.ts` を手動同期し、対応コメントを残す
+   - **環境変数名**: backend `core/env_keys.py` を正本に。同ファイルのコメントにある 4 箇所を合わせ、`make lint-env-keys` で確認する
+   - **エラーコード**: backend `core/errors.py` の `ErrorCode` 列挙を正本に。web `constants/errorCodes.ts` / `errorMessages.ts` を合わせ、`make lint-env-keys` で確認する
+   - **API パス**: web `api/paths.ts` の `PATHS` に定数を足し、`api/*.ts` からは定数経由でのみ参照させる
+   - **DTO**: backend が正本。`make codegen-types` で `web/src/api/generated.ts` を再生成し、必要な型を `api/types.ts` から再エクスポートする（ADR-0007）
    - **ドキュメント手順**: 正本に決めたファイルだけ残し、他は `> 手順は [<正本パス>](<相対 path>) を参照` の 1 行に置換
 4. **import / 参照パスの追従**: ファイル移動や定数化を含む場合、`rg` で全参照を洗ってから着手
 5. **コミット粒度**: SSoT 1 つ = 1 コミットを目安に。BE/FE/infra 同時変更が必要な場合でも、レビュアブルな単位に分ける

@@ -29,7 +29,6 @@
     "docs",
     ".claude",
     "README.md",
-    "AGENTS.md",
     "flake.nix",
     "Makefile"
   ],
