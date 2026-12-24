@@ -31,6 +31,7 @@ backend を経由しない以下のような文言:
 - `VALIDATION_MESSAGES` — 入力バリデーション
 - `NETWORK_MESSAGES` — ネットワーク / API クライアント層
 - `FALLBACK_MESSAGES` — catch fallback / toAppError fallback
+- `LOGIN_ERROR_MESSAGES` — GitHub から戻った後のログイン失敗（URL に付ける値 → 文言）
 - `UI_MESSAGES` — JSX に出すエラー表示・確認文と、文言をそろえたい画面ラベル
 - `INTERNAL_MESSAGES` — 開発者向け内部エラー（現在は該当する文言が無いため未定義。必要になったら新設する）
 - `downloadFailureMessage(filename)` — 動的パラメータが必要なケースは関数

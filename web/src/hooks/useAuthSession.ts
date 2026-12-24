@@ -7,6 +7,7 @@ import type { AuthUser } from "../router";
 import { useAppDispatch } from "../store";
 import { clearCache } from "../store/formCacheSlice";
 import { logger } from "../utils/logger";
+import { LOGIN_ERROR_PARAM, loginErrorMessage } from "../utils/loginError";
 
 // 認証チェック不要なパス（未認証が正常な画面）
 const PUBLIC_PATHS = new Set(["/", "/login", "/github/callback"]);
@@ -17,7 +18,7 @@ const PUBLIC_PATHS = new Set(["/", "/login", "/github/callback"]);
  * 責務:
  * - sessionStorage との同期（ページリロード時の復元）
  * - 401 を捕捉してログアウト状態へ遷移する onUnauthorized 登録
- * - URL クエリの ``github_error`` を取り込み、フックの利用者に渡す
+ * - URL クエリの ``github_error`` を画面に出す文言にし、フックの利用者に渡す
  * - 初回マウント時に /auth/me で現在のユーザーを復元
  * - ログアウト直後の race condition 防止（``justLoggedOut`` フラグ）
  * - ログアウト操作時に経歴書の内容を画面に残さない（セッション切れでは、編集中の内容を守るため残す）
@@ -67,16 +68,15 @@ export function useAuthSession() {
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    const error = params.get("github_error");
-    if (error) {
+    if (params.has(LOGIN_ERROR_PARAM)) {
+      setGithubError(loginErrorMessage(params));
       // ``github_error`` のみ取り除き、それ以外の query は残す。
-      params.delete("github_error");
+      params.delete(LOGIN_ERROR_PARAM);
       const remaining = params.toString();
       navigate(
         `${location.pathname}${remaining ? `?${remaining}` : ""}`,
         { replace: true },
       );
-      setGithubError(error);
     }
   }, [location.search, location.pathname, navigate]);
 

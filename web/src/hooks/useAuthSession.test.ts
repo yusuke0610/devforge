@@ -2,10 +2,10 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { Provider } from "react-redux";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { configureStore } from "@reduxjs/toolkit";
 
-import { FALLBACK_MESSAGES } from "../constants/messages";
+import { FALLBACK_MESSAGES, LOGIN_ERROR_MESSAGES } from "../constants/messages";
 import formCacheReducer, { setCache } from "../store/formCacheSlice";
 import { useAuthSession } from "./useAuthSession";
 
@@ -67,6 +67,20 @@ describe("useAuthSession", () => {
       expect(result.current.authLoading).toBe(false);
     });
     expect(api.getCurrentUser).not.toHaveBeenCalled();
+  });
+
+  /** URL は誰でも作れるため、決まった値だけを文言に変えて渡すこと */
+  it.each([
+    ["state_mismatch", LOGIN_ERROR_MESSAGES.state_mismatch],
+    ["偽の案内", null],
+  ])("URL の github_error=%s を、画面に出す文言に変える", async (code, message) => {
+    const { result } = renderHook(
+      () => ({ session: useAuthSession(), search: useLocation().search }),
+      { wrapper: makeWrapper(`/login?github_error=${code}&tab=1`) },
+    );
+
+    await waitFor(() => expect(result.current.search).toBe("?tab=1"));
+    expect(result.current.session.githubError).toBe(message);
   });
 
   /** 保護パスで user=null なら getCurrentUser でセッション復元を試みる */

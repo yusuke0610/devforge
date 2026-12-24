@@ -1,7 +1,5 @@
-import { useState } from "react";
-
-import { initiateGitHubLogin } from "../../api";
 import { AUTH_PROMPT_MESSAGES } from "../../constants/messages";
+import { useGitHubLogin } from "../../hooks/useGitHubLogin";
 import { GitHubMarkIcon } from "../icons/GitHubMarkIcon";
 import styles from "./LoginPromptModal.module.css";
 
@@ -12,17 +10,7 @@ import styles from "./LoginPromptModal.module.css";
  * GitHub OAuth へリダイレクトする。往復後 `/career` に戻ると useCareerDraftRestore がドラフトを復元する。
  */
 export function LoginPromptModal({ onClose }: { onClose: () => void }) {
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleGitHubLogin = async () => {
-    setIsLoading(true);
-    try {
-      await initiateGitHubLogin(window.location.origin);
-    } catch {
-      // 開始に失敗したらボタンを再操作可能に戻す（エラーはリダイレクト前のため握って良い）。
-      setIsLoading(false);
-    }
-  };
+  const { redirecting, login } = useGitHubLogin();
 
   return (
     <div className={styles.overlay} onClick={onClose}>
@@ -33,7 +21,7 @@ export function LoginPromptModal({ onClose }: { onClose: () => void }) {
         aria-label={AUTH_PROMPT_MESSAGES.TITLE}
         onClick={(e) => e.stopPropagation()}
       >
-        {isLoading ? (
+        {redirecting ? (
           <div className={styles.loading}>
             <div className={styles.spinner} />
             <p>{AUTH_PROMPT_MESSAGES.REDIRECTING}</p>
@@ -48,7 +36,7 @@ export function LoginPromptModal({ onClose }: { onClose: () => void }) {
                 type="button"
                 className={styles.githubLogin}
                 onClick={() => {
-                  void handleGitHubLogin();
+                  void login();
                 }}
               >
                 <GitHubMarkIcon className={styles.githubIcon} />

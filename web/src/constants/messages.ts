@@ -67,7 +67,18 @@ export const FALLBACK_MESSAGES = {
   AUTH_CHECK: "ログイン状態の確認に失敗しました。",
   LOGOUT:
     "ログアウトを完了できませんでした。時間をおいて画面を再読み込みし、もう一度ログアウトしてください。",
-  GITHUB_OAUTH_START: "GitHub OAuth の開始に失敗しました",
+  GITHUB_LOGIN_START: "GitHub ログインを開始できませんでした。もう一度お試しください。",
+} as const;
+
+/**
+ * GitHub から戻った後にログインが失敗したときの文言。
+ * キーは、ログイン画面の URL に付ける値（`utils/loginError.ts`）。
+ */
+export const LOGIN_ERROR_MESSAGES = {
+  /** GitHub の画面で取り消した場合もここに入る。 */
+  invalid_callback: "GitHub ログインが完了しませんでした。もう一度お試しください。",
+  state_mismatch: "ログインの開始を確認できませんでした。もう一度ログインしてください。",
+  authentication_failed: "GitHub ログインに失敗しました。もう一度お試しください。",
 } as const;
 
 /**

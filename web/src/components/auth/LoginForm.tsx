@@ -1,6 +1,4 @@
-import { useState } from "react";
-
-import { initiateGitHubLogin } from "../../api";
+import { useGitHubLogin } from "../../hooks/useGitHubLogin";
 import { useMessageToast } from "../ui/toast";
 import shared from "../../styles/shared.module.css";
 import styles from "./LoginForm.module.css";
@@ -10,24 +8,15 @@ export function LoginForm({
 }: {
   githubError?: string | null;
 }) {
-  const [isLoading, setIsLoading] = useState(false);
+  const { redirecting, login } = useGitHubLogin();
 
   // OAuth 失敗などのログインエラーをトーストで通知する（手動クローズ）。
   useMessageToast(githubError, "error");
 
-  const handleGitHubLogin = async () => {
-    setIsLoading(true);
-    try {
-      await initiateGitHubLogin(window.location.origin);
-    } catch {
-      setIsLoading(false);
-    }
-  };
-
   return (
     <div className={shared.page}>
       <main className={shared.container}>
-        {isLoading ? (
+        {redirecting ? (
           <div className={styles.githubLoadingContainer}>
             <div className={styles.spinner} />
             <p>GitHub認証へリダイレクト中...</p>
@@ -40,7 +29,7 @@ export function LoginForm({
                 type="button"
                 className={styles.githubLogin}
                 onClick={() => {
-                  void handleGitHubLogin();
+                  void login();
                 }}
               >
                 <svg

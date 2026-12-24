@@ -24,6 +24,7 @@ export const PATHS = {
   auth: {
     githubCallback: "/auth/github/callback",
     me: "/auth/me",
+    refresh: "/auth/refresh",
     githubLoginUrl: "/auth/github/login-url",
     logout: "/auth/logout",
   },
