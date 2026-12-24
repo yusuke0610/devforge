@@ -108,7 +108,6 @@ jobs:
       cf_branch: dev
     secrets:
       gcp_sa_key: ${{ secrets.GCP_SA_KEY }}
-      cloud_run_url: ${{ secrets.CLOUD_RUN_URL_DEV }}
       cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
@@ -132,7 +131,6 @@ jobs:
       cf_branch: stg
     secrets:
       gcp_sa_key: ${{ secrets.GCP_SA_KEY_STG }}
-      cloud_run_url: ${{ secrets.CLOUD_RUN_URL_STG }}
       cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
@@ -156,6 +154,5 @@ jobs:
       cf_branch: main
     secrets:
       gcp_sa_key: ${{ secrets.GCP_SA_KEY_PROD }}
-      cloud_run_url: ${{ secrets.CLOUD_RUN_URL_PROD }}
       cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

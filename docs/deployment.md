@@ -15,7 +15,6 @@ GCP への本番デプロイ手順、OpenTofu によるインフラ構成、CI/C
 | Pages プロジェクト（配信 URL） | `devforge-dev`（`https://devforge-dev.pages.dev`） | `devforge-stg`（`https://devforge-stg.pages.dev`） | `devforge`（`https://devforge.pages.dev`） |
 | デプロイ元ブランチ | `dev` | `stg` | `main` |
 | GitHub Secrets（GCP の鍵） | `GCP_SA_KEY` | `GCP_SA_KEY_STG` | `GCP_SA_KEY_PROD` |
-| GitHub Secrets（Cloud Run の URL） | `CLOUD_RUN_URL_DEV` | `CLOUD_RUN_URL_STG` | `CLOUD_RUN_URL_PROD` |
 
 ### 1. GCP の事前準備
 
@@ -99,17 +98,28 @@ GitHub OAuth App の Authorization callback URL は `<配信 URL>/github/callbac
 
 ### 3. Cloudflare Pages と GitHub を設定する
 
-1. Cloudflare ダッシュボードの Pages プロジェクト → Settings → Environment Variables に `INTERNAL_SECRET` を登録する（手順 2 と同じ値。無いと API がすべて 403 になる）
-2. GitHub Secrets に、環境ごとの GCP の鍵と Cloud Run の URL（上の表）、全環境共通の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` を登録する
+API へのリクエストは、Pages Functions（`web/functions/`）が Cloud Run へ転送します。
+
+1. Cloudflare ダッシュボードの Pages プロジェクト → Settings → Environment Variables（Production）に次の 2 つを登録する。変更は次のデプロイから反映される
+   - `CLOUD_RUN_URL`: 転送先の URL（下のコマンドで調べる）
+   - `INTERNAL_SECRET`: 手順 2 と同じ値
+2. GitHub Secrets に、環境ごとの GCP の鍵（上の表）と、全環境共通の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` を登録する
 
 ```bash
-# Cloud Run の URL（CLOUD_RUN_URL_* に登録する値）
+# Cloud Run の URL（CLOUD_RUN_URL に登録する値）
 gcloud run services describe devforge-${ENV} --region ${REGION} --format "value(status.url)"
 ```
 
 ### 4. アプリをデプロイする
 
 リポジトリ変数 `DEPLOY_ENABLED` を `true` にし（「自動デプロイの有効化・停止」を参照）、対象ブランチへ push します。`prod` の前に `stg` で動作を確認してください。
+
+デプロイ後、画面と同じ URL から API に届くことを確認します。
+
+```bash
+# {"status":"ok",...} が返れば成功
+curl -fsS <配信 URL>/health
+```
 
 CI を使わず手元からイメージを反映する場合は次のとおりです。
 
@@ -132,6 +142,8 @@ gcloud run deploy devforge-${ENV} --image ${IMAGE} --region ${REGION}
 | `Error 403: ... is disabled` | GCP API が未有効 | `gcloud services enable <API名>` |
 | `exec format error` | arm64 でビルドしたイメージを配備した | CI（amd64）でビルドし直す |
 | Cloud Run が `secret ... versions/latest was not found` で起動しない | シークレットの値が未登録 | 手順 2 の表のシークレットをすべて登録する |
+| API を呼ぶと画面の HTML が返る | `web/functions/` がデプロイに含まれていない | `web` フォルダーで `wrangler pages deploy` を実行する（正本: `deploy.yml`） |
+| API がすべて 500 になる | Cloudflare Pages の `CLOUD_RUN_URL` が未登録 | 手順 3 の値を登録し、デプロイし直す |
 | API がすべて 403 になる | Cloudflare Pages の `INTERNAL_SECRET` が未登録、または値が不一致 | 手順 3 の値を Secret Manager と揃える |
 | `deletion protection is enabled` | OpenTofu destroy 時 | リソースの `deletion_protection = false` に変更 → `apply` → `destroy` |
 
@@ -236,7 +248,7 @@ gh variable set DEPLOY_ENABLED --body true   # 有効化（全環境共通）
 gh variable delete DEPLOY_ENABLED            # 停止
 ```
 
-有効化しただけではデプロイは始まらず、次にアプリを変更した push から反映される。再開時は、先にインフラと GitHub Secrets（`GCP_SA_KEY*` / `CLOUD_RUN_URL*` / `CLOUDFLARE_*`）が有効かを確認すること。
+有効化しただけではデプロイは始まらず、次にアプリを変更した push から反映される。再開時は、先にインフラと GitHub Secrets（`GCP_SA_KEY*` / `CLOUDFLARE_*`）が有効かを確認すること。
 
 ### OpenTofu 検証 CI（`.github/workflows/opentofu-ci.yml`）
 

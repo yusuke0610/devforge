@@ -39,7 +39,7 @@ from .token_manager import (
 
 # GitHub OAuth Callback URL のパス
 # /github/callback はフロントの React ルートで受け取り、POST /auth/github/callback でトークン交換する。
-# Cloudflare Pages の _redirects は /auth/* のみ Cloud Run に転送するため、
+# Cloudflare Pages（web/functions/）が Cloud Run へ転送するのは /auth/* などだけなので、
 # GitHub がリダイレクトする /github/callback は SPA フォールバックで React が処理する。
 GITHUB_CALLBACK_PATH = "/github/callback"
 

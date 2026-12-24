@@ -13,7 +13,7 @@ _INTERNAL_SECRET_SKIP_PATHS = {"/health"}
 class InternalSecretMiddleware(BaseHTTPMiddleware):
     """Cloudflare Pages 以外からの直接アクセスを遮断するミドルウェア。
 
-    CF Pages の Functions が X-Internal-Secret ヘッダーを付与し、
+    Cloudflare Pages の Function（web/functions/_proxy.ts）が X-Internal-Secret ヘッダーを付与し、
     Cloud Run 側で値を照合することで多層防御を実現する。
     local 環境（ENVIRONMENT=local）では検証をスキップする。
     """

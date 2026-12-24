@@ -5,17 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/gen-redirects.mjs && tsc -b && vite build",
-    "preview": "vite build && wrangler pages dev dist --proxy 8080",
+    "build": "tsc -b && vite build",
+    "preview": "wrangler pages dev dist --port 8788 --compatibility-date 2026-07-01 --binding CLOUD_RUN_URL=http://localhost:8000",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:mutation": "stryker run",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "lint": "eslint src/",
-    "lint:fix": "eslint src/ --fix",
-    "format": "prettier --write src/",
-    "format:check": "prettier --check src/",
+    "lint": "eslint src/ functions/",
+    "lint:fix": "eslint src/ functions/ --fix",
+    "format": "prettier --write src/ functions/",
+    "format:check": "prettier --check src/ functions/",
     "deploy": "wrangler pages deploy dist --project-name=devforge"
   },
   "dependencies": {

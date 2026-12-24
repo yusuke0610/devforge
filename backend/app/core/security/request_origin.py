@@ -21,16 +21,16 @@ def has_internal_secret(request: Request, secret: str) -> bool:
 def resolve_client_ip(request: Request) -> str:
     """送信者が書き換えられない値から、リクエスト元の IP を決める。
 
-    1. Cloudflare Pages 経由: Cloudflare が付ける CF-Connecting-IP。
+    1. Cloudflare Pages 経由: 転送時に付ける X-Client-IP（web/functions/_proxy.ts）。
        経由していないリクエストでは誰でも書けるため、秘密値が一致したときだけ信じる
     2. それ以外（ヘルスチェックや、拒否される直接アクセス）: X-Forwarded-For の末尾。
        先頭側は送信者が書けるが、末尾は直前のプロキシ（Cloud Run）が付ける
     3. どちらも無い（ローカル開発）: 接続元
     """
     if has_internal_secret(request, get_internal_secret()):
-        connecting_ip = request.headers.get("cf-connecting-ip", "").strip()
-        if connecting_ip:
-            return connecting_ip
+        client_ip = request.headers.get("x-client-ip", "").strip()
+        if client_ip:
+            return client_ip
     forwarded = request.headers.getlist("x-forwarded-for")
     last_hop = forwarded[-1].rsplit(",", 1)[-1].strip() if forwarded else ""
     if last_hop:

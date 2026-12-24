@@ -1,13 +1,13 @@
 .PHONY: help \
 	setup install-hooks install-backend install-web generate-keys \
-	dev dev-build dev-down docker-stop dev-web preview-web dev-proxy dev-proxy-only \
+	dev dev-build dev-down docker-stop dev-web preview-web \
 	test test-backend test-web mutation-backend mutation-web \
 	lint lint-backend typecheck-backend lint-web lint-web-messages lint-env-keys lint-adr-index lint-tdd lint-fix \
 	format format-check \
 	ci \
 	dupe-check dupe-check-html dupe-clean \
 	build-web build-backend deploy-web \
-	gen-redirects codegen-types licenses \
+	codegen-types licenses \
 	metrics-ai-friendliness \
 	migrate migrate-create \
 	infra-fmt infra-fmt-check lint-infra infra-validate-dev infra-validate-stg infra-validate-prod infra-validate \
@@ -74,8 +74,7 @@ help:
 	@echo "ビルド"
 	@echo "  build-web    Vite ビルド"
 	@echo "  build-backend     Docker イメージビルド"
-	@echo "  deploy-web   Cloudflare Pages へビルド＆デプロイ (CLOUD_RUN_URL=... 指定可)"
-	@echo "  gen-redirects     Cloudflare Pages 用 _redirects を生成 (CLOUD_RUN_URL=... 指定可)"
+	@echo "  deploy-web   Cloudflare Pages へビルド＆デプロイ"
 	@echo "  codegen-types     OpenAPI から web 型 (src/api/generated.ts) を再生成 (ADR-0007)"
 	@echo "  licenses          使用 OSS の一覧 (THIRD_PARTY_LICENSES.md) を再生成"
 	@echo ""
@@ -138,13 +137,7 @@ dev-web:
 	$(NIX_BASH) "cd web && npm run dev"
 
 preview-web:
-	$(NIX_BASH) "cd web && CLOUD_RUN_URL='http://localhost:8000' npm run build && npx wrangler pages dev dist --port 8788"
-
-dev-proxy:
-	$(NIX_BASH) "cd web && npm run dev:all"
-
-dev-proxy-only:
-	$(NIX_BASH) "cd web && npm run dev:proxy"
+	$(NIX_BASH) "cd web && npm run build && npm run preview"
 
 # ------------------------------------------------------------------ #
 # テスト・リント
@@ -245,10 +238,7 @@ build-backend:
 	$(NIX) docker build -f backend/Dockerfile -t devforge-api .
 
 deploy-web:
-	$(NIX_BASH) "cd web && CLOUD_RUN_URL='$(CLOUD_RUN_URL)' npm run build && npm run deploy"
-
-gen-redirects:
-	$(NIX_BASH) "cd web && CLOUD_RUN_URL='$(CLOUD_RUN_URL)' node scripts/gen-redirects.mjs"
+	$(NIX_BASH) "cd web && npm run build && npm run deploy"
 
 # ------------------------------------------------------------------ #
 # OpenAPI 型コード生成 (ADR-0007)

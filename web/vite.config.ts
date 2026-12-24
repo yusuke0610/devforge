@@ -18,8 +18,8 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test-setup.ts"],
-    /** vitestが拾うテストファイルを src 配下の .test.ts に限定する */
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    /** vitest が拾うテストファイルを src と functions 配下に限定する（e2e は Playwright が実行する） */
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "functions/**/*.test.ts"],
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],

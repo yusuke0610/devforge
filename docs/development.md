@@ -80,7 +80,7 @@ DB 接続先は compose 内で `TURSO_DATABASE_URL=http://libsql:8080` に固定
 
 ```bash
 make dev-web    # Vite 開発サーバー（http://localhost:5173）
-make dev-proxy       # Vite + Cloudflare Pages dev proxy（http://localhost:8788）
+make preview-web     # ビルド済みの画面を本番と同じ構成（Cloudflare Pages の再現環境）で起動（http://localhost:8788）
 ```
 
 #### バックエンドだけ uvicorn で動かしたい場合

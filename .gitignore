@@ -14,10 +14,9 @@ dist/
 web/test-results/
 web/playwright-report/
 web/tsconfig.app.tsbuildinfo
+web/tsconfig.functions.tsbuildinfo
 web/tsconfig.node.tsbuildinfo
 web/vite.config.js
-# Cloudflare Pages _redirects はビルド時に gen-redirects.mjs で生成する
-web/public/_redirects
 
 # OpenTofu / Terraform
 .terraform/
