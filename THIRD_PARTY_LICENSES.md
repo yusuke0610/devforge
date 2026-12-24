@@ -23,7 +23,6 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | [react-pdf](https://github.com/wojtekmaj/react-pdf) | 10.5.0 | MIT |
 | [react-redux](https://github.com/reduxjs/react-redux) | 9.3.0 | MIT |
 | [react-router-dom](https://github.com/remix-run/react-router) | 7.18.7 | MIT |
-| [recharts](https://github.com/recharts/recharts) | 3.10.1 | MIT |
 | [redux-persist](https://github.com/rt2zz/redux-persist#readme) | 6.0.0 | MIT |
 
 ## Frontend（ビルド・開発ツール）
@@ -36,19 +35,15 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | [@stryker-mutator/vitest-runner](https://stryker-mutator.io/docs/stryker-js/vitest-runner) | 9.6.1 | Apache-2.0 |
 | [@testing-library/jest-dom](https://github.com/testing-library/jest-dom#readme) | 7.0.0 | MIT |
 | [@testing-library/react](https://github.com/testing-library/react-testing-library#readme) | 16.3.2 | MIT |
-| [@testing-library/user-event](https://github.com/testing-library/user-event#readme) | 14.6.1 | MIT |
 | [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node) | 25.9.5 | MIT |
 | [@types/react](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react) | 19.2.17 | MIT |
 | [@types/react-dom](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom) | 19.2.3 | MIT |
 | [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#readme) | 6.0.4 | MIT |
 | [@vitest/coverage-v8](https://vitest.dev/guide/coverage) | 4.1.10 | MIT |
-| [concurrently](https://github.com/open-cli-tools/concurrently) | 10.0.4 | MIT |
 | [eslint](https://eslint.org) | 10.8.0 | MIT |
 | [eslint-config-prettier](https://github.com/prettier/eslint-config-prettier#readme) | 10.1.8 | MIT |
 | [eslint-plugin-react-hooks](https://react.dev/) | 7.1.1 | MIT |
 | [eslint-plugin-react-refresh](https://github.com/ArnaudBarre/eslint-plugin-react-refresh) | 0.5.3 | MIT |
-| [express](https://expressjs.com/) | 5.2.1 | MIT |
-| [http-proxy-middleware](https://github.com/chimurai/http-proxy-middleware#readme) | 4.2.2 | MIT |
 | [jsdom](https://github.com/jsdom/jsdom) | 29.1.1 | MIT |
 | [msw](https://mswjs.io) | 2.15.0 | MIT |
 | [openapi-typescript](https://openapi-ts.dev) | 7.13.0 | MIT |
