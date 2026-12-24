@@ -22,6 +22,9 @@
 #       web/src/constants/errorCodes.ts の ERROR_CODES が完全一致するか。
 #       FE 側の型検査（Record<ErrorCodeKey,...>）は FE 内で完結するため、
 #       BE が新コードを追加して FE 未反映の drift は型エラーにならない。それを補う。
+#   (5) Node.js のメジャー版: .github/workflows の node-version が flake.nix の
+#       nodejs_<版> と一致するか。手元で通って CI やデプロイで落ちる（またはその逆の）
+#       ずれを防ぐ。
 #
 # 対象外（意図的）:
 #   - .github/workflows/ci.yml: 実 API を CI から呼ばないため
@@ -30,6 +33,7 @@
 # 正本:
 #   - env 名:        backend/app/core/env_keys.py
 #   - エラーコード:  backend/app/core/errors.py の ErrorCode
+#   - Node.js の版:  flake.nix の devshell
 #
 # 詳細: .claude/rules/common/duplication.md / backend/app/core/env_keys.py の docstring
 set -euo pipefail
@@ -158,8 +162,25 @@ if [ -n "$be_only" ] || [ -n "$fe_only" ]; then
   fail=1
 fi
 
+# ── (5) workflows の node-version == flake.nix の nodejs_<版> ──────────────
+flake_node=$(sed -nE 's/^[[:space:]]*nodejs_([0-9]+).*/\1/p' flake.nix)
+if [ -z "$flake_node" ]; then
+  echo "ERROR: flake.nix から Node.js の版（nodejs_<版>）を読み取れません。" >&2
+  echo "" >&2
+  fail=1
+else
+  mismatched_node=$(grep -rnE '^[[:space:]]*node-version:' .github/workflows \
+    | grep -vE "node-version:[[:space:]]*[\"']?${flake_node}([\"'.[:space:]]|\$)" || true)
+  if [ -n "$mismatched_node" ]; then
+    echo "ERROR: node-version が flake.nix の Node.js ${flake_node} と違います:" >&2
+    printf '%s\n' "$mismatched_node" | sed 's/^/  /' >&2
+    echo "" >&2
+    fail=1
+  fi
+fi
+
 if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-echo "lint-env-keys: OK（env 名 compose/cloud_run・リテラル参照・ErrorCode の SSoT drift なし）"
+echo "lint-env-keys: OK（env 名 compose/cloud_run・リテラル参照・ErrorCode・Node.js の版の SSoT drift なし）"

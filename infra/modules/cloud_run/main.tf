@@ -1,6 +1,5 @@
 locals {
   secret_names = [
-    "secret-key",
     "admin-token",
     "github-client-id",
     "github-client-secret",

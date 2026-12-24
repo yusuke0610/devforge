@@ -79,6 +79,7 @@ CLAUDE.md にある通り「PEP8 を守るな、PEP8 を理解した上で抽象
 1. **エラーコード**: backend の `app/core/errors.py` を Single Source of Truth とし、web の `constants/errorCodes.ts` を合わせる（一致は `make lint-env-keys` が検証）
 2. **環境変数名**: backend の `app/core/env_keys.py` を正本とし、infra 側 (`infra/modules/cloud_run/main.tf` の `env` ブロック) / `docker-compose.yml` / `docs/api.md` を合わせる（`docs/api.md` 以外の一致は `make lint-env-keys` が検証）
 3. **手順書 / README / docs**: 重複しがちな手順は `docs/` に正本を置き、README からはリンクで参照する
+4. **技術カテゴリの表示名**: backend の `CATEGORY_LABELS`（PDF / Markdown）と web の `careerTechnologyStackCategoryLabels`（画面）は言語境界の複製として残し、一致を `backend/tests/test_technology_category_sync.py` が検証する
 
 ## 検知の運用
 
@@ -94,7 +95,7 @@ PR 前に 1 度走らせて、新規重複が増えていないか確認する�
 
 ### symlink 採用に伴う計測の前提（infra）
 
-`infra/environments/{dev,stg,prod}/{main,variables,versions,moved,outputs}.tf` は `../shared/<file>.tf` への symlink で 1 ファイルに物理統合してある。jscpd は symlink 経由で同一ファイルを 3 回スキャンすると 100% 重複として誤検出するため、`.jscpd.json` の `ignore` ですべて明示除外している（漏れは `make lint-infra` が検知する）。同じ理由で、`.claude/CLAUDE.md` への symlink である `AGENTS.md` も計測対象に入れない。
+`infra/environments/{dev,stg,prod}/{main,variables,versions,outputs}.tf` は `../shared/<file>.tf` への symlink で 1 ファイルに物理統合してある。jscpd は symlink 経由で同一ファイルを 3 回スキャンすると 100% 重複として誤検出するため、`.jscpd.json` の `ignore` ですべて明示除外している（漏れは `make lint-infra` が検知する）。同じ理由で、`.claude/CLAUDE.md` への symlink である `AGENTS.md` も計測対象に入れない。
 
 そのため `make dupe-check` の HCL 重複率は「真の重複ゼロ」ではなく「symlink 除外後の重複ゼロ」を意味する。`infra/environments/shared/` 配下の正本だけがスキャン対象になっている前提で読むこと。新規に環境別 symlink を増やす場合は同様に `.jscpd.json` に追記する。
 
