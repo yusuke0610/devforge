@@ -1,3 +1,4 @@
+import { blankCareerClient, blankCareerExperience, blankCareerProject } from "../constants";
 import { VALIDATION_MESSAGES } from "../constants/messages";
 import type {
   CareerClientForm,
@@ -59,6 +60,25 @@ export function hasAnyText(values: Array<string | null | undefined>): boolean {
   return values.some((value) => Boolean(value?.trim()));
 }
 
+/**
+ * 初期状態の行（blank）から 1 項目でも変わっているかを返す。
+ * 入力欄を 1 つずつ挙げないのは、挙げ忘れた欄の入力が黙って捨てられるのを防ぐため。
+ * 配列は、各行を blank の 1 行目と比べる。null（古い下書きに残ることがある）は未入力とみなす。
+ */
+function hasInput(value: unknown, blank: unknown): boolean {
+  if (value === null || value === undefined) return false;
+  if (Array.isArray(value)) {
+    const blankRow = Array.isArray(blank) ? blank[0] : undefined;
+    return value.some((row) => hasInput(row, blankRow));
+  }
+  if (typeof value === "object") {
+    const blankFields = (blank ?? {}) as Record<string, unknown>;
+    return Object.entries(value).some(([key, field]) => hasInput(field, blankFields[key]));
+  }
+  if (typeof value === "string") return value.trim() !== (blank ?? "");
+  return value !== blank;
+}
+
 /** 終了日が開始日より前の場合にエラーメッセージを返す */
 export function validateDateRange(
   startDate: string,
@@ -105,32 +125,28 @@ export function validatePeriods(periods: CareerProjectPeriodForm[]): string | nu
 
 /**
  * payload に含める／バリデーション対象とする職務経歴かを判定する。
- * 会社名・事業内容・開始・終了のいずれかに入力があれば「内容あり」とみなす。
- * （end_date は在職中なら空として扱い、builder の正規化と基準を揃える）
+ * 初期状態のままの行だけを対象外とし、取引先や案件だけの入力も「内容あり」とみなす。
  */
 export function experienceIncluded(exp: CareerExperienceForm): boolean {
-  const end = exp.is_current ? "" : exp.end_date;
-  return hasAnyText([exp.company, exp.business_description, exp.start_date, end]);
+  // 取引先は clientIncluded で判定する。詳細は非 IT 企業だけの欄で、IT 企業なら画面に出ず保存もしない。
+  const ownFields = { ...exp, clients: [], description: "" };
+  return hasInput(ownFields, blankCareerExperience) || exp.clients.some(clientIncluded);
 }
 
 /** payload に含める／バリデーション対象とするプロジェクトかを判定する。 */
 export function projectIncluded(proj: CareerProjectForm): boolean {
-  return hasAnyText([proj.name, proj.description]);
+  return hasInput(proj, blankCareerProject);
 }
 
 /**
  * payload に含める／バリデーション対象とする取引先かを判定する。
- * 休暇は期間・詳細のいずれかに入力があれば対象。通常取引先は
- * 「取引先なし」または呼称入力あり、または内容のあるプロジェクトを持つ場合に対象。
+ * 「取引先なし」や「休暇」に切り替えただけでも対象にする。
  */
 export function clientIncluded(client: CareerClientForm): boolean {
-  if (client.is_vacation) {
-    const end = client.vacation_is_current ? "" : client.vacation_end_date;
-    return hasAnyText([client.vacation_start_date, end, client.vacation_description]);
-  }
-  const name = client.has_client ? client.name : "";
-  const hasProjects = client.projects.some(projectIncluded);
-  return !client.has_client || Boolean(name.trim()) || hasProjects;
+  if (client.is_vacation) return true;
+  // 休暇の欄は、休暇をやめると画面に出ず保存もしないので見ない。
+  const { name, has_client, projects } = client;
+  return hasInput({ name, has_client, projects }, blankCareerClient);
 }
 
 /**
@@ -169,7 +185,7 @@ export function validateCareerForm(state: CareerFormState): CareerValidationErro
 
   for (let expIndex = 0; expIndex < state.experiences.length; expIndex += 1) {
     const exp = state.experiences[expIndex];
-    // 空欄だけの経歴は payload から除外されるためバリデーション対象外。
+    // 初期状態のままの経歴は payload から除外されるためバリデーション対象外。
     if (!experienceIncluded(exp)) continue;
 
     const company = exp.company.trim();

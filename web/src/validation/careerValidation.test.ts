@@ -1,6 +1,19 @@
 import { describe, it, expect } from "vitest";
 
-import type { CareerClientForm, CareerProjectPeriodForm } from "../formTypes";
+import {
+  blankCareerClient,
+  blankCareerExperience,
+  blankCareerProject,
+  blankCareerProjectPeriod,
+  blankCareerTechnologyStack,
+  blankTeamMember,
+} from "../constants";
+import type {
+  CareerClientForm,
+  CareerExperienceForm,
+  CareerProjectForm,
+  CareerProjectPeriodForm,
+} from "../formTypes";
 import {
   baseState,
   blankClient,
@@ -9,7 +22,14 @@ import {
   blankProject,
 } from "../test/factories/careerForm";
 import cases from "../test/fixtures/resumeValidationCases.json";
-import { hasAnyText, validateCareerForm, validateDateRange } from "./careerValidation";
+import {
+  clientIncluded,
+  experienceIncluded,
+  hasAnyText,
+  projectIncluded,
+  validateCareerForm,
+  validateDateRange,
+} from "./careerValidation";
 
 // ── validateDateRange ────────────────────────────────────────────
 
@@ -52,6 +72,109 @@ describe("hasAnyText", () => {
     expect(hasAnyText(["", " x "])).toBe(true);
     expect(hasAnyText([null, "a"])).toBe(true);
     expect(hasAnyText(["foo"])).toBe(true);
+  });
+});
+
+// ── 入力途中の行を黙って捨てない ──────────────────────────────────
+
+describe("validateCareerForm (入力途中の行)", () => {
+  it("会社名などが空のまま案件だけ入力した経歴は、会社名のエラーになる", () => {
+    const project = { ...blankCareerProject, name: "基幹システム刷新" };
+    const experience = {
+      ...blankCareerExperience,
+      clients: [{ ...blankCareerClient, projects: [project] }],
+    };
+    expect(validateCareerForm(baseState({ experiences: [experience] }))?.locator).toEqual({
+      kind: "experience",
+      expIndex: 0,
+      field: "company",
+    });
+  });
+});
+
+// 項目ごとに「それだけを変えた」入力例。フォームの型に項目を足してここに書き忘れると、型エラーになる。
+const PROJECT_INPUTS: Record<keyof CareerProjectForm, Partial<CareerProjectForm>> = {
+  name: { name: "基幹システム刷新" },
+  periods: { periods: [{ start_date: "", end_date: "", is_current: true }] },
+  role: { role: "SE" },
+  description: { description: "設計を担当" },
+  team: { team: { total: "", members: [{ role: "", count: "3" }] } },
+  technology_stacks: { technology_stacks: [{ category: "language", name: "TypeScript" }] },
+  phases: { phases: ["要件定義"] },
+};
+
+const CLIENT_INPUTS: Record<
+  // 休暇の欄は休暇に切り替えたときだけ出るので、切り替え（is_vacation）の時点で対象になる。
+  "name" | "has_client" | "projects" | "is_vacation",
+  Partial<CareerClientForm>
+> = {
+  name: { name: "〇〇社" },
+  has_client: { has_client: false },
+  projects: { projects: [{ ...blankCareerProject, role: "SE" }] },
+  is_vacation: { is_vacation: true },
+};
+
+describe("clientIncluded", () => {
+  it("初期状態のままなら対象にしない", () => {
+    expect(clientIncluded(blankCareerClient)).toBe(false);
+  });
+
+  it.each(Object.entries(CLIENT_INPUTS))("%s だけを変えても対象にする", (_field, input) => {
+    expect(clientIncluded({ ...blankCareerClient, ...input })).toBe(true);
+  });
+
+  it("休暇をやめたあとに残った休暇の入力は、画面に出ないので対象にしない", () => {
+    const client = { ...blankCareerClient, vacation_description: "育児休暇" };
+    expect(clientIncluded(client)).toBe(false);
+  });
+});
+
+const EXPERIENCE_INPUTS: Record<
+  // 詳細は非 IT 企業に切り替えたときだけ出る欄なので、切り替え（is_it_company）の時点で対象になる。
+  Exclude<keyof CareerExperienceForm, "description">,
+  Partial<CareerExperienceForm>
+> = {
+  company: { company: "株式会社テスト" },
+  business_description: { business_description: "受託開発" },
+  start_date: { start_date: "2020-04" },
+  end_date: { end_date: "2024-03" },
+  is_current: { is_current: true },
+  employee_count: { employee_count: "300" },
+  capital: { capital: "5" },
+  capital_unit: { capital_unit: "億円" },
+  is_it_company: { is_it_company: false },
+  clients: { clients: [{ ...blankCareerClient, name: "〇〇社" }] },
+};
+
+describe("experienceIncluded", () => {
+  it("初期状態のままなら対象にしない（空欄だけの古い下書きも同じ）", () => {
+    expect(experienceIncluded(blankCareerExperience)).toBe(false);
+    const oldDraft = { ...blankCareerExperience, company: " ", end_date: null, clients: [] };
+    expect(experienceIncluded(oldDraft as unknown as CareerExperienceForm)).toBe(false);
+  });
+
+  it.each(Object.entries(EXPERIENCE_INPUTS))("%s だけを変えても対象にする", (_field, input) => {
+    expect(experienceIncluded({ ...blankCareerExperience, ...input })).toBe(true);
+  });
+});
+
+describe("projectIncluded", () => {
+  it("初期状態のままなら対象にしない", () => {
+    expect(projectIncluded(blankCareerProject)).toBe(false);
+  });
+
+  it("空の行を追加しただけなら対象にしない", () => {
+    const project = {
+      ...blankCareerProject,
+      periods: [...blankCareerProject.periods, blankCareerProjectPeriod],
+      team: { total: "", members: [blankTeamMember] },
+      technology_stacks: [...blankCareerProject.technology_stacks, blankCareerTechnologyStack],
+    };
+    expect(projectIncluded(project)).toBe(false);
+  });
+
+  it.each(Object.entries(PROJECT_INPUTS))("%s だけを変えても対象にする", (_field, input) => {
+    expect(projectIncluded({ ...blankCareerProject, ...input })).toBe(true);
   });
 });
 

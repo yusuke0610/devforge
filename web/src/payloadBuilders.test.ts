@@ -534,13 +534,14 @@ describe("buildCareerPayload (vacation client)", () => {
     ).toThrow(/開始日/);
   });
 
-  it("中身が空の休暇エントリは除外される", () => {
-    const payload = buildCareerPayload(
-      baseState({
-        experiences: [blankExperience({ clients: [blankClient({ is_vacation: true })] })],
-      }),
-    );
-    expect(payload.experiences?.[0].clients).toEqual([]);
+  it("休暇に切り替えただけの行は、黙って除外せず開始年月のエラーにする", () => {
+    expect(() =>
+      buildCareerPayload(
+        baseState({
+          experiences: [blankExperience({ clients: [blankClient({ is_vacation: true })] })],
+        }),
+      ),
+    ).toThrow(/休暇の開始年月/);
   });
 });
 
