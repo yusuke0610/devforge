@@ -23,42 +23,34 @@ dependencies = [
     # CVE-2026-128089 対策で明示固定する（2.8.0 が脆弱。修正版は 2.9.2）
     "dnspython==2.9.2",
     "python-dotenv==1.2.4",
-    "reportlab==5.0.1",
-    "google-cloud-storage==3.14.1",
     "pytest==9.1.1",
     "PyJWT[crypto]==2.15.1",
-    # cryptography は PyJWT[crypto] / google-auth の推移的依存だが、CVE-2026-69247 対策で
+    # cryptography は PyJWT[crypto] の推移的依存だが、CVE-2026-69247 対策で
     # 明示固定する（49.0.0 が脆弱。修正版は 50.0.0）
     "cryptography==50.0.2",
     "httpx==0.28.1",
-    # certifi は httpx / requests の推移的依存だが、PYSEC-2026-4320 対策で明示固定する
+    # certifi は httpx の推移的依存だが、PYSEC-2026-4320 対策で明示固定する
     # （2026.7.22 が脆弱。修正版は 2026.10.18）
     "certifi==2026.11.20",
-    "anthropic[vertex]==0.125.0",
-    # CVE-2026-97687 / CVE-2026-97688 / CVE-2026-97689 対策で 2.8.0 へ固定（2.7.0 が脆弱）
-    "urllib3==2.8.0",
     "slowapi==0.1.10",
     "ruff==0.17.6",
     "autopep8==2.3.2",
     "markdown==3.10.3",
     # CVE-2026-55073 対策で 70.0 へ更新（69.0 が脆弱）
     "weasyprint==70.0",
-    # pillow は weasyprint / reportlab の推移的依存だが、PYSEC-2026-4326 ほか計 42 件の
+    # pillow は weasyprint の推移的依存だが、PYSEC-2026-4326 ほか計 42 件の
     # advisory 対策で明示固定する（12.3.0 が脆弱。修正版は 13.0.0）
     "pillow==13.0.0",
     # brotli は weasyprint（fonttools[woff]）の推移的依存だが、PYSEC-2026-4322 対策で
     # 明示固定する（1.2.0 が脆弱。修正版は 1.2.1）
     "brotli==1.2.1",
-    # PDF 経歴書のテキスト抽出（ADR-0024 / #527）。純 Python・native 依存なし。
+    # 生成した PDF の中身を検証するテスト専用（tests/security/test_pdf_resource_access.py）。アプリ本体では使わない。
     # CVE-2026-150312（細工した PDF によるメモリ枯渇）対策で 7.2.0 以上へ更新済み
     "pypdf==7.4.2",
     "pydyf==0.12.1",
     "isort==8.0.1",
     "black==26.10.1",
     "pytest-cov==7.1.0",
-    "pyasn1==0.6.5",
-    # CVE-2026-53538 / CVE-2026-53539 / CVE-2026-53540 対策で 0.0.31 以上へ更新済み
-    "python-multipart==0.0.32",
     # ミューテーションテスト（週次 CI: .github/workflows/mutation.yml / ADR-0017）
     "mutmut==3.8.0",
 ]
@@ -80,14 +72,12 @@ testpaths = ["tests"]
 # 対象は高価値な決定論的ビジネスロジックに限定する。source_paths の app 全体は
 # mutants/ へコピーされる（import・JSON リソース解決のため）が、変異を加えるのは
 # only_mutate のグロブ（fnmatch。"*" は "/" にもマッチ）に一致するファイルのみ。
-# schemas / models / routers / alembic_migrations / prompts / LLM クライアント等の
+# schemas / models / routers / alembic_migrations / 外部 API クライアント等の
 # I/O 層・宣言層は対象外（テストで殺せないミュータントがノイズになるため）
 [tool.mutmut]
 source_paths = ["app"]
 only_mutate = [
-    "app/services/agent/rate_limit.py",                   # Agent 日次レート制限判定（#521）
-    "app/services/agent/resume_import/text_extract.py",   # PDF テキスト抽出・スキャン判定（#527 / ADR-0024）
-    "app/services/shared/*",                              # sort_utils / resume_format
+    "app/services/shared/*",  # sort_utils / resume_format
 ]
 
 [tool.ruff]

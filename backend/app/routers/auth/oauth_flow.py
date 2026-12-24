@@ -4,7 +4,7 @@ OAuth state生成・検証・GitHub authorization URL構築・frontend URL解決
 
 import logging
 import secrets
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from fastapi import HTTPException, Request, status
 
@@ -21,9 +21,6 @@ __all__ = [
     "get_frontend_origin",
     "normalize_frontend_url",
     "resolve_frontend_url_from_request",
-    "resolve_frontend_url_from_cookie",
-    "build_external_base_url",
-    "build_frontend_redirect_url",
     "validate_github_oauth_state",
     "build_github_authorization_url",
     "begin_github_oauth",
@@ -109,52 +106,6 @@ def resolve_frontend_url_from_request(
         return normalize_frontend_url(request_origin)
 
     return get_default_frontend_url()
-
-
-def resolve_frontend_url_from_cookie(stored_url: str | None) -> str:
-    """Cookie に保存された URL を解決する。無効な場合はデフォルト URL を返す。"""
-    if stored_url:
-        try:
-            return normalize_frontend_url(stored_url)
-        except HTTPException:
-            logger.warning("Cookie に保存されたリダイレクト URL が無効なためデフォルトを使用: %s", stored_url)
-    return get_default_frontend_url()
-
-
-def build_external_base_url(request: Request) -> str:
-    """リクエストヘッダーからリバースプロキシ考慮済みの外部 URL を構築する。"""
-    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip()
-    scheme = forwarded_proto if forwarded_proto in {"http", "https"} else request.url.scheme
-
-    forwarded_host = request.headers.get("x-forwarded-host", "").split(",")[0].strip()
-    host = forwarded_host or request.headers.get("host") or request.url.netloc
-
-    return f"{scheme}://{host}"
-
-
-def build_frontend_redirect_url(
-    frontend_url: str,
-    error: str | None = None,
-) -> str:
-    """
-    フロントエンドへのリダイレクト URL を構築する。
-
-    エラーがある場合は github_error クエリパラメータを付与する。
-    """
-    if not error:
-        return frontend_url
-
-    parsed = urlsplit(frontend_url)
-    query = [
-        (key, value)
-        for key, value in parse_qsl(parsed.query, keep_blank_values=True)
-        if key != "github_error"
-    ]
-    query.append(("github_error", error))
-    path = parsed.path or "/"
-    return urlunsplit(
-        (parsed.scheme, parsed.netloc, path, urlencode(query), parsed.fragment)
-    )
 
 
 def validate_github_oauth_state(

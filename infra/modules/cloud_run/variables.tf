@@ -35,20 +35,9 @@ variable "cors_origins" {
 }
 
 variable "callback_base_url" {
-  description = "OAuth callback の base URL（例: https://app.devforge.app）。Cloudflare Pages 経由の redirect_uri を固定するために使用する。未設定の場合は build_external_base_url にフォールバック。"
+  description = "OAuth callback の base URL（例: https://devforge.pages.dev）。Cloudflare Pages 経由の redirect_uri を固定するために使用する。未設定の場合は build_external_base_url にフォールバック。"
   type        = string
   default     = ""
-}
-
-variable "vertex_anthropic_location" {
-  description = "Claude を叩く Vertex AI のロケーション。Tokyo 未提供のため Singapore（ADR-0015）。"
-  type        = string
-  default     = "asia-southeast1"
-  # 空文字は VERTEX_ANTHROPIC_LOCATION="" を注入し backend のデフォルト補完を潰すため弾く
-  validation {
-    condition     = trimspace(var.vertex_anthropic_location) != ""
-    error_message = "vertex_anthropic_location must not be empty."
-  }
 }
 
 variable "environment" {

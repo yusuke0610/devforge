@@ -17,12 +17,9 @@ CSRF_COOKIE_MAX_AGE = 7 * 24 * 60 * 60
 
 # CSRF チェックをスキップするパス（認証確立・OAuth・ヘルスチェック）
 _CSRF_SKIP_PATHS = {
-    "/auth/login",
-    "/auth/register",
     "/auth/logout",
     "/auth/refresh",
     "/auth/github/callback",
-    "/auth/github/login",
     "/auth/github/login-url",
     "/health",
 }
@@ -49,10 +46,6 @@ def set_csrf_cookie(response: Response, token: str) -> None:
         max_age=CSRF_COOKIE_MAX_AGE,
         path="/",
     )
-
-
-def _generate_csrf_token() -> str:
-    return secrets.token_urlsafe(32)
 
 
 class CSRFMiddleware(BaseHTTPMiddleware):

@@ -43,7 +43,7 @@ pytest は標準 SQLite + `Base.metadata.create_all` で動くため、**本番�
    - 新規エンドポイント → ハッピーパス + 認可失敗 + 不正入力（最低 3 ケース）
    - 新規サービス関数 → 主要分岐ごとに 1 ケース
 3. **失敗パスを明示的に検証している**: 例外を `pytest.raises(ExpectedError)` で必ず assert する。silent return を許容するテスト（過去の `test_no_cache_returns_early` のようなもの）は書かない
-4. **モックは最小限**: DB はモックしない（実 SQLite セッションを使う）。外部サービス（GitHub OAuth / LLM）はモックする
+4. **モックは最小限**: DB はモックしない（実 SQLite セッションを使う）。外部サービス（GitHub OAuth）はモックする
 5. **lint が pass**: `make lint-backend` も同時に通ること
 
 ## アンチパターン

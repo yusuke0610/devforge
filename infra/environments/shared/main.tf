@@ -15,14 +15,13 @@ provider "turso" {
 # フロントエンドの配信 URL（CORS_ORIGINS / OAuth コールバックの導出元）
 #
 # 配信元は Cloudflare Pages（cloudflare_pages_project.app）。
-# cloudflare_use_custom_domain は全環境 false のため、実 URL は Pages の
-# デフォルトサブドメイン <cloudflare_pages_project_name>.pages.dev になる。
+# URL は Pages のデフォルトサブドメイン <cloudflare_pages_project_name>.pages.dev。
 # tfvars に URL をベタ書きすると Pages プロジェクト名との二重管理になり、
 # 改名時に CORS と OAuth コールバックが同時に壊れるため、ここで導出する。
 #
-# カスタムドメイン（app-dev.<zone> 等）へ移行する場合は、
-# cloudflare_use_custom_domain / cloudflare_zone_id の指定と併せて
-# この local を分岐させること（cloudflare_subdomain がホスト名側になる）。
+# 独自ドメインには対応していない。導入するときは DNS レコードに加えて、
+# Pages へのドメイン登録（cloudflare_pages_domain）とこの local の変更、
+# GitHub OAuth App の callback URL の変更が必要になる。
 # --------------------------------------------------------------------
 locals {
   frontend_url = "https://${var.cloudflare_pages_project_name}.pages.dev"
@@ -40,7 +39,6 @@ module "devforge_stack" {
   environment                    = var.environment
   project_id                     = var.project_id
   app_name                       = var.app_name
-  template_version               = var.template_version
   region                         = var.region
   deployer_service_account_email = var.deployer_service_account_email
 
@@ -54,9 +52,6 @@ module "devforge_stack" {
   turso_group        = var.turso_group
 
   cloudflare_account_id         = var.cloudflare_account_id
-  cloudflare_zone_id            = var.cloudflare_zone_id
-  cloudflare_use_custom_domain  = var.cloudflare_use_custom_domain
   cloudflare_pages_project_name = var.cloudflare_pages_project_name
-  cloudflare_subdomain          = var.cloudflare_subdomain
   cloudflare_production_branch  = var.cloudflare_production_branch
 }

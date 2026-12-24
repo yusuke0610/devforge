@@ -18,11 +18,8 @@ function getCsrfToken(): string {
   return match ? match[1] : "";
 }
 
-/**
- * 状態変更メソッド（POST/PUT/DELETE/PATCH）なら CSRF トークンをヘッダーに付与する。
- * request() と Blob 系 fetch（download.ts）で共有し、CSRF 付与ルールを 1 箇所に集約する。
- */
-export function applyCsrfHeader(headers: Record<string, string>, method: string): void {
+/** 状態変更メソッド（POST/PUT/DELETE/PATCH）なら CSRF トークンをヘッダーに付与する。 */
+function applyCsrfHeader(headers: Record<string, string>, method: string): void {
   if (["POST", "PUT", "DELETE", "PATCH"].includes(method.toUpperCase())) {
     headers["X-CSRF-Token"] = getCsrfToken();
   }
@@ -31,7 +28,7 @@ export function applyCsrfHeader(headers: Record<string, string>, method: string)
 /** 進行中のリフレッシュ処理。複数の 401 は同じ Promise を待ち合わせる。 */
 let _refreshPromise: Promise<boolean> | null = null;
 
-/** リフレッシュ試行後のリトライかどうかを示すフラグ。 */
+/** リフレッシュトークンでアクセストークンを再発行する。成功したら true を返す。 */
 async function _tryRefresh(): Promise<boolean> {
   if (_refreshPromise) {
     return _refreshPromise;
@@ -52,6 +49,34 @@ async function _tryRefresh(): Promise<boolean> {
   })();
 
   return _refreshPromise;
+}
+
+/** Cookie と CSRF トークンを付けて 1 回だけ送信する。通信できなければ ApiError を投げる。 */
+async function send(path: string, options: RequestInit): Promise<Response> {
+  const headers: Record<string, string> = {
+    ...((options.headers as Record<string, string>) ?? {}),
+  };
+  applyCsrfHeader(headers, options.method ?? "GET");
+  try {
+    return await fetch(`${API_BASE_URL}${path}`, { ...options, headers, credentials: "include" });
+  } catch {
+    throw new ApiError({
+      code: "INTERNAL_ERROR",
+      message: NETWORK_MESSAGES.CONNECTION_FAILED,
+    });
+  }
+}
+
+/**
+ * 認証が必要な API への fetch。401 ならトークンを更新して 1 回だけ再試行する。
+ * 更新できなかった場合は 401 の Response をそのまま返し、扱いは呼び出し元が決める。
+ */
+export async function fetchWithAuth(path: string, options: RequestInit = {}): Promise<Response> {
+  const response = await send(path, options);
+  if (response.status === 401 && (await _tryRefresh())) {
+    return send(path, options);
+  }
+  return response;
 }
 
 type ErrorResponseBody = {
@@ -83,6 +108,7 @@ function getLegacyDetail(body: ErrorResponseBody | null): string | null {
 function buildUnauthorizedError(): ApiError {
   _onUnauthorized?.();
   return new ApiError({
+    status: 401,
     code: "AUTH_REQUIRED",
     message: NETWORK_MESSAGES.AUTH_REQUIRED,
     action: "ログインし直してください",
@@ -106,6 +132,7 @@ function buildApiError(response: Response, body: ErrorResponseBody | null, fallb
     fallbackMessage;
 
   return new ApiError({
+    status: response.status,
     code,
     message,
     action: body?.action ?? null,
@@ -119,72 +146,34 @@ function buildApiError(response: Response, body: ErrorResponseBody | null, fallb
 }
 
 /**
- * Response から ApiError を組み立てる（Blob 系など request() を通らない fetch 用）。
- * backend の AppErrorResponse（code / message / action）を保持して呼び出し元へ渡す。
+ * 失敗した Response を ApiError に変換する。backend の AppErrorResponse（code / message /
+ * action / error_id）を保持し、認証エラーなら onUnauthorized で未ログインへ切り替える。
  */
 export async function toApiError(response: Response, fallbackMessage: string): Promise<ApiError> {
-  const body = await getErrorBody(response);
-  return buildApiError(response, body, fallbackMessage);
+  if (response.status === 401) {
+    return buildUnauthorizedError();
+  }
+  const apiError = buildApiError(response, await getErrorBody(response), fallbackMessage);
+  if (apiError.code === "AUTH_EXPIRED" || apiError.code === "AUTH_REQUIRED") {
+    _onUnauthorized?.();
+  }
+  return apiError;
 }
 
-export async function request<T>(
-  path: string,
-  options: RequestInit = {},
-  _isRetry = false,
-): Promise<T> {
-  const method = (options.method ?? "GET").toUpperCase();
-  // FormData（multipart アップロード）のときは Content-Type を指定しない。
-  // ブラウザが boundary 付きの multipart/form-data を自動設定するため、明示すると壊れる。
-  const isFormData =
-    typeof FormData !== "undefined" && options.body instanceof FormData;
-  const headers: Record<string, string> = {
-    ...(isFormData ? {} : { "Content-Type": "application/json" }),
-    ...((options.headers as Record<string, string>) ?? {}),
-  };
-
-  // 状態変更リクエストには CSRF トークンを付与する
-  applyCsrfHeader(headers, method);
-
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
-      headers,
-      credentials: "include",
-    });
-  } catch {
-    throw new ApiError({
-      code: "INTERNAL_ERROR",
-      message: NETWORK_MESSAGES.CONNECTION_FAILED,
-    });
-  }
-
-  if (response.status === 401 && !_isRetry) {
-    // リフレッシュトークンで再発行を試みる（1回のみ）
-    const refreshed = await _tryRefresh();
-    if (refreshed) {
-      return request<T>(path, options, true);
-    }
-    throw buildUnauthorizedError();
-  }
-
-  if (response.status === 401) {
-    throw buildUnauthorizedError();
-  }
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetchWithAuth(path, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...((options.headers as Record<string, string>) ?? {}),
+    },
+  });
 
   if (!response.ok) {
-    const body = await getErrorBody(response);
-    const fallbackMessage =
-      response.status >= 500
-        ? NETWORK_MESSAGES.SERVER_ERROR
-        : NETWORK_MESSAGES.REQUEST_FAILED;
-    const apiError = buildApiError(response, body, fallbackMessage);
-
-    if (apiError.code === "AUTH_EXPIRED" || apiError.code === "AUTH_REQUIRED") {
-      _onUnauthorized?.();
-    }
-
-    throw apiError;
+    throw await toApiError(
+      response,
+      response.status >= 500 ? NETWORK_MESSAGES.SERVER_ERROR : NETWORK_MESSAGES.REQUEST_FAILED,
+    );
   }
 
   if (response.status === 204) {

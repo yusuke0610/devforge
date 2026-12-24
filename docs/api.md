@@ -12,9 +12,7 @@ REST API エンドポイント一覧と、バックエンド／フロントエ�
 - `POST /auth/logout`: ログアウト
 - `POST /auth/refresh`: リフレッシュトークンでアクセストークンを更新
 - `GET /auth/github/login-url`: GitHub OAuth 開始URL取得
-- `GET /auth/github/login`: GitHub OAuth 認可URLへリダイレクト
-- `GET /auth/github/callback`: GitHub OAuth コールバック（GitHub→backend）
-- `POST /auth/github/callback`: 互換用コールバック
+- `POST /auth/github/callback`: GitHub から受け取った code と state を検証し、認証 Cookie を発行（GitHub の戻り先は web の `/github/callback`）
 
 ### 職務経歴書
 - `POST /api/resumes`: 作成（1ユーザー1件。既存時は `409`）
@@ -34,9 +32,6 @@ REST API エンドポイント一覧と、バックエンド／フロントエ�
 - `POST /api/master-data/technology-stack`: 技術スタック追加（管理者）
 - `PUT /api/master-data/technology-stack/{id}`: 技術スタック更新（管理者）
 - `DELETE /api/master-data/technology-stack/{id}`: 技術スタック削除（管理者）
-
-### PDF 経歴書の取り込み（ADR-0024）
-- `POST /api/agent/resume-import/pdf`: 手持ちの PDF 経歴書（テキスト埋め込みのみ）をアップロードし、LLM で構造化抽出した Resume 互換 payload を返す。DB は更新せず、フォームへの反映と保存はフロント側でユーザーが行う。rate limit 5/min + ユーザ単位の日次上限（`AGENT_DAILY_LIMIT`。超過は 429 `AGENT_DAILY_LIMIT_EXCEEDED`）。モデルは Claude Haiku 固定（本番 Vertex AI(ADC)、ローカルは Ollama / ADR-0023）。Agent チャット（`POST /api/agent/chat`）・GitHub 連携（`/api/github-link/*`）・経歴書ドラフト生成（`/api/agent/resume-draft/*`）・通知（`/api/notifications/*`）・内部 API（`/internal/tasks/*`）は ADR-0027 で撤去済み
 
 ### その他
 - `GET /health`: ヘルスチェック
@@ -70,18 +65,6 @@ REST API エンドポイント一覧と、バックエンド／フロントエ�
 | 変数 | 用途 |
 |---|---|
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub OAuth クライアント情報 |
-
-### LLM（PDF 取り込み / ADR-0024）
-
-| 変数 | 用途 |
-|---|---|
-| `GCP_PROJECT_ID` | Vertex AI（Claude Haiku）を呼ぶ GCP プロジェクト ID。認証は Cloud Run の SA（ADC）で行う |
-| `LLM_LOCAL_OLLAMA` | ローカル Ollama 上書き（`1`/`true`/`yes` で有効）。全リクエストを Ollama に通す無料パス。本番は未設定＝無効（ADR-0023） |
-| `VERTEX_ANTHROPIC_LOCATION` | Claude を叩く Vertex AI のロケーション（ADR-0015。既定: `asia-southeast1`。Tokyo 未提供のため Singapore）。regional endpoint は global 比 +10% 課金 |
-| `OLLAMA_BASE_URL` | ホスト側で動かす Ollama のベース URL（backend 既定: `http://localhost:11434`。compose 経由では `docker-compose.yml` が `http://host.docker.internal:11434` を既定として注入する） |
-| `OLLAMA_MODEL` | ローカル Ollama のモデル名（既定: `llama3.2`） |
-| `OLLAMA_TIMEOUT_SECONDS` | ローカル Ollama 呼び出しの HTTP タイムアウト秒数（既定: `300`） |
-| `AGENT_DAILY_LIMIT` | Agent エンドポイント（`/agent/resume-import/pdf`）のユーザ単位日次リクエスト上限（#521・ADR-0023。未設定時の既定: `50`）。本番は未設定＝既定値で運用 |
 
 ### 運用・ロギング
 

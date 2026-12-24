@@ -3,22 +3,21 @@
 ユニット部:
 - state 検証
 - frontend URL のスキーム / netloc / CORS_ORIGINS 検証
-- Cookie からの URL 解決
 
 統合部:
 - /auth/github/login-url の authorization_url / state / redirect_uri
-- /auth/github/login の 303 リダイレクト
-- /auth/github/callback (GET / POST) のトークン交換と Cookie 発行
+- /auth/github/callback のトークン交換と Cookie 発行
 """
 
+import logging
 import os
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
+import httpx
 import pytest
 from app.routers.auth.oauth_flow import (
     normalize_frontend_url,
-    resolve_frontend_url_from_cookie,
     validate_github_oauth_state,
 )
 from app.routers.auth.token_manager import GITHUB_OAUTH_STATE_COOKIE
@@ -32,6 +31,16 @@ def _seed_oauth_state(client, state: str) -> None:
     手動セットで state Cookie を用意する（conftest の auth_header と同じ方式）。
     """
     client.cookies.set(GITHUB_OAUTH_STATE_COOKIE, state)
+
+
+def _post_callback(client, *, state: str = "matching-state", headers: dict | None = None):
+    """GitHub から戻った後のコールバックを送る。既定は Cloud Run 経由のヘッダ。"""
+    return client.post(
+        "/auth/github/callback",
+        json={"code": "test-code", "state": state},
+        headers=headers
+        or {"Host": "devforge-dev-XXXXX-an.a.run.app", "X-Forwarded-Proto": "https"},
+    )
 
 
 def _find_set_cookie(response, name: str) -> str:
@@ -125,39 +134,6 @@ def test_normalize_frontend_url_allowed_origin_succeeds() -> None:
     assert result == "https://allowed.example.com/dashboard"
 
 
-# ── cookie からの URL 解決テスト ────────────────────────────────────────
-
-
-def test_resolve_frontend_url_from_cookie_valid() -> None:
-    """有効な Cookie URL が正規化されて返ること。"""
-    with patch(
-        "app.routers.auth.oauth_flow.get_cors_origins",
-        return_value=["https://example.com"],
-    ):
-        result = resolve_frontend_url_from_cookie("https://example.com/")
-    assert result == "https://example.com/"
-
-
-def test_resolve_frontend_url_from_cookie_none_returns_default() -> None:
-    """Cookie が None の場合はデフォルト URL が返ること。"""
-    with patch(
-        "app.routers.auth.oauth_flow.get_cors_origins",
-        return_value=["https://default.example.com"],
-    ):
-        result = resolve_frontend_url_from_cookie(None)
-    assert result == "https://default.example.com/"
-
-
-def test_resolve_frontend_url_from_cookie_invalid_returns_default() -> None:
-    """Cookie に不正な URL がある場合はデフォルト URL が返ること。"""
-    with patch(
-        "app.routers.auth.oauth_flow.get_cors_origins",
-        return_value=["https://default.example.com"],
-    ):
-        result = resolve_frontend_url_from_cookie("ftp://bad-url.com")
-    assert result == "https://default.example.com/"
-
-
 # ── GitHub OAuth エンドポイント統合テスト ────────────────────────────────
 
 
@@ -228,175 +204,41 @@ def test_github_login_url_uses_callback_base_url_when_set(client) -> None:
     assert redirect_uri == "https://devforge-dev-XXXXX-an.a.run.app/github/callback"
 
 
-def test_github_login_redirect_to_github(client) -> None:
-    """GET /auth/github/login が GitHub の認可 URL に 303 リダイレクトすることを確認する。"""
-    response = client.get(
-        "/auth/github/login",
-        params={"return_to": "http://localhost:8788/index.html"},
-        headers={
-            "Host": "devforge-dev-XXXXX-an.a.run.app",
-            "X-Forwarded-Proto": "https",
-        },
-        follow_redirects=False,
-    )
-
-    assert response.status_code == 303
-    assert "https://github.com/login/oauth/authorize" in response.headers["location"]
-    parsed = urlparse(response.headers["location"])
-    redirect_uri = parse_qs(parsed.query)["redirect_uri"][0]
-    assert redirect_uri == "http://localhost:8788/github/callback"
-
-
-def test_github_callback_redirect_returns_error_when_code_missing(client) -> None:
-    """GET /auth/github/callback は code が無い場合、トークン交換せずエラー付きでフロントへリダイレクトする。
-
-    state はフロントの sessionStorage で検証する設計のため、サーバー側では検証しない。
-    """
-    with patch("httpx.AsyncClient") as mock_async_client:
-        response = client.get(
-            "/auth/github/callback",
-            follow_redirects=False,
-        )
-
-    assert response.status_code == 200
-    assert mock_async_client.call_count == 0
-    # 200 + HTML リダイレクト: デフォルトフロント (CORS_ORIGINS[0]) に github_error 付きで戻る
-    assert "localhost:8788" in response.text
-    assert "github_error=" in response.text
-
-
-def test_github_callback_redirect_sets_auth_cookie(client) -> None:
-    """GET /auth/github/callback は state 照合に成功すると認証 Cookie を発行する。
-
-    認可開始時に発行された state Cookie とコールバックの state query が一致する場合のみ
-    トークン交換に進み、デフォルトフロント (CORS_ORIGINS[0]) へリダイレクトする。
-    """
-    token_response = MagicMock()
-    token_response.json.return_value = {"access_token": "github-access-token"}
-    user_response = MagicMock()
-    user_response.json.return_value = {"id": 12345, "login": "octocat"}
-
-    _seed_oauth_state(client, "valid-state")
-
-    with patch("httpx.AsyncClient") as mock_cls:
-        mock_http = AsyncMock()
-        mock_http.__aenter__ = AsyncMock(return_value=mock_http)
-        mock_http.__aexit__ = AsyncMock(return_value=False)
-        mock_http.post.return_value = token_response
-        mock_http.get.return_value = user_response
-        mock_cls.return_value = mock_http
-
-        response = client.get(
-            "/auth/github/callback?code=test-code&state=valid-state",
-            follow_redirects=False,
-        )
-
-    assert response.status_code == 200
-    # 200 + HTML リダイレクト: フロントエンド URL が HTML 本文に含まれていることを確認する
-    assert "localhost:8788" in response.text
-    assert "access_token=" in response.headers["set-cookie"]
-    # 使い捨ての state Cookie が Max-Age=0 で破棄されること（リプレイ防止）
-    state_cookie = _find_set_cookie(response, GITHUB_OAUTH_STATE_COOKIE)
-    assert state_cookie, "state Cookie の削除 Set-Cookie が存在すること"
-    assert "max-age=0" in state_cookie.lower()
-
-
-def test_github_callback_redirect_rejects_mismatched_state(client) -> None:
-    """GET /auth/github/callback は state 不一致だとトークン交換せずエラーへリダイレクトする。
-
-    Cookie の state と query の state が食い違う場合、外部 API を一切叩かず CSRF を防ぐ。
-    """
-    _seed_oauth_state(client, "real-state")
-
-    with patch("httpx.AsyncClient") as mock_async_client:
-        response = client.get(
-            "/auth/github/callback?code=test-code&state=attacker-state",
-            follow_redirects=False,
-        )
-
-    # HTML リダイレクト（200）で github_error を返し、トークン交換には進まない
-    assert response.status_code == 200
-    assert mock_async_client.call_count == 0
-    assert "github_error=" in response.text
-    # 認証 Cookie は発行されない
-    assert "access_token=" not in response.headers.get("set-cookie", "")
-    # 失敗経路でも state Cookie は Max-Age=0 で破棄され、リプレイ窓を残さない
-    state_cookie = _find_set_cookie(response, GITHUB_OAUTH_STATE_COOKIE)
-    assert state_cookie, "state Cookie の削除 Set-Cookie が存在すること"
-    assert "max-age=0" in state_cookie.lower()
-
-
-def test_github_callback_post_rejects_missing_state_cookie(client) -> None:
+def test_github_callback_post_rejects_missing_state_cookie(client, github) -> None:
     """POST /auth/github/callback は state Cookie が無いと 401 で拒否する。
 
     API を直叩きして Cookie を持たない攻撃者のリクエストはトークン交換に進めない。
     """
     client.cookies.clear()  # 認可開始を経ていない（state Cookie 無し）
 
-    with patch("httpx.AsyncClient") as mock_async_client:
-        response = client.post(
-            "/auth/github/callback",
-            json={"code": "test-code", "state": "any-state-from-frontend"},
-            headers={
-                "Host": "devforge-dev-XXXXX-an.a.run.app",
-                "X-Forwarded-Proto": "https",
-            },
-        )
+    response = _post_callback(client, state="any-state-from-frontend")
 
     assert response.status_code == 401
     # state 照合より先に外部 API を叩いていないこと
-    assert mock_async_client.call_count == 0
+    assert github.requests == []
 
 
-def test_github_callback_post_rejects_mismatched_state(client) -> None:
+def test_github_callback_post_rejects_mismatched_state(client, github) -> None:
     """POST /auth/github/callback は Cookie と body の state 不一致を 401 で拒否する。
 
     攻撃者が任意の code/state を投げても、サーバー保持の state と一致しなければ通らない。
     """
     _seed_oauth_state(client, "real-state")
 
-    with patch("httpx.AsyncClient") as mock_async_client:
-        response = client.post(
-            "/auth/github/callback",
-            json={"code": "test-code", "state": "attacker-state"},
-            headers={
-                "Host": "devforge-dev-XXXXX-an.a.run.app",
-                "X-Forwarded-Proto": "https",
-            },
-        )
+    response = _post_callback(client, state="attacker-state")
 
     assert response.status_code == 401
-    assert mock_async_client.call_count == 0
+    assert github.requests == []
 
 
-def test_github_callback_post_succeeds_with_matching_state(client) -> None:
+def test_github_callback_post_succeeds_with_matching_state(client, github) -> None:
     """POST /auth/github/callback は Cookie と body の state 一致でトークン交換に進む。
 
     照合成功後は使い捨ての state Cookie を破棄する（リプレイ防止）。
     """
-    token_response = MagicMock()
-    token_response.json.return_value = {"access_token": "github-access-token"}
-    user_response = MagicMock()
-    user_response.json.return_value = {"id": 67890, "login": "octo-post"}
-
     _seed_oauth_state(client, "matching-state")
 
-    with patch("httpx.AsyncClient") as mock_cls:
-        mock_http = AsyncMock()
-        mock_http.__aenter__ = AsyncMock(return_value=mock_http)
-        mock_http.__aexit__ = AsyncMock(return_value=False)
-        mock_http.post.return_value = token_response
-        mock_http.get.return_value = user_response
-        mock_cls.return_value = mock_http
-
-        response = client.post(
-            "/auth/github/callback",
-            json={"code": "test-code", "state": "matching-state"},
-            headers={
-                "Host": "devforge-dev-XXXXX-an.a.run.app",
-                "X-Forwarded-Proto": "https",
-            },
-        )
+    response = _post_callback(client)
 
     assert response.status_code == 200
     # username に "github:" プレフィックスを付けない（素の login 名で保存する）
@@ -408,37 +250,101 @@ def test_github_callback_post_succeeds_with_matching_state(client) -> None:
     assert state_cookie, "state Cookie の削除 Set-Cookie が存在すること"
     assert "max-age=0" in state_cookie.lower()
     # GitHub への redirect_uri も /github/callback でトークン交換していることを確認する
-    posted_kwargs = mock_http.post.call_args.kwargs
-    assert posted_kwargs["json"]["redirect_uri"].endswith("/github/callback")
-    assert "/auth/github/callback" not in posted_kwargs["json"]["redirect_uri"]
+    assert github.token_request["redirect_uri"].endswith("/github/callback")
+    assert "/auth/github/callback" not in github.token_request["redirect_uri"]
+    # ユーザー情報は、交換で得たアクセストークンで取得すること
+    assert github.requests[1].headers["authorization"] == "Bearer github-access-token"
 
 
-def test_github_callback_post_uses_frontend_origin_when_callback_base_url_unset(client) -> None:
+def test_github_callback_post_uses_frontend_origin_when_callback_base_url_unset(
+    client, github
+) -> None:
     """ローカル開発では frontend の Origin を redirect_uri の base に使うことを確認する。"""
-    token_response = MagicMock()
-    token_response.json.return_value = {"access_token": "github-access-token"}
-    user_response = MagicMock()
-    user_response.json.return_value = {"id": 24680, "login": "octo-local"}
+    _seed_oauth_state(client, "matching-state")
 
-    _seed_oauth_state(client, "state-from-frontend")
-
-    with patch("httpx.AsyncClient") as mock_cls:
-        mock_http = AsyncMock()
-        mock_http.__aenter__ = AsyncMock(return_value=mock_http)
-        mock_http.__aexit__ = AsyncMock(return_value=False)
-        mock_http.post.return_value = token_response
-        mock_http.get.return_value = user_response
-        mock_cls.return_value = mock_http
-
-        response = client.post(
-            "/auth/github/callback",
-            json={"code": "test-code", "state": "state-from-frontend"},
-            headers={
-                "Origin": "http://localhost:8788",
-                "Host": "localhost:8000",
-            },
-        )
+    response = _post_callback(
+        client, headers={"Origin": "http://localhost:8788", "Host": "localhost:8000"}
+    )
 
     assert response.status_code == 200
-    posted_kwargs = mock_http.post.call_args.kwargs
-    assert posted_kwargs["json"]["redirect_uri"] == "http://localhost:8788/github/callback"
+    assert github.token_request["redirect_uri"] == "http://localhost:8788/github/callback"
+
+
+def test_github_callback_logs_user_id_on_first_login(client, github, caplog) -> None:
+    """初回ログインでユーザーを作成したとき、どのユーザーかがログに残ること。"""
+    _seed_oauth_state(client, "matching-state")
+
+    with caplog.at_level(logging.INFO, logger="devforge"):
+        response = _post_callback(client)
+
+    assert response.status_code == 200
+    records = [r for r in caplog.records if r.getMessage() == "github_user_created"]
+    assert len(records) == 1
+    assert getattr(records[0], "user_id", None)
+
+
+def _failure_reasons(caplog) -> list[str | None]:
+    """github_oauth_failed のログに残った理由を返す。"""
+    return [
+        getattr(r, "reason", None)
+        for r in caplog.records
+        if r.getMessage() == "github_oauth_failed"
+    ]
+
+
+def test_github_callback_logs_reason_when_token_exchange_fails(client, github, caplog) -> None:
+    """GitHub がトークン交換を拒否したら 401 を返し、理由のコードがログに残ること。"""
+    github.token = httpx.Response(
+        200,
+        json={
+            "error": "redirect_uri_mismatch",
+            "error_description": "The redirect_uri MUST match the registered callback URL.",
+        },
+    )
+    _seed_oauth_state(client, "matching-state")
+
+    with caplog.at_level(logging.WARNING, logger="devforge"):
+        response = _post_callback(client)
+
+    assert response.status_code == 401
+    assert _failure_reasons(caplog) == ["redirect_uri_mismatch"]
+
+
+def test_github_callback_returns_401_when_user_info_is_rejected(client, github, caplog) -> None:
+    """トークンが拒否されてユーザー情報を取れないときは 401 を返し、理由がログに残ること。"""
+    github.user = httpx.Response(401, json={"message": "Bad credentials"})
+    _seed_oauth_state(client, "matching-state")
+
+    with caplog.at_level(logging.WARNING, logger="devforge"):
+        response = _post_callback(client)
+
+    assert response.status_code == 401
+    assert "ユーザー情報の取得に失敗" in response.json()["message"]
+    assert _failure_reasons(caplog) == ["user_info_unavailable"]
+
+
+@pytest.mark.parametrize("step", ["token", "user"])
+@pytest.mark.parametrize(
+    "failure",
+    [
+        pytest.param(httpx.ConnectTimeout("timeout"), id="通信失敗"),
+        pytest.param(httpx.Response(502, text="<html>Bad Gateway</html>"), id="JSON 以外"),
+        pytest.param(httpx.Response(503, json={"message": "unavailable"}), id="5xx の JSON"),
+        pytest.param(httpx.Response(200, json=["unexpected"]), id="想定外の形"),
+    ],
+)
+def test_github_callback_returns_502_when_github_is_unavailable(
+    client, github, caplog, step: str, failure
+) -> None:
+    """GitHub 側の障害では 500 ではなく 502 を返し、理由がログに残ること。"""
+    setattr(github, step, failure)
+    _seed_oauth_state(client, "matching-state")
+
+    with caplog.at_level(logging.WARNING, logger="devforge"):
+        response = _post_callback(client)
+
+    assert response.status_code == 502
+    assert "GitHub に接続できませんでした" in response.json()["message"]
+    assert _failure_reasons(caplog) == ["github_unavailable"]
+    # ログインが成立していないこと
+    assert _find_set_cookie(response, "session") == ""

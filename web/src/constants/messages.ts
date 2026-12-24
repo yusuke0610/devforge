@@ -12,8 +12,8 @@
  *
  * - ts/tsx 内で `throw new Error("...")` `setError("...")` `toast.error("...")`
  *   などにユーザー向け日本語リテラルを直接書かない。必ず本ファイルの定数を参照する。
- * - 検知は ESLint (`no-restricted-syntax`) と `make lint-frontend-messages` で機械化されている。
- * - 詳細は `.claude/rules/frontend/messages.md` 参照。
+ * - 検知は ESLint (`no-restricted-syntax`) と `make lint-web-messages` で機械化されている。
+ * - 詳細は `.claude/rules/web/messages.md` 参照。
  */
 
 /** フォーム入力時の事前バリデーションメッセージ（payloadBuilders などで使用） */
@@ -31,10 +31,9 @@ export const VALIDATION_MESSAGES = {
   VACATION_END_DATE_REQUIRED: "休暇の終了年月を入力するか、継続中を選択してください。",
   PROJECT_START_DATE_REQUIRED: "プロジェクトの開始年月を入力してください。",
   PROJECT_END_DATE_REQUIRED: "プロジェクトの終了年月を入力するか、参画中を選択してください。",
+  YEAR_MONTH_INVALID: "年月は YYYY-MM の形式で入力してください。",
   DATE_RANGE_INVALID: "開始日は終了日より前に設定してください。",
   QUALIFICATION_REQUIRED_FIELDS: "資格は取得日と名称を両方入力してください。",
-  RESUME_PDF_REQUIRED: "PDF をアップロードしてください。",
-  RESUME_PDF_SIZE_EXCEEDED: "10 MB 以下の PDF をアップロードしてください。",
 } as const;
 
 /** ネットワーク / API クライアント層の fallback メッセージ */
@@ -50,16 +49,13 @@ export const FALLBACK_MESSAGES = {
   PDF_DOWNLOAD: "PDFダウンロード中に不明なエラーが発生しました。",
   MARKDOWN_DOWNLOAD: "Markdownダウンロードに失敗しました。",
   PREVIEW: "プレビューに失敗しました。",
+  LOAD: "読み込みに失敗しました。",
   SAVE: "保存中に不明なエラーが発生しました。",
   DELETE: "削除中に不明なエラーが発生しました。",
-  ANALYSIS: "分析に失敗しました",
-  ANALYSIS_DELETE: "削除に失敗しました",
-  ANALYSIS_RERUN: "再実行に失敗しました",
   DOWNLOAD: "ダウンロードに失敗しました",
   PREVIEW_FETCH: "プレビューの取得に失敗しました",
   AUTH_CHECK: "ログイン状態の確認に失敗しました。",
   GITHUB_OAUTH_START: "GitHub OAuth の開始に失敗しました",
-  RESUME_IMPORT: "PDF の読み取りに失敗しました",
 } as const;
 
 /**
@@ -130,6 +126,9 @@ export const UI_MESSAGES = {
   COPYRIGHT: "© 2026 DevForge",
   // 職務経歴書ページのタイトル見出し
   CAREER_RESUME_TITLE: "職務経歴書",
+  // 職務経歴書を読み込めなかったときの表示
+  RESUME_LOAD_FAILED: "職務経歴書を読み込めませんでした",
+  RELOAD: "再読み込み",
   // 職務経歴書ヘッダーのアイコンボタン（aria-label / title 用）
   RESUME_PREVIEW: "プレビュー",
   RESUME_EXPORT_PDF: "PDF出力",
@@ -159,37 +158,12 @@ export const EXTERNAL_LINKS = {
   ISSUE_REPORT: "https://github.com/yusuke0610/devforge/issues",
 } as const;
 
-/** 手持ち PDF 経歴書のフォーム流し込み（ADR-0024）の UI 文言。 */
-export const RESUME_IMPORT_MESSAGES = {
-  /** パネル見出し。 */
-  HEADING: "PDF から自動入力",
-  /** 機能説明。 */
-  HINT: "手持ちの職務経歴書 PDF を読み込むと、氏名・職務要約・自己PR・職歴をフォームに反映します。内容を確認して保存してください（保存するまで DB は更新されません）。テキストを含む PDF のみ対応です。",
-  /** アップロード導線のラベル。 */
-  UPLOAD_LABEL: "PDF を選択",
-  /** ドラッグ&ドロップ領域のヒント。 */
-  DROP_HINT: "PDF をここにドラッグ&ドロップ、またはクリックして選択",
-  /** アップロード/抽出中のラベル。 */
-  IMPORTING: "PDF を読み込み中...",
-  /** クライアント側の拡張子事前チェック。 */
-  INVALID_FILE: "PDF ファイルを選択してください。",
-  /** 上書き確認（入力途中データがある場合）。 */
-  OVERWRITE_CONFIRM:
-    "現在の入力内容の一部を、PDF から読み取った内容で上書きします。よろしいですか？（空欄は現在の値を保持します）",
-  /** 上書き確認の実行ボタン。 */
-  OVERWRITE_CONFIRM_LABEL: "上書きして反映",
-  /** 反映成功のトースト。 */
-  APPLIED_TOAST: "PDF の内容をフォームに反映しました。内容を確認して保存してください。",
-} as const;
-
 /** ファイル取り込み補助（PDF / Markdown 原本上の選択 → 流し込み）UI の文言 */
 export const IMPORT_ASSIST_MESSAGES = {
   TITLE: "ファイルから下書きを取り込む",
   HINT: "フォームの入力欄をクリックして選ぶ（緑枠）と、右の原本上で選択した文字がその欄に流し込まれます。テキスト欄は続けて選択で追記できます。",
   SELECT_FILE: "ファイルから取り込み",
-  RESELECT_FILE: "ファイルを選び直す",
   RENDERING: "ファイルを表示中...",
-  EMPTY: "PDFまたはMarkdownを選ぶと、ここに原本が表示されます。文字をドラッグで選択して入力欄へ流し込めます。",
   /** 空状態のドロップゾーン文言（ドラッグ&ドロップ or クリックで選択）。 */
   DROPZONE: "PDF / Markdown をここにドラッグ＆ドロップ、またはクリックして選択。原本の文字を選ぶと入力欄へ流し込めます。",
   /** ドラッグ中にドロップゾーンへ重ねたときの文言。 */
@@ -207,17 +181,6 @@ export const IMPORT_ASSIST_MESSAGES = {
   ZOOM_IN: "拡大",
   ZOOM_OUT: "縮小",
 } as const;
-
-
-/** 左右 diff で「変更なし領域」を畳んだときの展開ラベル（件数を埋め込む）。 */
-export function foldedSectionLabel(count: number): string {
-  return `変更なし ${count} 項目を表示`;
-}
-
-/** 左右 diff の編集中ペインで、削除された項目の跡に出すプレースホルダ文言。 */
-export function removedStubLabel(text: string): string {
-  return `（削除）${text}`;
-}
 
 /** ダウンロード失敗時のメッセージにファイル名を付与する。 */
 export function downloadFailureMessage(filename: string): string {

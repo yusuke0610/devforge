@@ -2,10 +2,11 @@
 
 ## ステータス
 
-Accepted
+Superseded by ADR-0029
 
 ## 関連 ADR
 
+- Superseded by: [ADR-0029](./0029-remove-ai-resume-import.md)（AI 自動入力と LLM 依存の撤去）
 - Supersedes: [ADR-0012](0012-agent-model-switching-and-prepaid-billing.md)（モデル切替 + プリペイド課金）、[ADR-0013](0013-multi-provider-llm-selection.md)（マルチプロバイダ選択）、[ADR-0015](0015-vertex-ai-for-gemini-anthropic.md)（Gemini/Anthropic の Vertex AI 経路。**ただし Anthropic を Vertex AI(ADC) で叩く認証判断は本 ADR に引き継ぐ**。撤去するのは Gemini/OpenAI マルチプロバイダ部分のみ）
 - 関連: [ADR-0010](0010-devforge-agent.md)（Agent の不変条件・dev/prod 分離思想を継承）、[ADR-0018](0018-github-resume-draft-generation.md) / [ADR-0020](0020-async-resume-draft-generation.md)（ドラフト生成の課金配線を剥がす）、[ADR-0005](0005-cloudrun-single-instance.md)（レート制限の原子的カウントの前提）
 
@@ -83,3 +84,7 @@ Accepted
 - [#517 機能整理・体験改善ロードマップ](../../README.md)（親 issue）
 - #520（本 ADR）／#521（レート制限）／#522（課金撤去）／#523（マルチプロバイダ撤去）
 - [ADR-0012](0012-agent-model-switching-and-prepaid-billing.md) / [ADR-0013](0013-multi-provider-llm-selection.md) / [ADR-0015](0015-vertex-ai-for-gemini-anthropic.md)（撤去対象）
+
+---
+
+2026-12-23: LLM を使う機能が PDF の自動入力（ADR-0024）だけになり、それも撤去したため、[ADR-0029](0029-remove-ai-resume-import.md) で Superseded とした（課金とマルチプロバイダを撤去した判断は変わらない）。

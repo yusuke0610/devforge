@@ -10,6 +10,7 @@ export type AppErrorState = {
 };
 
 type ApiErrorInit = {
+  status?: number | null;
   code?: string;
   message: string;
   action?: string | null;
@@ -18,14 +19,17 @@ type ApiErrorInit = {
 };
 
 export class ApiError extends Error {
+  /** HTTP ステータス。通信できず応答が無い場合は null。 */
+  status: number | null;
   code: string;
   action: string | null;
   retryAfter: number | null;
   errorId: string;
 
-  constructor({ code = "INTERNAL_ERROR", message, action = null, retryAfter = null, errorId }: ApiErrorInit) {
+  constructor({ status = null, code = "INTERNAL_ERROR", message, action = null, retryAfter = null, errorId }: ApiErrorInit) {
     super(message);
     this.name = "ApiError";
+    this.status = status;
     this.code = code;
     this.action = action;
     this.retryAfter = retryAfter;

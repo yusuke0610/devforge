@@ -131,7 +131,7 @@ def get_callback_base_url() -> str:
     """OAuth callback の base URL を取得する。環境変数が設定されていれば優先する。
 
     Cloudflare Pages → Cloud Run 構成では x-forwarded-host が正しく伝播しない場合があるため、
-    CALLBACK_BASE_URL に Cloudflare Pages の URL（例: https://app.devforge.app）を明示することで
+    CALLBACK_BASE_URL に Cloudflare Pages の URL（例: https://devforge.pages.dev）を明示することで
     redirect_uri を固定できる。空の場合は呼び出し元が build_external_base_url にフォールバックする。
     """
     url = os.getenv(env_keys.CALLBACK_BASE_URL, "").strip()
@@ -170,58 +170,6 @@ def get_internal_secret() -> str:
             "Secret Manager で internal-secret を登録し、Cloud Run 環境変数に追加してください。"
         )
     return secret
-
-
-def use_local_ollama() -> bool:
-    """ローカル Ollama 上書きが有効かを返す（ADR-0013）。
-
-    True の場合、選択モデル（provider）に関わらず全リクエストをローカル Ollama に
-    通す。ローカル開発で実 API 課金を発生させずに動作確認するための無料パス。
-    本番（Cloud Run）では未設定＝無効。"1" / "true" / "yes" を真とみなす。
-    """
-    return os.getenv(env_keys.LLM_LOCAL_OLLAMA, "").strip().lower() in {"1", "true", "yes"}
-
-
-def get_gcp_project_id() -> str:
-    """Anthropic を叩く Vertex AI が使う GCP プロジェクト ID を取得する（ADR-0015/0023）。
-
-    Cloud Run へは infra（``infra/modules/cloud_run``）が ``GCP_PROJECT_ID`` を注入する。
-    """
-    return os.getenv(env_keys.GCP_PROJECT_ID, "").strip()
-
-
-def get_vertex_anthropic_location() -> str:
-    """Claude を叩く Vertex AI のロケーションを取得する（既定: asia-southeast1 / ADR-0015）。
-
-    Claude は Tokyo（asia-northeast1）で提供されないため、最寄りの Singapore を既定にする。
-    """
-    return os.getenv(env_keys.VERTEX_ANTHROPIC_LOCATION, "asia-southeast1").strip()
-
-
-def get_ollama_base_url() -> str:
-    """ローカル Ollama のベース URL を取得する。"""
-    return os.getenv(env_keys.OLLAMA_BASE_URL, "http://localhost:11434").strip()
-
-
-def get_ollama_model() -> str:
-    """ローカル Ollama で使用するモデル名を取得する。"""
-    return os.getenv(env_keys.OLLAMA_MODEL, "llama3.2").strip()
-
-
-def get_ollama_timeout_seconds() -> float:
-    """ローカル Ollama 呼び出しの HTTP タイムアウト秒数を取得する。
-
-    小型ローカルモデルでの長文生成は数分かかることがあるため既定を長めに取る。
-    環境に応じて OLLAMA_TIMEOUT_SECONDS で調整する。不正値は既定にフォールバックする。
-    """
-    raw = os.getenv(env_keys.OLLAMA_TIMEOUT_SECONDS, "").strip()
-    if not raw:
-        return 300.0
-    try:
-        value = float(raw)
-    except ValueError:
-        return 300.0
-    return value if value > 0 else 300.0
 
 
 def get_log_format() -> str:

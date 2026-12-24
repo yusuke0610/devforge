@@ -1,8 +1,13 @@
 from typing import Any, TypeVar
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 T = TypeVar("T")
+
+
+class DocumentAlreadyExistsError(Exception):
+    """1 ユーザー 1 件のドキュメントが既に存在する。"""
 
 
 class SingleUserDocumentRepository:
@@ -33,11 +38,18 @@ class SingleUserDocumentRepository:
 
     def create(self, payload: dict[str, Any]) -> Any:
         if self.get_current():
-            raise ValueError("document.already_exists")
+            raise DocumentAlreadyExistsError
         entity = self._model(user_id=self.user_id)
         self._apply_payload(entity, payload)
         self.db.add(entity)
-        self.db.commit()
+        try:
+            self.db.commit()
+        except IntegrityError as exc:
+            self.db.rollback()
+            # 存在確認の後に、別のリクエストが作成を終えていた場合だけ「既に存在する」とみなす。
+            if self.get_current() is None:
+                raise
+            raise DocumentAlreadyExistsError from exc
         return self.get_by_id(entity.id)
 
     def update(self, entity: Any, payload: dict[str, Any]) -> Any:

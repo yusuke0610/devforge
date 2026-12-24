@@ -1,9 +1,12 @@
+import logging
 from enum import Enum
 from typing import Any, NoReturn
 from uuid import uuid4
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict
+
+logger = logging.getLogger(__name__)
 
 
 class ErrorCode(str, Enum):
@@ -29,13 +32,6 @@ class ErrorCode(str, Enum):
     AUTH_REQUIRED = "AUTH_REQUIRED"
     # バリデーション
     VALIDATION_ERROR = "VALIDATION_ERROR"
-    # 外部 API
-    QIITA_RATE_LIMITED = "QIITA_RATE_LIMITED"
-    # Agent（LLM / ADR-0010。ADR-0027 以降は PDF 取り込みのみが使う）
-    AGENT_LLM_ERROR = "AGENT_LLM_ERROR"
-    AGENT_PARSE_ERROR = "AGENT_PARSE_ERROR"
-    # Agent の日次利用上限（#521 / ADR-0023）
-    AGENT_DAILY_LIMIT_EXCEEDED = "AGENT_DAILY_LIMIT_EXCEEDED"
     # アプリケーション全体
     RATE_LIMITED = "RATE_LIMITED"
     # サーバー
@@ -101,7 +97,7 @@ def infer_error_code(status_code: int, detail: Any = None) -> ErrorCode:
         try:
             return ErrorCode(detail["code"])
         except ValueError:
-            pass
+            logger.debug("未知のエラーコードのため HTTP ステータスから推定: %s", detail["code"])
 
     if status_code == 401:
         return ErrorCode.AUTH_REQUIRED

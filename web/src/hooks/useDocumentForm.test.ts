@@ -23,6 +23,9 @@ type TestPayload = { title: string };
 /** テスト用のレスポンス型 */
 type TestResponse = { id: string; title: string };
 
+/** サーバーに経歴書がまだ無い（新規ユーザー）ときの応答 */
+const notFound = new ApiError({ status: 404, message: "Not found" });
+
 /** Provider ラッパーを生成するヘルパー */
 function makeWrapper(store: ReturnType<typeof createTestStore>) {
   return function Wrapper({ children }: { children: React.ReactNode }) {
@@ -52,6 +55,7 @@ describe("useDocumentForm", () => {
   function setup(
     overrides: Partial<UseDocumentFormOptions<TestForm, TestPayload, TestResponse>> = {},
     storeOverrides: { presetCache?: { form: TestForm; documentId: string | null } } = {},
+    initialProps: { skipLoad?: boolean } = {},
   ) {
     const store = createTestStore();
     if (storeOverrides.presetCache) {
@@ -64,7 +68,7 @@ describe("useDocumentForm", () => {
       );
     }
     const hook = renderHook(
-      () =>
+      (props: { skipLoad?: boolean }) =>
         useDocumentForm<TestForm, TestPayload, TestResponse>({
           createInitialForm: () => ({ title: "" }),
           loadLatest: mockLoadLatest,
@@ -74,15 +78,16 @@ describe("useDocumentForm", () => {
           mapResponseToForm: mockMapResponseToForm,
           successMessage: "保存しました",
           ...overrides,
+          ...props,
         }),
-      { wrapper: makeWrapper(store) },
+      { wrapper: makeWrapper(store), initialProps },
     );
     return { ...hook, store };
   }
 
   /** save() が API エラー（500）を返した場合、error メッセージが表示されること */
   it("save() で API エラーが発生した場合 error がセットされる", async () => {
-    mockLoadLatest.mockRejectedValue(new Error("Not found"));
+    mockLoadLatest.mockRejectedValue(notFound);
     const { result } = setup();
 
     // ローディング完了を待つ
@@ -103,7 +108,7 @@ describe("useDocumentForm", () => {
 
   /** save() が成功した場合、success メッセージが表示されること */
   it("save() が成功した場合 success がセットされる", async () => {
-    mockLoadLatest.mockRejectedValue(new Error("Not found"));
+    mockLoadLatest.mockRejectedValue(notFound);
     mockCreateDocument.mockResolvedValueOnce({ id: "new-id", title: "テスト" });
 
     const { result } = setup();
@@ -122,7 +127,7 @@ describe("useDocumentForm", () => {
 
   /** save() が 401 ApiError を受け取った場合、error メッセージがセットされること */
   it("save() で 401 ApiError が発生した場合 error メッセージがセットされる", async () => {
-    mockLoadLatest.mockRejectedValue(new Error("Not found"));
+    mockLoadLatest.mockRejectedValue(notFound);
     mockCreateDocument.mockRejectedValueOnce(
       new ApiError({ code: "UNAUTHORIZED", message: "認証が必要です" }),
     );
@@ -179,7 +184,7 @@ describe("useDocumentForm", () => {
    * ログイン後に退避ドラフトを state 反映を待たずに即保存するために使う。
    */
   it("save(overrideForm) は渡したフォームで保存し成功時 true を返す", async () => {
-    mockLoadLatest.mockRejectedValue(new Error("Not found"));
+    mockLoadLatest.mockRejectedValue(notFound);
     mockCreateDocument.mockResolvedValueOnce({ id: "new-id", title: "ドラフト" });
 
     const { result } = setup();
@@ -200,7 +205,7 @@ describe("useDocumentForm", () => {
 
   /** save() 失敗時は false を返すこと（呼び出し側がドラフト破棄を判断するため）。 */
   it("save() 失敗時は false を返す", async () => {
-    mockLoadLatest.mockRejectedValue(new Error("Not found"));
+    mockLoadLatest.mockRejectedValue(notFound);
     mockCreateDocument.mockRejectedValueOnce(new Error("失敗"));
 
     const { result } = setup();
@@ -219,7 +224,7 @@ describe("useDocumentForm", () => {
 
   /** beforeSave でエラーがスローされた場合、API が呼ばれずエラーが表示されること */
   it("beforeSave でエラーがスローされた場合 API が呼ばれずエラーがセットされる", async () => {
-    mockLoadLatest.mockRejectedValue(new Error("Not found"));
+    mockLoadLatest.mockRejectedValue(notFound);
     const { result } = setup({
       beforeSave: async () => {
         throw new Error("基本情報が未入力です");
@@ -236,5 +241,76 @@ describe("useDocumentForm", () => {
 
     expect(result.current.error).toBe("基本情報が未入力です");
     expect(mockCreateDocument).not.toHaveBeenCalled();
+  });
+
+  it("未登録（404）なら、空フォームを baseline にして編集を始められる", async () => {
+    mockLoadLatest.mockRejectedValue(notFound);
+    const { result } = setup();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.baseline).toEqual({ title: "" });
+    expect(result.current.loadError).toBeNull();
+  });
+
+  describe("404 以外で読み込みに失敗したとき", () => {
+    const serverError = new ApiError({ status: 500, message: "サーバーエラーが発生しました。" });
+
+    it.each([
+      ["サーバー障害", serverError, "サーバーエラーが発生しました。"],
+      ["通信断", new ApiError({ message: "サーバーに接続できません。" }), "サーバーに接続できません。"],
+      ["Error 以外の例外", "unknown", "読み込みに失敗しました。"],
+    ])("%s: 未登録とはみなさず、理由を返す", async (_name, error, message) => {
+      mockLoadLatest.mockRejectedValue(error);
+      const { result, store } = setup({ cacheKey: "career" });
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      expect(result.current.loadError).toBe(message);
+      expect(result.current.baseline).toBeNull();
+      // キャッシュに残すと、画面を開き直しても再読み込みされなくなる
+      expect(store.getState().formCache.career).toBeUndefined();
+    });
+
+    it("既存データと重複して作成しないよう、保存を止める", async () => {
+      mockLoadLatest.mockRejectedValue(serverError);
+      const { result } = setup();
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      let saved: boolean | undefined;
+      await act(async () => {
+        saved = await result.current.save();
+      });
+
+      expect(saved).toBe(false);
+      expect(result.current.error).toBe(serverError.message);
+      expect(mockCreateDocument).not.toHaveBeenCalled();
+    });
+
+    it("読み込み中にセッションが切れて匿名モードになったら、エラーを残さない", async () => {
+      mockLoadLatest.mockRejectedValue(new ApiError({ status: 401, message: "認証が必要です。" }));
+      const { result, rerender } = setup({}, {}, { skipLoad: false });
+      await waitFor(() => expect(result.current.loadError).not.toBeNull());
+
+      rerender({ skipLoad: true });
+
+      expect(result.current).toMatchObject({ loading: false, loadError: null });
+    });
+
+    it("reload() で読み込み直し、成功すれば編集できる状態に戻る", async () => {
+      mockLoadLatest.mockRejectedValueOnce(serverError);
+      mockLoadLatest.mockResolvedValueOnce({ id: "doc-1", title: "保存済み" });
+      const { result } = setup();
+      await waitFor(() => expect(result.current.loadError).not.toBeNull());
+
+      act(() => result.current.reload());
+      expect(result.current).toMatchObject({ loading: true, loadError: null });
+
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      expect(result.current).toMatchObject({
+        loadError: null,
+        documentId: "doc-1",
+        form: { title: "保存済み" },
+        baseline: { title: "保存済み" },
+      });
+    });
   });
 });

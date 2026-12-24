@@ -76,35 +76,10 @@ INTERNAL_SECRET = "INTERNAL_SECRET"
 APP_VERSION = "APP_VERSION"
 ENVIRONMENT = "ENVIRONMENT"
 
-# --- GCP ---
-
-# PDF 取り込みの Vertex AI（Claude Haiku）呼び出しで使う（ADR-0015 / ADR-0023）
-GCP_PROJECT_ID = "GCP_PROJECT_ID"
-
 # --- ログ ---
 
 LOG_FORMAT = "LOG_FORMAT"
 LOG_LEVEL = "LOG_LEVEL"
-
-# --- LLM（DevForge Agent / ADR-0010・ADR-0023） ---
-
-# ローカル Ollama 上書き（"1"/"true"/"yes" で有効）。全リクエストを
-# ローカル Ollama に通す無料パス。本番（Cloud Run）では未設定＝無効。
-LLM_LOCAL_OLLAMA = "LLM_LOCAL_OLLAMA"
-# Anthropic（Claude Haiku）は Vertex AI（Cloud Run の SA → ADC）経由で叩く（ADR-0015/0023）。
-# 認証は SA + GCP_PROJECT_ID で行い、API キーは持たない。
-# ロケーションは asia-southeast1（Claude が Tokyo で提供されないため Singapore）。
-# infra（cloud_run）が plaintext env として注入する。
-VERTEX_ANTHROPIC_LOCATION = "VERTEX_ANTHROPIC_LOCATION"
-OLLAMA_BASE_URL = "OLLAMA_BASE_URL"
-OLLAMA_MODEL = "OLLAMA_MODEL"
-# ローカル Ollama 呼び出しの HTTP タイムアウト秒数（既定 300。ローカル開発専用）
-OLLAMA_TIMEOUT_SECONDS = "OLLAMA_TIMEOUT_SECONDS"
-
-# Agent エンドポイントのユーザ単位日次リクエスト上限（#521 / ADR-0023）。
-# プリペイド課金の残高チェックに代わる abuse 防止。未設定時は既定値
-# （services/agent/rate_limit.py の DEFAULT_AGENT_DAILY_LIMIT）を使う。
-AGENT_DAILY_LIMIT = "AGENT_DAILY_LIMIT"
 
 # --- アプリ起動制御 ---
 

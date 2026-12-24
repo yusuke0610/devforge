@@ -96,8 +96,7 @@ describe("api/client request", () => {
     const req1 = request<{ id: string }>("/api/test1");
     const req2 = request<{ id: string }>("/api/test2");
 
-    await Promise.resolve();
-    expect(refreshCallCount).toBe(1);
+    await vi.waitFor(() => expect(refreshCallCount).toBe(1));
 
     resolveRefresh(makeResponse(200, {}));
 
@@ -127,8 +126,7 @@ describe("api/client request", () => {
     const req1 = request("/api/test1");
     const req2 = request("/api/test2");
 
-    await Promise.resolve();
-    expect(refreshCallCount).toBe(1);
+    await vi.waitFor(() => expect(refreshCallCount).toBe(1));
 
     resolveRefresh(makeResponse(401));
 
@@ -149,8 +147,8 @@ describe("api/client request", () => {
       "fetch",
       vi.fn().mockResolvedValue(
         makeResponse(503, {
-          code: "AGENT_LLM_ERROR",
-          message: "AI の応答取得に失敗しました。",
+          code: "RATE_LIMITED",
+          message: "リクエストが多すぎます。",
           action: "しばらく待ってから再試行してください",
           error_id: "err-1234",
         }),
@@ -158,8 +156,8 @@ describe("api/client request", () => {
     );
 
     await expect(request("/api/test")).rejects.toMatchObject({
-      code: "AGENT_LLM_ERROR",
-      message: "AI の応答取得に失敗しました。",
+      code: "RATE_LIMITED",
+      message: "リクエストが多すぎます。",
       errorId: "err-1234",
     } satisfies Partial<ApiError>);
   });
@@ -200,6 +198,25 @@ describe("api/client request", () => {
 
     const [, options] = fetchMock.mock.calls[0];
     expect((options.headers as Record<string, string>)["X-CSRF-Token"]).toBe("test-csrf-token");
+  });
+
+  /** トークンの更新で csrf_token も変わるため、再試行では読み直すこと */
+  it("更新後の再試行では新しい CSRF トークンを送る", async () => {
+    document.cookie = "csrf_token=before";
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(makeResponse(401))
+      .mockImplementationOnce(async () => {
+        document.cookie = "csrf_token=after";
+        return makeResponse(200, {});
+      })
+      .mockResolvedValueOnce(makeResponse(200, {}));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await request("/api/test", { method: "POST" });
+
+    const sent = [0, 2].map((i) => fetchMock.mock.calls[i][1].headers["X-CSRF-Token"]);
+    expect(sent).toEqual(["before", "after"]);
   });
 
   /** GET リクエストには X-CSRF-Token ヘッダーが付与されないこと */
