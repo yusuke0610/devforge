@@ -34,21 +34,21 @@ export default tseslint.config(
       // logger 自身は下の override で例外にしている。
       "no-console": "error",
       // ts/tsx に日本語リテラルのエラーメッセージを直接書かない。
-      // frontend/src/constants/messages.ts の定数を参照すること。
-      // 詳細: .claude/rules/frontend/messages.md
+      // web/src/constants/messages.ts の定数を参照すること。
+      // 詳細: .claude/rules/web/messages.md
       "no-restricted-syntax": [
         "error",
         {
           selector:
             "ThrowStatement > NewExpression[callee.name='Error'] > Literal[value=/[\\u3040-\\u309F\\u30A0-\\u30FF\\u4E00-\\u9FAF]/]",
           message:
-            "throw new Error にリテラル日本語を直接書かない。frontend/src/constants/messages.ts の定数を参照すること。",
+            "throw new Error にリテラル日本語を直接書かない。web/src/constants/messages.ts の定数を参照すること。",
         },
         {
           selector:
             "ThrowStatement > NewExpression[callee.name='Error'] > TemplateLiteral:has(TemplateElement[value.raw=/[\\u3040-\\u309F\\u30A0-\\u30FF\\u4E00-\\u9FAF]/])",
           message:
-            "throw new Error にテンプレートリテラルで日本語を直接書かない。frontend/src/constants/messages.ts の関数（downloadFailureMessage など）を使うこと。",
+            "throw new Error にテンプレートリテラルで日本語を直接書かない。web/src/constants/messages.ts の関数（downloadFailureMessage など）を使うこと。",
         },
       ],
     },

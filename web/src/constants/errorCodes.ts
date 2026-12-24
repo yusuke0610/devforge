@@ -7,13 +7,13 @@
  * 完全に同じキー集合を保つ必要がある。
  *
  * - BE で新しい ErrorCode を追加 → 本ファイルにもキーを追加し、
- *   `frontend/src/constants/errorMessages.ts` の `ERROR_CONFIG` にメッセージと recovery を追加すること
+ *   `web/src/constants/errorMessages.ts` の `ERROR_CONFIG` にメッセージと recovery を追加すること
  * - キー名・値の rename も両側を同時に変更すること
  *
  * 型システム上は `ERROR_CONFIG` を `Record<ErrorCodeKey, ...>` で縛ることで、
  * キーの網羅漏れを TypeScript の型エラーとして検出できる。
  *
- * 関連: `backend/app/core/errors.py`, `frontend/src/utils/appError.ts`
+ * 関連: `backend/app/core/errors.py`, `web/src/utils/appError.ts`
  */
 
 export const ERROR_CODES = [

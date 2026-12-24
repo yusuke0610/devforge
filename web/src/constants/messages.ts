@@ -12,8 +12,8 @@
  *
  * - ts/tsx 内で `throw new Error("...")` `setError("...")` `toast.error("...")`
  *   などにユーザー向け日本語リテラルを直接書かない。必ず本ファイルの定数を参照する。
- * - 検知は ESLint (`no-restricted-syntax`) と `make lint-frontend-messages` で機械化されている。
- * - 詳細は `.claude/rules/frontend/messages.md` 参照。
+ * - 検知は ESLint (`no-restricted-syntax`) と `make lint-web-messages` で機械化されている。
+ * - 詳細は `.claude/rules/web/messages.md` 参照。
  */
 
 /** フォーム入力時の事前バリデーションメッセージ（payloadBuilders などで使用） */
