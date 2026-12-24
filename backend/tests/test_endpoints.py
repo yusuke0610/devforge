@@ -1,6 +1,7 @@
 import pytest
 from app.repositories import ResumeRepository
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
 
 from conftest import auth_header, make_resume_payload
 
@@ -312,6 +313,16 @@ def test_resume_round_trips_non_it_and_vacation(client: TestClient) -> None:
 def test_health_check(client: TestClient) -> None:
     resp = client.get("/health")
     assert resp.status_code == 200
+
+
+def test_health_check_returns_503_when_database_is_unreachable(client: TestClient) -> None:
+    client._db_session.close()
+    client._db_session.bind = create_engine("sqlite:////nonexistent-dir/devforge.db")
+
+    resp = client.get("/health")
+
+    assert resp.status_code == 503
+    assert resp.json()["message"] == "サービスを一時的に利用できません。"
 
 
 # ── 404: Not Found ─────────────────────────────────────────────

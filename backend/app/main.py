@@ -31,7 +31,11 @@ from .core.validation_errors import (  # noqa: E402
 )
 from .db.bootstrap import bootstrap  # noqa: E402
 from .middleware.internal_secret import InternalSecretMiddleware  # noqa: E402
-from .middleware.request_id import RequestIDMiddleware  # noqa: E402
+from .middleware.request_id import (  # noqa: E402
+    REQUEST_ID_HEADER,
+    RequestIDMiddleware,
+    request_context,
+)
 from .middleware.security_headers import SecurityHeadersMiddleware  # noqa: E402
 from .routers import (  # noqa: E402
     auth_router,
@@ -124,10 +128,12 @@ async def _http_exception_handler(request: Request, exc: HTTPException):
 @app.exception_handler(Exception)
 async def _unhandled_exception_handler(request: Request, exc: Exception):
     error_id = generate_error_id()
-    logger.exception(
-        "未処理例外",
-        extra={"http_status": 500, "error_id": error_id, "status": "failed"},
-    )
+    with request_context(request) as request_id:
+        logger.error(
+            "未処理例外",
+            exc_info=exc,
+            extra={"http_status": 500, "error_id": error_id, "status": "failed"},
+        )
     return JSONResponse(
         status_code=500,
         content=build_app_error_response(
@@ -136,6 +142,7 @@ async def _unhandled_exception_handler(request: Request, exc: Exception):
             action="ページを再読み込みして、解消しない場合は時間を置いて再試行してください",
             error_id=error_id,
         ).model_dump(exclude_none=True),
+        headers={REQUEST_ID_HEADER: request_id},
     )
 
 
