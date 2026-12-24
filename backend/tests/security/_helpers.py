@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from app.models import User
-from app.repositories import UserRepository
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
@@ -40,12 +38,3 @@ def create_resume(client: TestClient, headers: dict[str, str]) -> str:
 def count_rows(db, model) -> int:
     """テーブルの行数を取得する。"""
     return db.scalar(select(func.count()).select_from(model)) or 0
-
-
-def ensure_user(db, username: str) -> User:
-    """指定 username のユーザーを取得または作成する。auth_header に依存せず直挿しする用途。"""
-    repo = UserRepository(db)
-    user = repo.get_by_username(username)
-    if not user:
-        user = repo.create(username, email=f"{username}@example.com")
-    return user

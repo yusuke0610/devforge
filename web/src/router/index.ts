@@ -1,2 +1,2 @@
 export { default as AppRoutes } from "./routes";
-export { PrivateRoute, PublicRoute, type AuthUser } from "./guards";
+export type { AuthUser } from "./guards";
