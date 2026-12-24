@@ -47,6 +47,8 @@ GitHub OAuth ユーザーは `sub` に `"github:<login>"` 形式のプレフィ�
 | `refresh_token` | true | 環境変数依存 | 環境変数依存 | `/auth/refresh` | 不可 |
 | `csrf_token` | false | 環境変数依存 | strict（固定） | `/` | 可 |
 
+> **追記（2026-12-24）**: `SameSite` の既定値を、すべての環境で `lax` にした（`COOKIE_SAMESITE` で変更できる。`csrf_token` も同じ値を使う）。それまでは `CORS_ORIGINS` に localhost 以外があると `none` になり、別サイトからのリクエストにも Cookie が付いていた。画面と API を別オリジンに置く前提の設定だったが、今は Cloudflare Pages が API を転送して同じオリジンになっているため不要になった。`lax` で他サイトからの POST に Cookie が付かなくなり、GitHub から戻るログインが今までどおり動くことを、ブラウザーで確認した。API を別サイトから直接呼ぶ構成にする場合は、この判断を見直す。
+
 **CSRF 対策**: ダブルサブミット Cookie パターンを採用。
 
 1. ログイン時にバックエンドが `csrf_token` Cookie をセット（JS 読み取り可）

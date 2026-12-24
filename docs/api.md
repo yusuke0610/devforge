@@ -56,7 +56,7 @@ REST API エンドポイント一覧と、バックエンド／フロントエ�
 |---|---|
 | `CORS_ORIGINS` | 許可するオリジン（カンマ区切り） |
 | `COOKIE_SECURE` | 認証Cookieに `Secure` を付与するか（本番: `true`） |
-| `COOKIE_SAMESITE` | 認証Cookieの SameSite（`lax` / `strict` / `none`） |
+| `COOKIE_SAMESITE` | 認証Cookieの SameSite（未設定時は `lax`。`strict` / `none` も指定できる） |
 | `INTERNAL_SECRET` | Cloudflare Pages → Cloud Run 間の秘密ヘッダー値（local 環境では省略可） |
 | `CALLBACK_BASE_URL` | GitHub OAuth `redirect_uri` のベース URL。未設定時は `x-forwarded-host` から自動検出 |
 

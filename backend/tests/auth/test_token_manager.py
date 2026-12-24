@@ -67,22 +67,15 @@ def test_cookie_secure_defaults_true_when_non_local_origin_exists(
     assert get_cookie_secure() is True
 
 
-def test_cookie_samesite_defaults_lax_for_localhost(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize("cors_origins", ["http://localhost:8788", "https://app.example.com", ""])
+def test_cookie_samesite_defaults_to_lax(
+    monkeypatch: pytest.MonkeyPatch, cors_origins: str
 ) -> None:
+    """画面と API は同じオリジンなので、環境によらず他サイトからの送信を許さない。"""
     monkeypatch.delenv("COOKIE_SAMESITE", raising=False)
-    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:8788")
+    monkeypatch.setenv("CORS_ORIGINS", cors_origins)
 
     assert get_cookie_samesite() == "lax"
-
-
-def test_cookie_samesite_defaults_none_for_non_local_origin(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.delenv("COOKIE_SAMESITE", raising=False)
-    monkeypatch.setenv("CORS_ORIGINS", "https://storage.googleapis.com")
-
-    assert get_cookie_samesite() == "none"
 
 
 # ── Cookie 属性検証（session Cookie の名称・HttpOnly・SameSite）──────────────

@@ -15,7 +15,7 @@ paths:
   - リフレッシュトークン: 7 日（Cookie 名 `refresh_token`）
 - 起動時に `validate_jwt_key_pair()` で秘密鍵と公開鍵の整合性を検証する
 - GitHub OAuth の `state` は **backend 側 Cookie で検証**する。web だけで検証しないこと
-- 認証 Cookie 属性は `COOKIE_SECURE` / `COOKIE_SAMESITE` で制御する
+- 認証 Cookie 属性は `COOKIE_SECURE` / `COOKIE_SAMESITE` で制御する。`SameSite` の既定は `lax`（画面と API は同じオリジン。ADR-0002 の追記）
 
 ## 暗号化
 - アプリ層のフィールド暗号化は持たない（GitHub アクセストークンの Fernet 暗号化保存は `users.github_token` 列とともに ADR-0027 で撤去。`FIELD_ENCRYPTION_KEY` と Secret Manager の `field-encryption-key` も同 ADR の infra 撤去で削除済み）
