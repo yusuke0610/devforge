@@ -65,8 +65,3 @@ export type MasterItem = Schemas["MasterItem"];
 
 /** 技術スタックマスタ項目。backend `schemas/master_data.py:TechStackMasterItem`。 */
 export type TechStackMasterItem = Schemas["TechStackMasterItem"];
-
-// ── Agent（agent.py / ADR-0010）──────────────────────────────────────────
-
-/** PDF 経歴書の抽出結果。backend `schemas/agent.py:ResumeImportResponse`（ADR-0024）。 */
-export type ResumeImportResponse = Schemas["ResumeImportResponse"];

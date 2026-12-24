@@ -60,7 +60,6 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | ライブラリ | バージョン | ライセンス |
 |---|---|---|
 | [alembic](https://alembic.sqlalchemy.org) | 1.20.0 | MIT |
-| [anthropic](https://github.com/anthropics/anthropic-sdk-python) | 0.125.0 | MIT License |
 | [brotli](https://github.com/google/brotli) | 1.2.1 | MIT |
 | [certifi](https://github.com/certifi/python-certifi) | 2026.11.20 | Mozilla Public License 2.0 (MPL 2.0) |
 | [cryptography](https://github.com/pyca/cryptography) | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
@@ -69,18 +68,15 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | [httpx](https://github.com/encode/httpx) | 0.28.1 | BSD License |
 | [markdown](https://Python-Markdown.github.io/) | 3.10.3 | BSD-3-Clause |
 | [pillow](https://python-pillow.org) | 13.0.0 | MIT-CMU |
-| [pyasn1](https://github.com/pyasn1/pyasn1) | 0.6.5 | BSD-2-Clause |
 | [pydantic](https://github.com/pydantic/pydantic) | 2.14.4 | MIT |
 | [pydyf](https://www.courtbouillon.org/pydyf) | 0.12.1 | BSD License |
 | [PyJWT](https://github.com/jpadilla/pyjwt) | 2.15.1 | MIT |
 | [pypdf](https://github.com/py-pdf/pypdf) | 7.4.2 | BSD-3-Clause |
 | [python-dotenv](https://github.com/theskumar/python-dotenv) | 1.2.4 | BSD-3-Clause |
-| [python-multipart](https://github.com/Kludex/python-multipart) | 0.0.32 | Apache-2.0 |
 | [slowapi](https://github.com/laurents/slowapi) | 0.1.10 | MIT License |
 | [sqlalchemy](https://www.sqlalchemy.org) | 2.1.2 | MIT |
 | [sqlalchemy-libsql](https://github.com/tursodatabase/libsql-sqlalchemy) | 0.2.0 | MIT License |
 | [starlette](https://github.com/Kludex/starlette) | 1.6.0 | BSD-3-Clause |
-| [urllib3](https://pypi.org/project/urllib3/) | 2.8.0 | MIT |
 | [uvicorn](https://uvicorn.dev/) | 0.52.4 | BSD-3-Clause |
 | [weasyprint](https://weasyprint.org/) | 70.0 | BSD License |
 

@@ -51,7 +51,7 @@
 
 ### 例外・緊張関係
 
-- LLM 機能（P5）は「PII を外部に送らない」の例外を作る判断だった。0015 が所在地・学習除外で境界を引き直すことで両立させている
+- LLM 機能（P5）は「PII を外部に送らない」の例外を作る判断だった。0015 が所在地・学習除外で境界を引き直して両立させていたが、[ADR-0029](./adr/0029-remove-ai-resume-import.md) で LLM の利用自体を無くし、現在この例外は無い
 - バックエンド DB（Turso）は信頼境界の内側という整理（Fernet によるフィールド暗号化は ADR-0027 で撤去）
 
 ## P3: 正本を定め、規律は機械検証で守る
@@ -102,6 +102,7 @@
 - [ADR-0010](./adr/0010-devforge-agent.md): LLM の再導入は「ユーザー対話型のフォアグラウンド機能」に限定。差分はフォーム state にのみ適用し、保存はユーザーの明示操作（DB 非更新原則）
 - [ADR-0016](./adr/0016-github-skill-inference.md): スキル推論（Layer 1-2）は決定論を維持。LLM が入りうるのは人間レビューが確定する Layer 3 のみ
 - [ADR-0011](./adr/0011-frontend-textlint-proofread.md): 校正も LLM ではなくルールベース（textlint）を選択
+- [ADR-0029](./adr/0029-remove-ai-resume-import.md): 最後の LLM 機能（PDF の自動入力）を撤去。現在は LLM を使う機能が無く、この原則は再導入するときの条件として残している
 
 ### 例外・緊張関係
 
@@ -119,6 +120,7 @@
 - [ADR-0008](./adr/0008-remove-llm-to-rule-based-design.md) → [ADR-0010](./adr/0010-devforge-agent.md): 0008 が規定した再導入手続きに従って LLM を復活させた。**撤退条件を先に書く運用が実際に機能した実例**
 - [ADR-0006](./adr/0006-tanstack-query.md): TanStack Query をパイロット未実施のまま導入せず見送り
 - [ADR-0011](./adr/0011-frontend-textlint-proofread.md): 実装まで行った校正機能を、運用不要と判断して撤去
+- [ADR-0027](./adr/0027-simplify-to-resume-builder.md) → [ADR-0029](./adr/0029-remove-ai-resume-import.md): 0027 に書いた「PDF 取り込みを続けない場合は LLM 依存を全撤去する」という条件に沿って撤去
 - [ADR-0009](./adr/0009-frontend-toast-notification.md): 外部ライブラリを足さず自前 Toast（必要十分の実装）
 - [ADR-0013](./adr/0013-multi-provider-llm-selection.md): 既存抽象に無理に載せず、プロバイダ抽象の作り直しを許容
 

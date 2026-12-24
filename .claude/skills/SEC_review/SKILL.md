@@ -111,47 +111,40 @@ description: Use when running a security review / vulnerability check against th
 - SQL 文字列連結: `rg -n 'text\(f["'"'"']|\.execute\(f["'"'"']|".*SELECT.*"\s*\+' backend/app`
 - API エンドポイントの引数が Pydantic モデルで受けているか
 
-### 5. LLM プロンプトのサニタイズ
-
-- LLM 利用機能（ADR-0010。Vertex AI 経由 = ADR-0015。チャットは ADR-0027 で撤去）がユーザー由来文字列（アップロード PDF の抽出テキスト・GitHub 連携データ）をプロンプトへ埋め込む
-- `backend/app/services/agent/resume_import/import_service.py` でのユーザー由来文字列の埋め込み方（区切り・指示との分離。user メッセージ側に置き system プロンプトへ連結しない）を確認する
-- プロンプト正本 `backend/app/prompts/agent_*.md` は静的維持が原則（`.claude/rules/backend/agent.md`）。動的にユーザー文字列を連結する変更が入っていないか確認する
-- LLM 出力の取り扱い: 構造化出力（`output_schema.py`）を素通しで DB へ書き込んでいないか（Agent は DB 非更新原則）
-
-### 6. Frontend XSS
+### 5. Frontend XSS
 
 - `rg -n 'dangerouslySetInnerHTML|\.innerHTML|eval\(|new Function\(' web/src`
 - `target="_blank"` の `rel="noopener noreferrer"` 欠落: `rg -n 'target=["'"'"']_blank' web/src` → 各箇所で rel を確認
 - Markdown レンダラの sanitize 無効化（`react-markdown` の `rehype-raw` 等）
 
-### 7. トークン保管（Frontend）
+### 6. トークン保管（Frontend）
 
 - `rg -n '(localStorage|sessionStorage)\.(set|get)Item' web/src` でトークン保存がないか
 - Redux store に生のトークン文字列を載せていないか
 
-### 8. 認証ガード
+### 7. 認証ガード
 
 - 新規エンドポイントに `get_current_user` 依存が付いているか: `rg -n '@router\.(get|post|put|patch|delete)' backend/app/routers` の各関数で `Depends(get_current_user)` 有無を確認（公開エンドポイントは理由を Info に）
 
-### 9. Rate limit
+### 8. Rate limit
 
 - 高コスト処理（外部 API 呼び出し等）に `slowapi` の `@limiter.limit` が付いているか
 
-### 10. ファイルアップロード
+### 9. ファイルアップロード
 
 - アップロード機能があれば: MIME(magic bytes)検証 / サイズ上限 / ファイル名サニタイズ(UUID リネーム) / 保存先（本番は GCS）の 4 点を確認
 
-### 11. Infra: IAM 最小権限
+### 10. Infra: IAM 最小権限
 
 - `rg -n 'roles/(owner|editor)' infra/` が Cloud Run SA に付いていないか
 - 新規ロール付与に「なぜ必要か」のコメントがあるか（`infra/modules/service_account/`）
 
-### 12. Infra: Secret Manager
+### 11. Infra: Secret Manager
 
 - シークレットを扱う resource に `sensitive = true` が付いているか: `rg -n 'sensitive\s*=\s*true' infra/`（欠落候補を目視）
 - 平文シークレットの埋め込みがないか
 
-### 13. 依存監査 / サプライチェーン攻撃リスク（Dependency & Supply Chain）
+### 12. 依存監査 / サプライチェーン攻撃リスク（Dependency & Supply Chain）
 
 既知 CVE だけでなく「依存経路そのものが攻撃面になる」観点で見る。CI には既に audit が配線済み（`.github/workflows/test.yml`: `web/scripts/audit-check.mjs` / `scripts/audit-backend.sh`。どちらも期限付きの許容リストを持つ）なので、ローカルでは差分の妥当性確認に重点を置く。
 

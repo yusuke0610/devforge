@@ -41,7 +41,6 @@ jobs:
               { name: "test", color: "BFD4F2", description: "テスト追加・修正" },
               { name: "chore", color: "FEF2C0", description: "雑務・保守作業" },
               { name: "security", color: "B60205", description: "セキュリティ" },
-              { name: "agent", color: "5319E7", description: "DevForge Agent" },
               { name: "ci", color: "0E8A16", description: "CI / ワークフロー" },
             ];
             const { owner, repo } = context.repo;
@@ -114,7 +113,6 @@ jobs:
                   frontend: "web",
                   infra: "infra",
                   auth: "auth",
-                  agent: "agent",
                   ci: "ci",
                   deps: "dependencies",
                 };
@@ -130,7 +128,6 @@ jobs:
                 { label: "web", re: /フロント|frontend|web|ui/ },
                 { label: "auth", re: /認証|ログイン|auth|login/ },
                 { label: "security", re: /脆弱性|セキュリティ|security/ },
-                { label: "agent", re: /エージェント|agent/ },
                 { label: "documentation", re: /ドキュメント|documentation|docs/ },
                 { label: "infra", re: /インフラ|infra|terraform/ },
                 { label: "feature", re: /機能|要望|feature|enhancement/ },

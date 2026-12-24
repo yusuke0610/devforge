@@ -11,7 +11,7 @@ cd "$(dirname "$0")/../backend"
 # 形式: "advisory ID|見直し期限 YYYY-MM-DD|理由"
 ALLOWLIST=(
   # pillow 13.0.0: ImageMath の整数除算・剰余のオーバーフローによるクラッシュ（DoS）。修正版は未リリース。
-  # アプリと依存（weasyprint / pypdf / fonttools）に ImageMath の利用は無く到達しない。
+  # アプリと依存（weasyprint / fonttools）に ImageMath の利用は無く到達しない。
   "CVE-2026-137940|2027-01-31|修正版なし・ImageMath 不使用のため到達不能"
 )
 

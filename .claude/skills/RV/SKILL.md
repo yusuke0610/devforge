@@ -16,7 +16,7 @@ PR 後の CodeRabbit まで指摘の発見が遅れるのを防ぐ。
 - `.claude/rules/common/review.md`（**レビュー観点・重大度の正本。必読**）
 - `.claude/CLAUDE.md`
 - 差分の領域に対応する rule（触れている領域のものだけ読む）
-  - backend: `.claude/rules/backend/{architecture,layers,python,database,test,auth-security}.md`（agent 配下を触っていれば `agent.md` も）
+  - backend: `.claude/rules/backend/{architecture,layers,python,database,test,auth-security}.md`
   - web: `.claude/rules/web/{architecture,component-design,messages,typescript,test}.md`
   - infra: `.claude/rules/infra/{opentofu,test}.md`
 - `.claude/rules/common/duplication.md` / `.claude/rules/common/tdd.md`

@@ -58,7 +58,6 @@ export const FALLBACK_MESSAGES = {
   PREVIEW_FETCH: "プレビューの取得に失敗しました",
   AUTH_CHECK: "ログイン状態の確認に失敗しました。",
   GITHUB_OAUTH_START: "GitHub OAuth の開始に失敗しました",
-  RESUME_IMPORT: "PDF の読み取りに失敗しました",
 } as const;
 
 /**
@@ -159,29 +158,6 @@ export const UI_MESSAGES = {
 /** 外部リンク URL（GitHub リポジトリ / Issue 報告先など）の SSoT */
 export const EXTERNAL_LINKS = {
   ISSUE_REPORT: "https://github.com/yusuke0610/devforge/issues",
-} as const;
-
-/** 手持ち PDF 経歴書のフォーム流し込み（ADR-0024）の UI 文言。 */
-export const RESUME_IMPORT_MESSAGES = {
-  /** パネル見出し。 */
-  HEADING: "PDF から自動入力",
-  /** 機能説明。 */
-  HINT: "手持ちの職務経歴書 PDF を読み込むと、氏名・職務要約・自己PR・職歴をフォームに反映します。内容を確認して保存してください（保存するまで DB は更新されません）。テキストを含む PDF のみ対応です。",
-  /** アップロード導線のラベル。 */
-  UPLOAD_LABEL: "PDF を選択",
-  /** ドラッグ&ドロップ領域のヒント。 */
-  DROP_HINT: "PDF をここにドラッグ&ドロップ、またはクリックして選択",
-  /** アップロード/抽出中のラベル。 */
-  IMPORTING: "PDF を読み込み中...",
-  /** クライアント側の拡張子事前チェック。 */
-  INVALID_FILE: "PDF ファイルを選択してください。",
-  /** 上書き確認（入力途中データがある場合）。 */
-  OVERWRITE_CONFIRM:
-    "現在の入力内容の一部を、PDF から読み取った内容で上書きします。よろしいですか？（空欄は現在の値を保持します）",
-  /** 上書き確認の実行ボタン。 */
-  OVERWRITE_CONFIRM_LABEL: "上書きして反映",
-  /** 反映成功のトースト。 */
-  APPLIED_TOAST: "PDF の内容をフォームに反映しました。内容を確認して保存してください。",
 } as const;
 
 /** ファイル取り込み補助（PDF / Markdown 原本上の選択 → 流し込み）UI の文言 */

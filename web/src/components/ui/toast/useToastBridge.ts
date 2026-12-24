@@ -38,7 +38,7 @@ export function useMessageToast(
 
 /**
  * {@link AppErrorState} の state を監視し、新しいエラーが現れるたびエラートーストを出すブリッジ。
- * 同一エラーの二重表示は errorId で防ぐ。ResumeImportPanel のような構造化エラーを扱う箇所で使う。
+ * 同一エラーの二重表示は errorId で防ぐ。回復アクションやエラー ID まで見せたい構造化エラーに使う。
  */
 export function useAppErrorToast(error: AppErrorState | null | undefined): void {
   const { showError } = useToast();

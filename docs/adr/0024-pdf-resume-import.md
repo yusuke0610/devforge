@@ -2,10 +2,11 @@
 
 ## ステータス
 
-Accepted
+Superseded by ADR-0029
 
 ## 関連 ADR
 
+- Superseded by: [ADR-0029](./0029-remove-ai-resume-import.md)（AI 自動入力と LLM 依存の撤去）
 - 継承: [ADR-0010](0010-devforge-agent.md)（DevForge Agent の不変条件: LLM は `services/agent/` のみ・DB 非更新・エラー契約・構造化出力・リトライ 1 回）、[ADR-0023](0023-remove-billing-multiprovider.md)（LLM は Claude Haiku 固定 / ローカル Ollama）
 - 手本: [ADR-0018](0018-github-resume-draft-generation.md)（構造 = ルールベース / 自然文 = LLM・構造化出力・DB 非更新でフォーム前段まで）。同期方式は `POST /agent/chat`（ADR-0010）に倣う
 - 歴史的経緯（**再発防止のため必ず参照**）: [ADR-0004](0004-llm-provider-abstraction.md) で「職務経歴書 PDF の AI 抽出」を導入 → [ADR-0008](0008-remove-llm-to-rule-based-design.md) で撤去した。本 ADR はこの機能を**再導入**するが、旧設計の敗因（下記）を ADR-0010 の不変条件で構造的に塞ぐ
@@ -102,3 +103,7 @@ Accepted
 - [#517 機能整理・体験改善ロードマップ](https://github.com/yusuke0610/devforge/issues/517)（親 issue）
 - #526（本 ADR）／#527（backend 抽出エンドポイント）／#528（web アップロード UI）／#524（フォーム注入機構・前提）
 - [ADR-0010](0010-devforge-agent.md) / [ADR-0018](0018-github-resume-draft-generation.md)（手本）／[ADR-0004](0004-llm-provider-abstraction.md) / [ADR-0008](0008-remove-llm-to-rule-based-design.md)（AI 抽出の導入と撤去の歴史）
+
+---
+
+2026-12-23: 1 機能のために LLM の基盤一式と PII の外部送信を抱える負担が見合わないため撤去し、[ADR-0029](0029-remove-ai-resume-import.md) で Superseded とした。

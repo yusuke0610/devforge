@@ -147,8 +147,8 @@ describe("api/client request", () => {
       "fetch",
       vi.fn().mockResolvedValue(
         makeResponse(503, {
-          code: "AGENT_LLM_ERROR",
-          message: "AI の応答取得に失敗しました。",
+          code: "RATE_LIMITED",
+          message: "リクエストが多すぎます。",
           action: "しばらく待ってから再試行してください",
           error_id: "err-1234",
         }),
@@ -156,8 +156,8 @@ describe("api/client request", () => {
     );
 
     await expect(request("/api/test")).rejects.toMatchObject({
-      code: "AGENT_LLM_ERROR",
-      message: "AI の応答取得に失敗しました。",
+      code: "RATE_LIMITED",
+      message: "リクエストが多すぎます。",
       errorId: "err-1234",
     } satisfies Partial<ApiError>);
   });

@@ -27,9 +27,6 @@ export const PATHS = {
     githubLoginUrl: "/auth/github/login-url",
     logout: "/auth/logout",
   },
-  agent: {
-    resumeImportPdf: "/api/agent/resume-import/pdf",
-  },
   resumes: {
     base: "/api/resumes",
     latest: "/api/resumes/latest",
