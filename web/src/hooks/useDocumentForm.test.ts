@@ -222,25 +222,76 @@ describe("useDocumentForm", () => {
     expect(result.current.error).toBe("失敗");
   });
 
-  /** beforeSave でエラーがスローされた場合、API が呼ばれずエラーが表示されること */
-  it("beforeSave でエラーがスローされた場合 API が呼ばれずエラーがセットされる", async () => {
-    mockLoadLatest.mockRejectedValue(notFound);
-    const { result } = setup({
-      beforeSave: async () => {
-        throw new Error("基本情報が未入力です");
-      },
+  describe("保存の応答を待っている間の入力", () => {
+    /** 応答を任意のタイミングで返せる updateDocument を用意し、読み込み済みの状態から始める。 */
+    async function setupPendingSave() {
+      let respond!: (response: TestResponse) => void;
+      mockLoadLatest.mockResolvedValue({ id: "doc-1", title: "保存済み" });
+      mockUpdateDocument.mockReturnValue(
+        new Promise<TestResponse>((resolve) => {
+          respond = resolve;
+        }),
+      );
+      const hook = setup({ cacheKey: "career" });
+      await waitFor(() => expect(hook.result.current.documentId).toBe("doc-1"));
+      return { ...hook, respond: (response: TestResponse) => respond(response) };
+    }
+
+    it("保存した内容で上書きせずに残し、未保存の変更として扱う", async () => {
+      const { result, store, respond } = await setupPendingSave();
+      await act(async () => result.current.setForm({ title: "送信した内容" }));
+      let saving!: Promise<boolean>;
+      act(() => {
+        saving = result.current.save();
+      });
+
+      await act(async () => result.current.setForm({ title: "待っている間の入力" }));
+      await act(async () => {
+        respond({ id: "doc-1", title: "送信した内容" });
+        await saving;
+      });
+
+      const expected = {
+        form: { title: "待っている間の入力" },
+        baseline: { title: "送信した内容" },
+        documentId: "doc-1",
+      };
+      expect(result.current).toMatchObject({ ...expected, saving: false, success: "保存しました" });
+      expect(store.getState().formCache.career).toEqual(expected);
     });
 
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false);
+    it("入力が無ければ、サーバーが整えた内容を画面に反映する", async () => {
+      const { result, respond } = await setupPendingSave();
+      let saving!: Promise<boolean>;
+      act(() => {
+        saving = result.current.save();
+      });
+
+      await act(async () => {
+        respond({ id: "doc-1", title: "サーバーで整えた内容" });
+        await saving;
+      });
+
+      expect(result.current.form).toEqual({ title: "サーバーで整えた内容" });
+      expect(result.current.baseline).toEqual({ title: "サーバーで整えた内容" });
     });
 
-    await act(async () => {
-      await result.current.save();
-    });
+    it("渡したフォームを画面にも入れただけなら、待っている間の入力とはみなさない", async () => {
+      const { result, respond } = await setupPendingSave();
+      const draft = { title: "ドラフト" };
+      let saving!: Promise<boolean>;
+      act(() => {
+        result.current.setForm(draft);
+        saving = result.current.save(draft);
+      });
 
-    expect(result.current.error).toBe("基本情報が未入力です");
-    expect(mockCreateDocument).not.toHaveBeenCalled();
+      await act(async () => {
+        respond({ id: "doc-1", title: "サーバーで整えた内容" });
+        await saving;
+      });
+
+      expect(result.current.form).toEqual({ title: "サーバーで整えた内容" });
+    });
   });
 
   it("未登録（404）なら、空フォームを baseline にして編集を始められる", async () => {

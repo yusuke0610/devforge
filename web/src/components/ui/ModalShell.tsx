@@ -6,14 +6,6 @@ import { UI_MESSAGES } from "../../constants/messages";
 import { ResumeSourceTracePanel } from "../forms/ResumeSourceTracePanel";
 import styles from "./ModalShell.module.css";
 
-/** 取り込みパネル列のリサイズ初期値（ProjectModal の従来値を既定にする） */
-type ImportPanelLayoutOptions = {
-  initialWidth?: number;
-  minWidth?: number;
-  minFormWidth?: number;
-  reservedGap?: number;
-};
-
 type Props = {
   /** ヘッダー左に表示するタイトル */
   title: ReactNode;
@@ -27,8 +19,6 @@ type Props = {
   assist?: UseResumeImportAssistReturn;
   /** 入力フォーム本体（左カラムに配置される） */
   children: ReactNode;
-  /** 取り込みパネル列のリサイズ初期値の上書き */
-  importPanelLayout?: ImportPanelLayoutOptions;
 };
 
 /**
@@ -36,7 +26,7 @@ type Props = {
  * オーバーレイ・ヘッダー（× 閉じる）・左右 2 カラム（入力フォーム / 取り込み原本ビュー）と
  * スプリッターによる左右リサイズを担う。ProjectModal / MarkdownFieldModal が共有する。
  */
-export function ModalShell({ title, onClose, assist, children, importPanelLayout }: Props) {
+export function ModalShell({ title, onClose, assist, children }: Props) {
   /** 取り込みファイルが選択されている時だけモーダル内に原本ビューを表示する */
   const showPdf = !!assist && !!assist.file;
 
@@ -59,7 +49,6 @@ export function ModalShell({ title, onClose, assist, children, importPanelLayout
     minWidth: 240,
     minFormWidth: 320,
     reservedGap: 6,
-    ...importPanelLayout,
   });
 
   return (

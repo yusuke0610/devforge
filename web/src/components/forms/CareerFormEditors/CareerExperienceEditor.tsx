@@ -2,7 +2,6 @@ import { CAPITAL_UNITS } from "../../../constants";
 import type {
   CareerExperienceFieldKey,
   CareerExperienceForm,
-  CareerProjectForm,
   ClientMutationHandlers,
 } from "../../../formTypes";
 import type { ExperienceDirty } from "../../../hooks/career/useCareerDirty";
@@ -39,8 +38,6 @@ type CareerExperienceEditorProps = ClientMutationHandlers & {
   onAddClient: (expIndex: number) => void;
   /** 職務経歴削除ハンドラ */
   onRemoveExperience: (index: number) => void;
-  /** プロジェクトサマリーテキストを生成する関数 */
-  projectSummary: (proj: CareerProjectForm) => string;
   /** この経歴の dirty 情報。未指定なら 🔴 表示なし。 */
   dirty?: ExperienceDirty;
   /** バリデーション失敗フィールドの位置情報（フォーカス・赤枠・折りたたみ展開用） */
@@ -66,7 +63,6 @@ export function CareerExperienceEditor({
   onRemoveProject,
   onOpenProjectModal,
   onRemoveExperience,
-  projectSummary,
   dirty,
   focusLocator = null,
   focusNonce = 0,
@@ -310,7 +306,6 @@ export function CareerExperienceEditor({
                 onRemoveProject={onRemoveProject}
                 onOpenProjectModal={onOpenProjectModal}
                 onRemoveClient={onRemoveClient}
-                projectSummary={projectSummary}
                 focusLocator={focusLocator}
               />
             ))}

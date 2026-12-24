@@ -1,66 +1,50 @@
-import { useCallback, useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 
 import styles from "./Combobox.module.css";
 
 type ComboboxProps = {
   value: string;
+  /** 1 文字入力するたび、または候補を選んだときに呼ぶ */
   onChange: (value: string) => void;
   options: string[];
   placeholder?: string;
-  allowCustom?: boolean;
   /** 内部 input への ref（バリデーション失敗時のフォーカス用） */
   inputRef?: Ref<HTMLInputElement>;
   /** バリデーション失敗フィールドとして強調するか（aria-invalid を付与） */
   invalid?: boolean;
 };
 
-/** 検索可能なプルダウンコンポーネント */
+/**
+ * 入力候補つきのテキスト欄。候補に無い文字もそのまま入力できる。
+ *
+ * 入力中の文字は自分では持たず、すべて親に渡す。フォーカスが外れたときにまとめて渡すと、
+ * 入力した直後に保存したり閉じたりしたとき、その入力が失われる。
+ */
 export function Combobox({
   value,
   onChange,
   options,
   placeholder,
-  allowCustom = false,
   inputRef,
   invalid,
 }: ComboboxProps) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState(value);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  useEffect(() => {
-    setQuery(value);
-  }, [value]);
+  const filtered = options.filter((opt) => opt.toLowerCase().includes(value.toLowerCase()));
 
-  const filtered = options.filter((opt) => opt.toLowerCase().includes(query.toLowerCase()));
+  const close = () => {
+    setOpen(false);
+    setActiveIndex(-1);
+  };
 
-  const select = useCallback(
-    (val: string) => {
-      onChange(val);
-      setQuery(val);
-      setOpen(false);
-      setActiveIndex(-1);
-    },
-    [onChange],
-  );
+  const select = (option: string) => {
+    onChange(option);
+    close();
+  };
 
-  const handleBlur = useCallback(() => {
-    // blur後に少し待ってからリストクリックを許可する
-    setTimeout(() => {
-      if (!containerRef.current?.contains(document.activeElement)) {
-        setOpen(false);
-        if (!allowCustom && !options.includes(query)) {
-          setQuery(value);
-        } else if (query !== value) {
-          onChange(query);
-        }
-      }
-    }, 150);
-  }, [allowCustom, onChange, options, query, value]);
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: KeyboardEvent) => {
     if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
       setOpen(true);
       return;
@@ -82,8 +66,9 @@ export function Combobox({
         }
         break;
       case "Escape":
-        setOpen(false);
-        setActiveIndex(-1);
+        // 候補が見えている間は、外側のモーダルまで一緒に閉じない
+        if (open && filtered.length > 0) e.stopPropagation();
+        close();
         break;
     }
   };
@@ -96,18 +81,18 @@ export function Combobox({
   }, [activeIndex]);
 
   return (
-    <div className={styles.container} ref={containerRef}>
+    <div className={styles.container}>
       <input
         ref={inputRef}
         type="text"
-        value={query}
+        value={value}
         onChange={(e) => {
-          setQuery(e.target.value);
+          onChange(e.target.value);
           setOpen(true);
           setActiveIndex(-1);
         }}
         onFocus={() => setOpen(true)}
-        onBlur={handleBlur}
+        onBlur={close}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         role="combobox"
@@ -116,15 +101,18 @@ export function Combobox({
         aria-invalid={invalid || undefined}
       />
       {open && filtered.length > 0 && (
-        <ul className={styles.dropdown} ref={listRef} role="listbox">
+        <ul
+          className={styles.dropdown}
+          ref={listRef}
+          role="listbox"
+          // 入力欄のフォーカスを保ち、候補を選ぶ前やスクロール中に一覧が閉じるのを防ぐ
+          onMouseDown={(e) => e.preventDefault()}
+        >
           {filtered.map((opt, i) => (
             <li
               key={opt}
               className={`${styles.option} ${i === activeIndex ? styles.active : ""}`}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                select(opt);
-              }}
+              onMouseDown={() => select(opt)}
               role="option"
               aria-selected={i === activeIndex}
             >

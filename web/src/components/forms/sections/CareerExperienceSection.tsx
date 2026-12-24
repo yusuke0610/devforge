@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { ExperienceDirty } from "../../../hooks/career/useCareerDirty";
-import type { CareerExperienceForm, CareerFormState, CareerProjectForm } from "../../../formTypes";
+import type { CareerExperienceForm, CareerFormState } from "../../../formTypes";
 import type { CareerFieldLocator } from "../../../validation/careerValidation";
 import type { TechStackMasterItem } from "../../../api/types";
 import { useCareerExperienceMutators } from "../../../hooks/career/useCareerExperienceMutators";
@@ -90,17 +90,6 @@ export function CareerExperienceSection({
       ? focusLocator
       : undefined;
 
-  /** プロジェクトの期間サマリーテキストを生成する（複数期間は「、」区切り） */
-  const projectSummary = (proj: CareerProjectForm) => {
-    return proj.periods
-      .map((p) => {
-        const end = p.is_current ? "現在" : p.end_date;
-        return [p.start_date, end].filter(Boolean).join(" 〜 ");
-      })
-      .filter(Boolean)
-      .join("、");
-  };
-
   /** モーダルを開くハンドラ */
   const handleOpenProjectModal = (
     expIndex: number,
@@ -142,7 +131,6 @@ export function CareerExperienceSection({
           onRemoveProject={mutators.removeProject}
           onOpenProjectModal={handleOpenProjectModal}
           onRemoveExperience={mutators.removeExperience}
-          projectSummary={projectSummary}
           dirty={experiencesDirty?.[expIndex]}
           focusLocator={focusLocator}
           focusNonce={focusNonce}

@@ -25,11 +25,20 @@ type ClientEditorProps = ClientMutationHandlers & {
   clientIndex: number;
   /** この取引先の dirty 情報。未指定なら 🔴 表示なし。 */
   dirty?: ClientDirty;
-  /** プロジェクトサマリーテキストを生成する関数 */
-  projectSummary: (proj: CareerProjectForm) => string;
   /** バリデーション失敗フィールドの位置情報（案件名・休暇のフォーカス・赤枠用） */
   focusLocator?: CareerFieldLocator | null;
 };
+
+/** プロジェクトの期間を 1 行にまとめる（複数の期間は「、」区切り）。 */
+function formatProjectPeriods(project: CareerProjectForm): string {
+  return project.periods
+    .map((period) => {
+      const end = period.is_current ? "現在" : period.end_date;
+      return [period.start_date, end].filter(Boolean).join(" 〜 ");
+    })
+    .filter(Boolean)
+    .join("、");
+}
 
 /**
  * IT企業の職務経歴に紐づく取引先1件分の編集UIを表示するコンポーネント。
@@ -48,7 +57,6 @@ export function ClientEditor({
   onRemoveProject,
   onOpenProjectModal,
   onRemoveClient,
-  projectSummary,
   focusLocator = null,
 }: ClientEditorProps) {
   const nameInvalid =
@@ -217,7 +225,7 @@ export function ClientEditor({
                   {proj.name || "(未入力)"}
                   <DirtyDot visible={Boolean(projDirty?.any)} />
                 </span>
-                <span className={styles.projectPeriod}>{projectSummary(proj)}</span>
+                <span className={styles.projectPeriod}>{formatProjectPeriods(proj)}</span>
                 <div className={styles.projectActions}>
                   <button
                     type="button"

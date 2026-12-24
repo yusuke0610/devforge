@@ -20,7 +20,6 @@ export type UseDocumentFormOptions<FormState, Payload, Response extends { id: st
   buildPayload: (form: FormState) => Payload;
   mapResponseToForm: (response: Response) => FormState;
   successMessage: string;
-  beforeSave?: () => Promise<void>;
   /** 指定するとページ遷移してもフォーム状態が Redux ストアに保持される */
   cacheKey?: FormCacheKey;
   /**
@@ -39,7 +38,6 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
   buildPayload,
   mapResponseToForm,
   successMessage,
-  beforeSave,
   cacheKey,
   skipLoad = false,
 }: UseDocumentFormOptions<FormState, Payload, Response>) {
@@ -85,6 +83,10 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
    */
   const documentIdRef = useRef<string | null>(documentId);
   documentIdRef.current = documentId;
+
+  /** 保存の応答が返った時点の入力内容を参照するために保持する。 */
+  const formRef = useRef(form);
+  formRef.current = form;
 
   /**
    * setForm のラッパー: Redux キャッシュも同時更新する。
@@ -207,20 +209,24 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
       setError(loadError);
       return false;
     }
+    const submitted = overrideForm ?? form;
     setSaving(true);
     setError(null);
     setSuccess(null);
 
     try {
-      if (beforeSave) await beforeSave();
-      const payload = buildPayload(overrideForm ?? form);
+      const payload = buildPayload(submitted);
       const saved = documentId
         ? await updateDocument(documentId, payload)
         : await createDocument(payload);
       const mapped = mapResponseToForm(saved);
       setDocumentId(saved.id);
-      setFormRaw(mapped);
-      updateCache(mapped, saved.id);
+      // 応答を待っている間に入力があれば、それを残す。baseline との差分として未保存の印が付く。
+      const latest = formRef.current;
+      const editedWhileSaving = latest !== form && latest !== submitted;
+      const next = editedWhileSaving ? latest : mapped;
+      setFormRaw(next);
+      updateCache(next, saved.id);
       commitBaseline(mapped);
       setSuccess(successMessage);
       return true;
@@ -276,8 +282,6 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
     deleting,
     error,
     success,
-    setError,
-    setSuccess,
     save,
     deleteDoc,
     saveButtonText,

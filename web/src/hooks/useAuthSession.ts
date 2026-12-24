@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 
 import { getCurrentUser, logout, setOnUnauthorized } from "../api";
@@ -11,6 +11,21 @@ import { LOGIN_ERROR_PARAM, loginErrorMessage } from "../utils/loginError";
 
 // 認証チェック不要なパス（未認証が正常な画面）
 const PUBLIC_PATHS = new Set(["/", "/login", "/github/callback"]);
+
+const AUTH_USER_STORAGE_KEY = "auth_user";
+
+/** 前回のログイン状態を復元する。無い・壊れている場合は未ログインとして扱う。 */
+function loadStoredUser(): AuthUser | null {
+  const saved = sessionStorage.getItem(AUTH_USER_STORAGE_KEY);
+  if (!saved) return null;
+  try {
+    return JSON.parse(saved) as AuthUser;
+  } catch {
+    // 例外のメッセージには保存内容の一部が入るため、ログには渡さない
+    logger.warn("保存済みのログイン状態を読み取れませんでした");
+    return null;
+  }
+}
 
 /**
  * アプリケーション全体の認証セッションを管理するカスタムフック。
@@ -30,17 +45,7 @@ export function useAuthSession() {
   const location = useLocation();
   const dispatch = useAppDispatch();
 
-  const [user, setUser] = useState<AuthUser | null>(() => {
-    const saved = sessionStorage.getItem("auth_user");
-    if (saved) {
-      try {
-        return JSON.parse(saved) as AuthUser;
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  });
+  const [user, setUser] = useState<AuthUser | null>(loadStoredUser);
   const [authLoading, setAuthLoading] = useState(
     user === null && !PUBLIC_PATHS.has(location.pathname),
   );
@@ -57,10 +62,23 @@ export function useAuthSession() {
   // 入力欄に残る経歴書が下書きとして退避されるため、切り替えは handleLogout に任せる。
   const loggingOut = useRef(false);
 
+  /** ログイン中のユーザーを確定し、再読み込みしても復元できるように保存する。 */
+  const handleLoginSuccess = useCallback(
+    (response: { username: string; is_github_user: boolean }) => {
+      const authUser: AuthUser = {
+        username: response.username,
+        isGitHubUser: response.is_github_user,
+      };
+      sessionStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(authUser));
+      setUser(authUser);
+    },
+    [],
+  );
+
   useEffect(() => {
     setOnUnauthorized(() => {
       if (loggingOut.current) return;
-      sessionStorage.removeItem("auth_user");
+      sessionStorage.removeItem(AUTH_USER_STORAGE_KEY);
       justLoggedOut.current = true;
       setUser(null);
     });
@@ -100,12 +118,7 @@ export function useAuthSession() {
       try {
         const currentUser = await getCurrentUser();
         if (!active || !currentUser) return;
-        const authUser: AuthUser = {
-          username: currentUser.username,
-          isGitHubUser: currentUser.is_github_user,
-        };
-        sessionStorage.setItem("auth_user", JSON.stringify(authUser));
-        setUser(authUser);
+        handleLoginSuccess(currentUser);
       } catch (error) {
         // 401（未ログイン）は getCurrentUser 内部で null 応答として処理済みのため、
         // ここに到達するのはネットワーク断・5xx 等の異常系のみ。ログを残す。
@@ -121,7 +134,7 @@ export function useAuthSession() {
     return () => {
       active = false;
     };
-  }, [user, location.pathname]);
+  }, [user, location.pathname, handleLoginSuccess]);
 
   const handleLogout = async () => {
     loggingOut.current = true;
@@ -135,21 +148,12 @@ export function useAuthSession() {
       setLogoutError(FALLBACK_MESSAGES.LOGOUT);
     } finally {
       loggingOut.current = false;
-      sessionStorage.removeItem("auth_user");
+      sessionStorage.removeItem(AUTH_USER_STORAGE_KEY);
       justLoggedOut.current = true;
       dispatch(clearCache("career"));
       setLogoutCount((n) => n + 1);
       setUser(null);
     }
-  };
-
-  const handleLoginSuccess = (rawUser: { username: string; is_github_user: boolean }) => {
-    const authUser: AuthUser = {
-      username: rawUser.username,
-      isGitHubUser: rawUser.is_github_user,
-    };
-    sessionStorage.setItem("auth_user", JSON.stringify(authUser));
-    setUser(authUser);
   };
 
   return {
