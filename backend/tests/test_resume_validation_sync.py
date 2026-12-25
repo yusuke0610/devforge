@@ -83,6 +83,13 @@ def test_period_rules_match_shared_cases(build: Callable[[str, str, bool], objec
         assert bool(errors) is not case["valid"], case
 
 
+def test_team_member_count_rules_match_shared_cases() -> None:
+    """体制の人数の判定が、共通の入力例どおりになること。"""
+    for case in _CASES["team_member_count"]:
+        errors = _error_fields(lambda: TeamMember(role="SE", count=case["value"]))
+        assert errors == (set() if case["valid"] else {"count"}), case
+
+
 # web の textLimits.json のキー（API の項目名）と、対応するスキーマ
 _TEXT_LIMIT_SCHEMAS: dict[str, type[BaseModel]] = {
     "resume": ResumeCreate,

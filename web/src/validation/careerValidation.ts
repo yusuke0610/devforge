@@ -122,14 +122,21 @@ function validatePeriodFields(
   return rangeError ? { field: "end_date", message: rangeError } : null;
 }
 
-/** 体制の行で、役割と人数の片方だけが空なら、最初に見つかった空欄の位置を返す。 */
-function findIncompleteTeamMember(
+/** 体制の行を順に調べ、最初に見つかったエラーを位置付きで返す。何も入力していない行は対象外。 */
+function findTeamMemberError(
   members: TeamMemberForm[],
-): { memberIndex: number; input: keyof TeamMemberForm } | null {
+): { message: string; memberIndex: number; input: keyof TeamMemberForm } | null {
   for (const [memberIndex, { role, count }] of members.entries()) {
     const hasRole = hasAnyText([role]);
-    if (hasRole !== hasAnyText([count])) {
-      return { memberIndex, input: hasRole ? "count" : "role" };
+    const hasCount = hasAnyText([count]);
+    if (hasRole !== hasCount) {
+      const message = VALIDATION_MESSAGES.TEAM_MEMBER_REQUIRED_FIELDS;
+      return { message, memberIndex, input: hasRole ? "count" : "role" };
+    }
+    const value = Number(count);
+    // 上限（正確に扱える最大の整数）も backend と同じ
+    if (hasCount && !(Number.isSafeInteger(value) && value >= 0)) {
+      return { message: VALIDATION_MESSAGES.TEAM_MEMBER_COUNT_INVALID, memberIndex, input: "count" };
     }
   }
   return null;
@@ -298,17 +305,19 @@ export function validateCareerForm(state: CareerFormState): CareerValidationErro
           }
         }
 
-        const incomplete = findIncompleteTeamMember(proj.team.members);
-        if (incomplete) {
+        const memberError = findTeamMemberError(proj.team.members);
+        if (memberError) {
+          const { message, memberIndex, input } = memberError;
           return {
-            message: VALIDATION_MESSAGES.TEAM_MEMBER_REQUIRED_FIELDS,
+            message,
             locator: {
               kind: "project",
               expIndex,
               clientIndex,
               projIndex,
               field: "team_member",
-              ...incomplete,
+              memberIndex,
+              input,
             },
           };
         }
