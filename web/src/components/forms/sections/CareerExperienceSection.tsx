@@ -31,6 +31,8 @@ type CareerExperienceSectionProps = {
   assist?: UseResumeImportAssistReturn;
   /** バリデーション失敗フィールドの位置情報（フォーカス・赤枠・折りたたみ展開用） */
   focusLocator?: CareerFieldLocator | null;
+  /** focusLocator の欄が保存できない理由 */
+  validationError?: string | null;
   /** フォーカス発火の nonce（折りたたみ自動展開の再発火鍵） */
   focusNonce?: number;
 };
@@ -48,6 +50,7 @@ export function CareerExperienceSection({
   sectionDirty = false,
   assist,
   focusLocator = null,
+  validationError,
   focusNonce = 0,
 }: CareerExperienceSectionProps) {
   /** カテゴリごとの技術スタック名称マップを生成する */
@@ -109,6 +112,7 @@ export function CareerExperienceSection({
           techStackNamesByCategory={techStackNamesByCategory}
           assist={assist}
           autoFocus={projectAutoFocus}
+          errorMessage={validationError}
         />
       )}
 

@@ -177,13 +177,36 @@ describe("ProjectModal", () => {
         onClose={vi.fn()}
         techStackNamesByCategory={new Map()}
         autoFocus={{ field: "team_member", memberIndex: 1, input }}
+        errorMessage="保存できない理由"
       />,
     );
     const target = screen.getByLabelText(name);
     expect(document.activeElement).toBe(target);
     expect([...document.querySelectorAll('[aria-invalid="true"]')]).toEqual([target]);
     // フォーム側のエラー文はモーダルに隠れるので、モーダルの中でも理由を示す
-    expect(target).toHaveAccessibleDescription(VALIDATION_MESSAGES.TEAM_MEMBER_REQUIRED_FIELDS);
+    expect(target).toHaveAccessibleDescription("保存できない理由");
+  });
+
+  /** 期間のエラーも、モーダルの中で該当の欄に結び付けて示すこと */
+  it.each([
+    { field: "start_date" as const, label: "開始" },
+    { field: "end_date" as const, label: "終了" },
+  ])("autoFocus が期間の $field なら、その欄にエラーの理由を結び付ける", ({ field, label }) => {
+    render(
+      <ProjectModal
+        project={{ ...emptyProject, periods: [...emptyProject.periods, ...emptyProject.periods] }}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+        techStackNamesByCategory={new Map()}
+        autoFocus={{ field, periodIndex: 1 }}
+        errorMessage="保存できない理由"
+      />,
+    );
+    const inputs = screen.getAllByLabelText(new RegExp(`^${label}`));
+    const [other, target] = inputs.filter((el) => el.getAttribute("type") === "month");
+    expect(document.activeElement).toBe(target);
+    expect(target).toHaveAccessibleDescription("保存できない理由");
+    expect(other).not.toHaveAccessibleDescription();
   });
 
   /** 上限を超えている間、モーダルの中で理由が分かること */
