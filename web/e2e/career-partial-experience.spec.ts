@@ -34,3 +34,29 @@ test("会社名が空のまま案件だけ入力して保存すると、エラ�
   await expect(page.getByText("基幹システム刷新")).toBeVisible();
   expect(updateCount).toBe(0);
 });
+
+test("体制の役割だけを選んで保存すると、モーダルを開いて人数の欄を示す", async ({ page }) => {
+  await setupAuth(page);
+  await mockResumeApi(page, buildResume());
+
+  await page.goto("/career");
+  await waitForAuthenticatedLayout(page);
+  await page.getByLabel("会社名").fill("株式会社テスト");
+  await page.getByLabel("事業内容").fill("受託開発");
+  await page.getByLabel("開始").fill("2020-04");
+  await page.getByLabel("在職の有無").selectOption("current");
+  await page.getByRole("button", { name: "プロジェクトを追加" }).click();
+  const modal = page.getByRole("dialog");
+  await modal.getByLabel("開始").fill("2020-04");
+  await modal.getByLabel("参画状況").selectOption("current");
+  await modal.getByRole("button", { name: "+ 役割を追加" }).click();
+  await modal.getByLabel("1 件目の役割").selectOption({ index: 1 });
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
+
+  await page.getByRole("button", { name: "更新する" }).click();
+
+  await expect(modal.getByLabel("1 件目の人数")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("体制は役割と人数を両方入力してください。")).toBeVisible();
+});

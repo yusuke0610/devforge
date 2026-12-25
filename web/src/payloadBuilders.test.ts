@@ -288,7 +288,7 @@ describe("buildCareerPayload (projects/clients/team)", () => {
     expect(payload.experiences?.[0].clients?.[0].projects?.[0].team?.total).toBe("3");
   });
 
-  it("team.members は role と count が両方 truthy のものだけ残り、count は number 化される", () => {
+  it("team.members は何も入力していない行だけを除き、count は number 化される", () => {
     const payload = buildCareerPayload(
       baseState({
         experiences: [
@@ -303,8 +303,7 @@ describe("buildCareerPayload (projects/clients/team)", () => {
                       total: "",
                       members: [
                         { role: "PM", count: "1" },
-                        { role: "", count: "2" }, // role 空 → 除外
-                        { role: "SE", count: "" }, // count 空 → 除外
+                        { role: "", count: "" },
                         { role: "QA", count: "3" },
                       ],
                     },
