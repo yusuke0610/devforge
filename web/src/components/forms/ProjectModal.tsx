@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 import {
   careerTechnologyStackCategories,
@@ -6,6 +6,7 @@ import {
   phaseOptions,
   teamRoleOptions,
 } from "../../constants";
+import { VALIDATION_MESSAGES } from "../../constants/messages";
 import type {
   CareerProjectForm,
   CareerProjectPeriodFieldKey,
@@ -157,6 +158,7 @@ export function ProjectModal({
     autoFocus?.field === "technology_stack" ? autoFocus.stackIndex : undefined;
   const invalidStackRef = useFocusOnMatch<HTMLInputElement>(invalidStackIndex !== undefined);
   const invalidMember = autoFocus?.field === "team_member" ? autoFocus : undefined;
+  const memberErrorId = useId();
   const invalidMemberRoleRef = useFocusOnMatch<HTMLSelectElement>(invalidMember?.input === "role");
   const invalidMemberCountRef = useFocusOnMatch<HTMLInputElement>(invalidMember?.input === "count");
 
@@ -258,6 +260,7 @@ export function ProjectModal({
                   onChange={(e) => updateTeamMember(memberIndex, "role", e.target.value)}
                   aria-label={`${memberIndex + 1} 件目の役割`}
                   aria-invalid={invalidInput === "role" || undefined}
+                  aria-describedby={invalidInput === "role" ? memberErrorId : undefined}
                 >
                   <option value="">選択</option>
                   {teamRoleOptions.map((r) => (
@@ -277,6 +280,7 @@ export function ProjectModal({
                     style={{ width: "5em" }}
                     aria-label={`${memberIndex + 1} 件目の人数`}
                     aria-invalid={invalidInput === "count" || undefined}
+                    aria-describedby={invalidInput === "count" ? memberErrorId : undefined}
                   />
                   <span className={styles.unit}>名</span>
                 </div>
@@ -292,6 +296,12 @@ export function ProjectModal({
             );
           })}
         </div>
+        {/* フォーム上部のエラーはモーダルの裏に隠れるため、ここにも理由を出す */}
+        {invalidMember && (
+          <p id={memberErrorId} className={shared.error} style={{ fontSize: "0.85rem" }}>
+            {VALIDATION_MESSAGES.TEAM_MEMBER_REQUIRED_FIELDS}
+          </p>
+        )}
       </div>
 
       <MarkdownTextarea

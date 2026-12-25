@@ -56,7 +56,10 @@ test("体制の役割だけを選んで保存すると、モーダルを開い�
 
   await page.getByRole("button", { name: "更新する" }).click();
 
+  const error = modal.getByText("体制は役割と人数を両方入力してください。");
   await expect(modal.getByLabel("1 件目の人数")).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(page.getByText("体制は役割と人数を両方入力してください。")).toBeVisible();
+  await expect(error).toBeVisible();
+
+  await modal.getByLabel("1 件目の人数").fill("2");
+  await expect(error).toBeHidden();
 });

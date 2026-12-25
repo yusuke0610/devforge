@@ -5,6 +5,7 @@
 """
 
 import logging
+import time
 
 import pytest
 from app.main import limiter
@@ -17,24 +18,25 @@ _DEFAULT_LIMIT = 300
 
 
 @pytest.fixture(autouse=True)
-def _reset_limiter():
-    """limiter は app 全体で共有するため、前後のテストと回数を分ける。"""
+def _reset_limiter(monkeypatch):
+    """limiter は app 全体で共有するため、前後のテストと回数を分ける。
+
+    途中で 1 分の区切りをまたぐと数え直しになるので、時刻も止める。
+    """
+    now = time.time()
+    monkeypatch.setattr(time, "time", lambda: now)
     limiter.reset()
     yield
     limiter.reset()
 
 
 def _exceed_default_limit(client: TestClient, **kwargs) -> Response:
-    """既定の上限を超えるまで送り、最初の 429 を返す。
-
-    途中で 1 分の区切りをまたぐと数え直しになるので、2 区間分まで送る。
-    """
-    for count in range(_DEFAULT_LIMIT * 2 + 1):
-        response = client.get(_UNDECORATED_PATH, **kwargs)
-        if response.status_code == 429:
-            assert count >= _DEFAULT_LIMIT
-            return response
-    raise AssertionError("既定の上限を超えても 429 にならない")
+    """上限ちょうどまでは通ることを確かめ、次の 1 回の応答を返す。"""
+    allowed = [
+        client.get(_UNDECORATED_PATH, **kwargs).status_code for _ in range(_DEFAULT_LIMIT)
+    ]
+    assert allowed == [200] * _DEFAULT_LIMIT
+    return client.get(_UNDECORATED_PATH, **kwargs)
 
 
 def _assert_rate_limited(response: Response, caplog) -> None:
@@ -67,7 +69,7 @@ def test_default_limit_is_shared_across_paths_but_not_visitors(
     def visitor(ip: str) -> dict[str, str]:
         return {"X-Internal-Secret": "test-internal-secret", "X-Client-IP": ip}
 
-    _exceed_default_limit(client, headers=visitor("203.0.113.1"))
+    assert _exceed_default_limit(client, headers=visitor("203.0.113.1")).status_code == 429
 
     other_path = "/api/master-data/technology-stack"
     assert client.get(other_path, headers=visitor("203.0.113.1")).status_code == 429

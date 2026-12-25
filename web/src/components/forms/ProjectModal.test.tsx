@@ -182,6 +182,8 @@ describe("ProjectModal", () => {
     const target = screen.getByLabelText(name);
     expect(document.activeElement).toBe(target);
     expect([...document.querySelectorAll('[aria-invalid="true"]')]).toEqual([target]);
+    // フォーム側のエラー文はモーダルに隠れるので、モーダルの中でも理由を示す
+    expect(target).toHaveAccessibleDescription(VALIDATION_MESSAGES.TEAM_MEMBER_REQUIRED_FIELDS);
   });
 
   /** 上限を超えている間、モーダルの中で理由が分かること */
