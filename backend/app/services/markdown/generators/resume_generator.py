@@ -3,7 +3,7 @@ from typing import Any
 from ...shared.resume_format import CATEGORY_LABELS, group_stacks_by_category
 from ...shared.resume_format import attr as _a
 from ..templates import resume_template as tpl
-from ..utils.markdown_utils import field_line, format_period
+from ..utils.markdown_utils import block_field_lines, field_line, format_period
 
 
 def _header_lines(payload: dict[str, Any]) -> list[str]:
@@ -65,10 +65,13 @@ def _project_lines(project: Any) -> list[str]:
         ("担当", _a(project, "role")),
         ("体制", _team_text(_a(project, "team", {}))),
         ("工程", ", ".join(_a(project, "phases", []))),
-        ("詳細", _a(project, "description")),
-        ("スキルセット", stacks),
     ]
     lines.extend(field_line(label, value) for label, value in fields if value)
+    description = _a(project, "description")
+    if description:
+        lines.extend(block_field_lines("詳細", description))
+    if stacks:
+        lines.append(field_line("スキルセット", stacks))
     lines.append("")
     return lines
 
@@ -83,7 +86,7 @@ def _vacation_lines(client: Any) -> list[str]:
     lines = ["#### 休暇", "", field_line("期間", period)]
     detail = _a(client, "vacation_description")
     if detail:
-        lines.append(field_line("詳細", detail))
+        lines.extend(block_field_lines("詳細", detail))
     lines.append("")
     return lines
 
@@ -129,7 +132,7 @@ def _experience_lines(experience: Any) -> list[str]:
     # 非IT企業: 取引先/プロジェクトの代わりに詳細を出力
     detail = _a(experience, "description")
     if detail:
-        lines.extend([field_line("詳細", detail), ""])
+        lines.extend(block_field_lines("詳細", detail))
     return lines
 
 

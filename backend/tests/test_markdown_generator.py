@@ -1,3 +1,4 @@
+import markdown
 import pytest
 from app.services.markdown.generators.resume_generator import build_resume_markdown
 
@@ -219,3 +220,32 @@ def test_team_omitted_when_empty() -> None:
     payload = {**_payload("", None), "experiences": [exp]}
 
     assert "体制" not in build_resume_markdown(payload)
+
+
+def _experience_with_detail(kind: str, detail: str) -> dict:
+    """詳細を書ける 3 種類（プロジェクト・休暇・非 IT 企業）の職歴を組み立てる。"""
+    exp = _it_experience()
+    if kind == "project":
+        exp["clients"][0]["projects"][0]["description"] = detail
+    elif kind == "vacation":
+        exp["clients"] = [
+            {
+                "is_vacation": True,
+                "vacation_start_date": "2020-04",
+                "vacation_end_date": "2021-03",
+                "vacation_description": detail,
+            }
+        ]
+    else:
+        exp.update(is_it_company=False, description=detail, clients=[])
+    return exp
+
+
+@pytest.mark.parametrize("kind", ["project", "vacation", "non_it"])
+def test_detail_keeps_markdown_structure(kind: str) -> None:
+    """詳細に書いた箇条書きが、ラベルや前後の項目とつながらず、箇条書きのまま表示される。"""
+    payload = {**_payload("", None), "experiences": [_experience_with_detail(kind, "- 設計\n- 実装")]}
+
+    html = markdown.markdown(build_resume_markdown(payload))
+
+    assert "<p><strong>詳細:</strong></p>\n<ul>\n<li>設計</li>\n<li>実装</li>\n</ul>" in html
