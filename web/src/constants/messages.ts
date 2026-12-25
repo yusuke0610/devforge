@@ -33,6 +33,7 @@ export const VALIDATION_MESSAGES = {
   VACATION_END_DATE_REQUIRED: "休暇の終了年月を入力するか、継続中を選択してください。",
   PROJECT_START_DATE_REQUIRED: "プロジェクトの開始年月を入力してください。",
   PROJECT_END_DATE_REQUIRED: "プロジェクトの終了年月を入力するか、参画中を選択してください。",
+  TEAM_MEMBER_REQUIRED_FIELDS: "体制は役割と人数を両方入力してください。",
   YEAR_MONTH_INVALID: "年月は YYYY-MM の形式で入力してください。",
   DATE_RANGE_INVALID: "開始日は終了日より前に設定してください。",
   QUALIFICATION_REQUIRED_FIELDS: "資格は取得日と名称を両方入力してください。",

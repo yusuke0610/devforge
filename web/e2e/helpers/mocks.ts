@@ -51,8 +51,8 @@ export async function mockSignedIn(page: Page) {
 /** 未ログインにする。画面が使うほかの API は、続けて登録する。 */
 export async function mockSignedOut(page: Page) {
   await failOnUnmockedApi(page);
-  await mockJson(page, "**/auth/me", { detail: "Unauthorized" }, 401);
-  await mockJson(page, "**/auth/refresh", { detail: "Unauthorized" }, 401);
+  await mockJson(page, "**/auth/me", { code: "AUTH_REQUIRED", message: "ログインが必要です。" }, 401);
+  await mockJson(page, "**/auth/refresh", { code: "AUTH_REQUIRED", message: "ログインが必要です。" }, 401);
 }
 
 /** GitHub ログインの開始をモックする。戻り値の関数は、開始 API が呼ばれた URL（未呼び出しなら null）を返す。 */

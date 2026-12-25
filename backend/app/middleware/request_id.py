@@ -12,7 +12,7 @@
   2. request_id_var / client_ip_var / request_path_var / request_method_var に格納
   3. レスポンスヘッダーに X-Request-ID を付与して返す
 
-未処理例外のハンドラー（main.py）は、このミドルウェアの外側で動く。その時点では ContextVar が
+未処理例外のハンドラー（error_handlers.py）は、このミドルウェアの外側で動く。その時点では ContextVar が
 元に戻っているため、ハンドラー側も request_context() を使って同じ値を設定し直す。
 """
 

@@ -162,6 +162,30 @@ describe("ProjectModal", () => {
     expect([...document.querySelectorAll('[aria-invalid="true"]')]).toEqual([input]);
   });
 
+  /** 体制は 1 行に入力欄が 2 つあるので、足りない方を示すこと */
+  it.each([
+    { input: "role" as const, name: "2 件目の役割" },
+    { input: "count" as const, name: "2 件目の人数" },
+  ])("autoFocus が体制の $input なら、その行の欄だけを強調してフォーカスする", ({ input, name }) => {
+    render(
+      <ProjectModal
+        project={{
+          ...emptyProject,
+          team: { total: "", members: [{ role: "SE", count: "1" }, { role: "", count: "" }] },
+        }}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+        techStackNamesByCategory={new Map()}
+        autoFocus={{ field: "team_member", memberIndex: 1, input }}
+      />,
+    );
+    const target = screen.getByLabelText(name);
+    expect(document.activeElement).toBe(target);
+    expect([...document.querySelectorAll('[aria-invalid="true"]')]).toEqual([target]);
+    // フォーム側のエラー文はモーダルに隠れるので、モーダルの中でも理由を示す
+    expect(target).toHaveAccessibleDescription(VALIDATION_MESSAGES.TEAM_MEMBER_REQUIRED_FIELDS);
+  });
+
   /** 上限を超えている間、モーダルの中で理由が分かること */
   it("文字数の上限を超えると、入力欄の下に理由を出す", () => {
     render(

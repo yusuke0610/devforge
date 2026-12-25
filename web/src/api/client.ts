@@ -86,7 +86,6 @@ type ErrorResponseBody = {
   action?: string | null;
   retry_after?: number | null;
   error_id?: string | null;
-  detail?: unknown;
 };
 
 async function getErrorBody(response: Response): Promise<ErrorResponseBody | null> {
@@ -95,11 +94,6 @@ async function getErrorBody(response: Response): Promise<ErrorResponseBody | nul
   } catch {
     return null;
   }
-}
-
-function getLegacyDetail(body: ErrorResponseBody | null): string | null {
-  if (!body?.detail) return null;
-  return typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
 }
 
 /**
@@ -128,7 +122,6 @@ function buildApiError(response: Response, body: ErrorResponseBody | null, fallb
           : "VALIDATION_ERROR");
   const message =
     body?.message ??
-    getLegacyDetail(body) ??
     (isErrorCode(code) ? ERROR_CONFIG[code].message : undefined) ??
     fallbackMessage;
 

@@ -1,8 +1,8 @@
 # --------------------------------------------------
 # ログベースメトリクス: レートリミット超過検知
-# main.py の _rate_limit_handler が出力する 429 WARNING ログを集計する。
-# slowapi の default_limits (300/min) または個別 @limiter.limit に
-# 引っかかったリクエストすべてを含む。
+# backend の rate_limited_response()（core/errors.py）が出力する 429 WARNING ログを集計する。
+# 全体の既定値 (300/min) と個別 @limiter.limit の
+# どちらに引っかかったリクエストも含む。
 # --------------------------------------------------
 resource "google_logging_metric" "rate_limit_exceeded" {
   project = var.project_id
@@ -53,12 +53,12 @@ resource "google_monitoring_alert_policy" "rate_limit_exceeded_alert" {
   documentation {
     content   = <<-EOT
       レートリミット超過（429）が 5 分間に 500 件を超えました。
-      攻撃が slowapi で自動遮断されている状態です。
+      攻撃が自動遮断されている可能性があります（IP を共有する正規の利用者でも起こりえます）。
 
       初動:
       1. Cloud Logging で `jsonPayload.message="rate_limit_exceeded"` をフィルタ
-      2. `jsonPayload.client_ip` で攻撃元 IP を特定
-      3. 必要なら GCP Armor で恒久ブロック
+      2. `jsonPayload.client_ip` で超過している IP を特定
+      3. 攻撃と判断でき、必要なら GCP Armor で恒久ブロック
 
       runbook: docs/runbooks/alert-policies.md
     EOT

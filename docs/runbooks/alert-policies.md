@@ -54,7 +54,7 @@ Notification Channel (Email)
 
 ### 2. DevForge Rate Limit Surge
 
-- **目的**: slowapi が 429 を返している状態を検知する（攻撃が自動遮断されているサイン）。
+- **目的**: レート制限が 429 を返している状態を検知する（攻撃が自動遮断されている可能性がある）。
 - **Log-based Metric**: `devforge/rate_limit_exceeded`
   - フィルター
     ```
@@ -63,7 +63,7 @@ Notification Channel (Email)
     jsonPayload.message="rate_limit_exceeded"
     ```
 - **発火条件**: 5 分窓でログの件数の合計が 500 を超え、その状態が 60 秒持続したとき。
-- **意味**: アプリ側でブロック済みのため緊急性は Auth Failed Surge より低いが、攻撃が継続中であることを示すので無視してはいけない。
+- **意味**: アプリ側でブロック済みのため緊急性は Auth Failed Surge より低いが、攻撃が続いている可能性があるので無視してはいけない。全 API の合計で数える既定の制限（IP ごと 300 回/分）も含むため、IP を共有する正規の利用者や、画面の不具合による連続送信でも起こりうる。
 
 ### 3. DevForge API Down / DevForge Pages API Down
 
@@ -78,7 +78,7 @@ Notification Channel (Email)
 集計方法や閾値を変えたら、dev 環境で実際にメールが届くところまで確認する。設定の誤りは `tofu validate` では検知できない。
 
 1. GCP Console → Monitoring → Alerting で対象のポリシーを開き、閾値を一時的に下げる（例: 1,000 → 5）
-2. Cloudflare Pages の URL から、失敗するリクエストを閾値を超えて送る（Cloud Run の URL に直接送ると、`INTERNAL_SECRET` の検証で拒否されてログが出ない）
+2. Cloudflare Pages の URL から、失敗するリクエストを閾値を超えて送る（Cloud Run の URL に直接送ると、`INTERNAL_SECRET` の検証で拒否されて `auth_failed` のログが出ない。1 つの IP から 1 分に 300 回を超えると、`auth_failed` ではなく `rate_limit_exceeded` になる）
    ```bash
    for _ in $(seq 20); do curl -s -o /dev/null -w '%{http_code}\n' https://<dev の Pages ドメイン>/auth/me; done
    ```
@@ -117,8 +117,11 @@ Notification Channel (Email)
 ### Rate Limit Surge を受信した場合
 
 1. アプリは正常にブロックしているため、まず深呼吸する。
-2. Auth Failed Surge と同じ手順で攻撃元 IP を特定。
-3. 攻撃が長時間継続するなら GCP Armor で恒久ブロック。
+2. Auth Failed Surge と同じ手順で、超過している IP を特定。
+3. 攻撃かどうかを判断する。同じ IP の `jsonPayload.path` と、ほかのログ（`auth_failed`、`HTTPエラー応答`）を見る。
+   - ログイン関連のパスや存在しないパスへの連続試行 → 攻撃の可能性が高い
+   - 通常の画面操作で使うパスだけ → 共有 IP の利用者や画面の不具合を疑う。遮断せず、上限（`middleware/rate_limit.py`）の見直しか不具合の修正を検討する
+4. 攻撃と判断でき、長時間継続するなら GCP Armor で恒久ブロック。
 
 ### API Down / Pages API Down を受信した場合
 
@@ -151,7 +154,7 @@ Notification Channel (Email)
 ## 関連ファイル
 
 - 認証失敗ログ出力: `backend/app/core/security/auth.py` の `_raise_auth_failed`
-- レートリミット 429 ハンドラ: `backend/app/main.py` の `_rate_limit_handler`
-- レートリミット定義: `backend/app/core/security/dependencies.py` の `limiter`
+- レートリミット 429 の応答とログ: `backend/app/core/errors.py` の `rate_limited_response`
+- レートリミット定義: 全体の既定値は `backend/app/middleware/rate_limit.py`、個別の制限は各エンドポイントの `@limiter.limit`
 - Terraform 定義: `infra/modules/monitoring/`（`auth_failures.tf` / `rate_limits.tf` / `uptime.tf`）
 - 通知チャンネル変数: `infra/modules/monitoring/variables.tf` の `alert_email`

@@ -75,7 +75,9 @@
       "bearer_token_missing": "Bearerトークンがありません。",
       "rate_limited": "リクエストが多すぎます。しばらくしてからお試しください。",
       "unhealthy": "サービスを一時的に利用できません。",
-      "direct_access_forbidden": "このURLには直接アクセスできません。"
+      "direct_access_forbidden": "このURLには直接アクセスできません。",
+      "url_not_found": "指定されたURLは存在しません。",
+      "method_not_allowed": "このURLでは使えない操作です。"
     },
     "master_data": {
       "not_found": "{item}が見つかりません。",

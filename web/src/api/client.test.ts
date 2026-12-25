@@ -177,13 +177,14 @@ describe("api/client request", () => {
     await expect(request("/api/test")).rejects.toMatchObject({ status: null });
   });
 
-  /** 503 の detail があれば汎用文言ではなく detail を返すこと */
-  it("503 レスポンスで detail があれば detail が優先される", async () => {
+  /** backend の message があれば、汎用文言より優先すること */
+  it("503 レスポンスで message があれば汎用文言より優先される", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
         makeResponse(503, {
-          detail: "外部サービスが一時的に利用できません。接続状態を確認してください。",
+          code: "INTERNAL_ERROR",
+          message: "外部サービスが一時的に利用できません。接続状態を確認してください。",
         }),
       ),
     );

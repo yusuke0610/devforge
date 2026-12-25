@@ -24,8 +24,9 @@ import {
 } from "./validation/careerValidation";
 
 function buildTeam(team: CareerProjectForm["team"]): ProjectTeam {
+  // 片方だけ入力した行は validateCareerForm がエラーにするので、ここで除くのは空の行だけ
   const members: TeamMember[] = team.members
-    .filter((m) => m.role.trim() && String(m.count).trim())
+    .filter((m) => hasAnyText([m.role, m.count]))
     .map((m) => ({ role: m.role.trim(), count: Number(m.count) }));
   return {
     total: team.total.trim(),

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 import {
   careerTechnologyStackCategories,
@@ -6,6 +6,7 @@ import {
   phaseOptions,
   teamRoleOptions,
 } from "../../constants";
+import { VALIDATION_MESSAGES } from "../../constants/messages";
 import type {
   CareerProjectForm,
   CareerProjectPeriodFieldKey,
@@ -156,6 +157,10 @@ export function ProjectModal({
   const invalidStackIndex =
     autoFocus?.field === "technology_stack" ? autoFocus.stackIndex : undefined;
   const invalidStackRef = useFocusOnMatch<HTMLInputElement>(invalidStackIndex !== undefined);
+  const invalidMember = autoFocus?.field === "team_member" ? autoFocus : undefined;
+  const memberErrorId = useId();
+  const invalidMemberRoleRef = useFocusOnMatch<HTMLSelectElement>(invalidMember?.input === "role");
+  const invalidMemberCountRef = useFocusOnMatch<HTMLInputElement>(invalidMember?.input === "count");
 
   // 入力のたびに親フォーム（formCache）へ即時反映する。
   // マウント時スナップショットと参照等価で「未編集」を判定し、開いて触らず閉じた場合は
@@ -243,42 +248,60 @@ export function ProjectModal({
             + 役割を追加
           </button>
 
-          {local.team.members.map((member, memberIndex) => (
-            <div key={`member-${memberIndex}`} className={styles.stackChip}>
-              <select
-                className={styles.chipSelect}
-                value={member.role}
-                onChange={(e) => updateTeamMember(memberIndex, "role", e.target.value)}
-              >
-                <option value="">選択</option>
-                {teamRoleOptions.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-              <div className={styles.inputWithUnit}>
-                <input
-                  type="number"
-                  min="0"
-                  value={member.count}
-                  onChange={(e) => updateTeamMember(memberIndex, "count", e.target.value)}
-                  placeholder="人数"
-                  style={{ width: "5em" }}
-                />
-                <span className={styles.unit}>名</span>
+          {local.team.members.map((member, memberIndex) => {
+            const invalidInput =
+              invalidMember?.memberIndex === memberIndex ? invalidMember.input : undefined;
+            return (
+              <div key={`member-${memberIndex}`} className={styles.stackChip}>
+                <select
+                  ref={invalidInput === "role" ? invalidMemberRoleRef : undefined}
+                  className={styles.chipSelect}
+                  value={member.role}
+                  onChange={(e) => updateTeamMember(memberIndex, "role", e.target.value)}
+                  aria-label={`${memberIndex + 1} 件目の役割`}
+                  aria-invalid={invalidInput === "role" || undefined}
+                  aria-describedby={invalidInput === "role" ? memberErrorId : undefined}
+                >
+                  <option value="">選択</option>
+                  {teamRoleOptions.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+                <div className={styles.inputWithUnit}>
+                  <input
+                    ref={invalidInput === "count" ? invalidMemberCountRef : undefined}
+                    type="number"
+                    min="0"
+                    value={member.count}
+                    onChange={(e) => updateTeamMember(memberIndex, "count", e.target.value)}
+                    placeholder="人数"
+                    style={{ width: "5em" }}
+                    aria-label={`${memberIndex + 1} 件目の人数`}
+                    aria-invalid={invalidInput === "count" || undefined}
+                    aria-describedby={invalidInput === "count" ? memberErrorId : undefined}
+                  />
+                  <span className={styles.unit}>名</span>
+                </div>
+                <button
+                  type="button"
+                  className={styles.chipRemove}
+                  onClick={() => removeTeamMember(memberIndex)}
+                  aria-label="役割を削除"
+                >
+                  &times;
+                </button>
               </div>
-              <button
-                type="button"
-                className={styles.chipRemove}
-                onClick={() => removeTeamMember(memberIndex)}
-                aria-label="役割を削除"
-              >
-                &times;
-              </button>
-            </div>
-          ))}
+            );
+          })}
         </div>
+        {/* フォーム上部のエラーはモーダルの裏に隠れるため、ここにも理由を出す */}
+        {invalidMember && (
+          <p id={memberErrorId} className={shared.error} style={{ fontSize: "0.85rem" }}>
+            {VALIDATION_MESSAGES.TEAM_MEMBER_REQUIRED_FIELDS}
+          </p>
+        )}
       </div>
 
       <MarkdownTextarea

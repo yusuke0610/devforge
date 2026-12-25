@@ -1,9 +1,9 @@
 """CSRF 対策モジュール（ダブルサブミット Cookie パターン）。"""
 
 from fastapi import Request, Response
-from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from ..errors import forbidden_response
 from ..messages import get_error
 from ..settings import get_cookie_samesite, get_cookie_secure
 from .constant_time import constant_time_equals
@@ -60,15 +60,9 @@ class CSRFMiddleware(BaseHTTPMiddleware):
         header_token = request.headers.get(CSRF_HEADER_NAME, "")
 
         if not cookie_token or not header_token:
-            return JSONResponse(
-                status_code=403,
-                content={"detail": get_error("auth.csrf_token_missing")},
-            )
+            return forbidden_response(get_error("auth.csrf_token_missing"))
 
         if not constant_time_equals(cookie_token, header_token):
-            return JSONResponse(
-                status_code=403,
-                content={"detail": get_error("auth.csrf_token_invalid")},
-            )
+            return forbidden_response(get_error("auth.csrf_token_invalid"))
 
         return await call_next(request)

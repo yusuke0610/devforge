@@ -13,6 +13,7 @@ import type {
   CareerExperienceForm,
   CareerProjectForm,
   CareerProjectPeriodForm,
+  TeamMemberForm,
 } from "../formTypes";
 import {
   baseState,
@@ -89,6 +90,36 @@ describe("validateCareerForm (入力途中の行)", () => {
       expIndex: 0,
       field: "company",
     });
+  });
+});
+
+describe("validateCareerForm (体制の役割と人数)", () => {
+  const withMembers = (members: TeamMemberForm[]) =>
+    baseState({
+      experiences: [
+        blankExperience({
+          clients: [
+            blankClient({ projects: [blankProject({ team: { total: "", members } })] }),
+          ],
+        }),
+      ],
+    });
+  const at = { kind: "project", expIndex: 0, clientIndex: 0, projIndex: 0, field: "team_member" };
+
+  it.each([
+    { missing: "人数", member: { role: "PM", count: " " }, input: "count" },
+    { missing: "役割", member: { role: "", count: "3" }, input: "role" },
+  ])("$missing が空の行は、その欄のエラーになる", ({ member, input }) => {
+    const state = withMembers([{ role: "SE", count: "2" }, member]);
+    expect(validateCareerForm(state)).toEqual({
+      message: "体制は役割と人数を両方入力してください。",
+      locator: { ...at, memberIndex: 1, input },
+    });
+  });
+
+  it("両方入力した行（0 名を含む）と、何も入力していない行はエラーにしない", () => {
+    const state = withMembers([{ role: "SE", count: "0" }, blankTeamMember]);
+    expect(validateCareerForm(state)).toBeNull();
   });
 });
 

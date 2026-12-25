@@ -6,6 +6,7 @@ import type {
   CareerFormState,
   CareerProjectForm,
   CareerProjectPeriodForm,
+  TeamMemberForm,
 } from "../formTypes";
 import { findTooLongText } from "./textLimits";
 
@@ -22,7 +23,8 @@ const YEAR_MONTH_PATTERN = /^[1-9]\d{3}-(0[1-9]|1[0-2])$/;
 export type CareerProjectField =
   | { field: "name" | "role" | "description" }
   | { field: "start_date" | "end_date"; periodIndex: number }
-  | { field: "technology_stack"; stackIndex: number };
+  | { field: "technology_stack"; stackIndex: number }
+  | { field: "team_member"; memberIndex: number; input: keyof TeamMemberForm };
 
 /**
  * バリデーション失敗フィールドの位置情報。
@@ -118,6 +120,19 @@ function validatePeriodFields(
   }
   const rangeError = validateDateRange(start, end, false);
   return rangeError ? { field: "end_date", message: rangeError } : null;
+}
+
+/** 体制の行で、役割と人数の片方だけが空なら、最初に見つかった空欄の位置を返す。 */
+function findIncompleteTeamMember(
+  members: TeamMemberForm[],
+): { memberIndex: number; input: keyof TeamMemberForm } | null {
+  for (const [memberIndex, { role, count }] of members.entries()) {
+    const hasRole = hasAnyText([role]);
+    if (hasRole !== hasAnyText([count])) {
+      return { memberIndex, input: hasRole ? "count" : "role" };
+    }
+  }
+  return null;
 }
 
 /** periods 配列内にエラーがあれば最初のエラーメッセージを返す */
@@ -281,6 +296,21 @@ export function validateCareerForm(state: CareerFormState): CareerValidationErro
               locator: { kind: "project", expIndex, clientIndex, projIndex, periodIndex, field },
             };
           }
+        }
+
+        const incomplete = findIncompleteTeamMember(proj.team.members);
+        if (incomplete) {
+          return {
+            message: VALIDATION_MESSAGES.TEAM_MEMBER_REQUIRED_FIELDS,
+            locator: {
+              kind: "project",
+              expIndex,
+              clientIndex,
+              projIndex,
+              field: "team_member",
+              ...incomplete,
+            },
+          };
         }
       }
     }

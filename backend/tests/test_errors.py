@@ -26,7 +26,9 @@ from app.core.errors import ErrorCode, infer_error_code
         (401, None, ErrorCode.AUTH_REQUIRED),
         (429, None, ErrorCode.RATE_LIMITED),
         (400, None, ErrorCode.VALIDATION_ERROR),
+        (403, None, ErrorCode.VALIDATION_ERROR),
         (404, None, ErrorCode.VALIDATION_ERROR),
+        (405, None, ErrorCode.VALIDATION_ERROR),
         (409, None, ErrorCode.VALIDATION_ERROR),
         (422, None, ErrorCode.VALIDATION_ERROR),
         # マッピングに無い status → INTERNAL_ERROR

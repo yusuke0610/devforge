@@ -11,6 +11,7 @@ paths:
 |---|---|
 | `messages.json` | ユーザー向けメッセージの正本 |
 | `core/env_keys.py` / `core/errors.py` | 環境変数名 / エラーコードの正本 |
+| `core/errors.py` の `error_response()` | エラー応答はここで作る（形式とログが揃う）。例外ハンドラーは `error_handlers.py`。ミドルウェアは `raise` できないため、この関数の応答を返す |
 | `core/security/` | 秘密値の比較（`constant_time.py`）、リクエスト元の判定（`request_origin.py`）、認証 Cookie（`session_cookie.py`）は必ずここを使う |
 | `routers/` → `services/` → `repositories/` | 層の責務と禁止事項は `layers.md` |
 | `services/shared/` | ドメイン横断の処理。`resume_format.py` は Markdown と PDF が共有し、`resume_order.py` は保存前に router が呼ぶ |

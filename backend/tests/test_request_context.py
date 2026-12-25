@@ -24,7 +24,7 @@ class _JsonLogHandler(logging.Handler):
 @pytest.fixture()
 def app_logs():
     handler = _JsonLogHandler()
-    logger = logging.getLogger("app.main")
+    logger = logging.getLogger("app.core.errors")
     logger.addHandler(handler)
     yield handler.entries
     logger.removeHandler(handler)
