@@ -33,6 +33,8 @@ dependencies = [
     # （2026.7.22 が脆弱。修正版は 2026.10.18）
     "certifi==2026.11.20",
     "slowapi==0.1.10",
+    # slowapi の推移的依存だが、middleware/rate_limit.py が直接 import するため明示する
+    "limits==5.8.0",
     "ruff==0.17.6",
     "markdown==3.10.3",
     # CVE-2026-55073 対策で 70.0 へ更新（69.0 が脆弱）

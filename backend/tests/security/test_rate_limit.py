@@ -1,28 +1,89 @@
-"""外部 API を呼ぶ経路の rate limit (429) 回帰テスト。
+"""rate limit (429) の回帰テスト。
 
-`@limiter.limit` が付いていることを、上限超過で 429 が返ることで保証する
+制限が設定されていることではなく、本番と同じ app で上限を超えたときに 429 が返ることで保証する
 （security.md §rate limit）。
 """
 
+import logging
+
+import pytest
 from app.main import limiter
 from fastapi.testclient import TestClient
+from httpx import Response
+
+# 個別の制限を付けていないエンドポイント
+_UNDECORATED_PATH = "/api/master-data/qualification"
+_DEFAULT_LIMIT = 300
 
 
-def test_github_callback_rate_limited(client: TestClient) -> None:
-    """POST /auth/github/callback が 5/分の上限超で 429 を返す。
+@pytest.fixture(autouse=True)
+def _reset_limiter():
+    """limiter は app 全体で共有するため、前後のテストと回数を分ける。"""
+    limiter.reset()
+    yield
+    limiter.reset()
+
+
+def _exceed_default_limit(client: TestClient, **kwargs) -> Response:
+    """既定の上限を超えるまで送り、最初の 429 を返す。
+
+    途中で 1 分の区切りをまたぐと数え直しになるので、2 区間分まで送る。
+    """
+    for count in range(_DEFAULT_LIMIT * 2 + 1):
+        response = client.get(_UNDECORATED_PATH, **kwargs)
+        if response.status_code == 429:
+            assert count >= _DEFAULT_LIMIT
+            return response
+    raise AssertionError("既定の上限を超えても 429 にならない")
+
+
+def _assert_rate_limited(response: Response, caplog) -> None:
+    """共通のエラー形式で返り、アラートが数えるログ（rate_limits.tf）が 1 件出ていること。"""
+    assert response.status_code == 429
+    body = response.json()
+    assert body["code"] == "RATE_LIMITED"
+    assert body["message"] == "リクエストが多すぎます。しばらくしてからお試しください。"
+
+    records = [r for r in caplog.records if r.getMessage() == "rate_limit_exceeded"]
+    assert [(r.levelname, getattr(r, "error_id", None)) for r in records] == [
+        ("WARNING", body["error_id"])
+    ]
+
+
+def test_default_limit_applies_to_endpoint_without_own_limit(client: TestClient, caplog) -> None:
+    """個別の制限が無いエンドポイントも、既定の上限を超えると 429 を返すこと。"""
+    with caplog.at_level(logging.WARNING):
+        response = _exceed_default_limit(client)
+
+    _assert_rate_limited(response, caplog)
+
+
+def test_default_limit_is_shared_across_paths_but_not_visitors(
+    client: TestClient, monkeypatch
+) -> None:
+    """パスを変えても回避できず、別の利用者には影響しないこと。"""
+    monkeypatch.setenv("INTERNAL_SECRET", "test-internal-secret")
+
+    def visitor(ip: str) -> dict[str, str]:
+        return {"X-Internal-Secret": "test-internal-secret", "X-Client-IP": ip}
+
+    _exceed_default_limit(client, headers=visitor("203.0.113.1"))
+
+    other_path = "/api/master-data/technology-stack"
+    assert client.get(other_path, headers=visitor("203.0.113.1")).status_code == 429
+    assert client.get(other_path, headers=visitor("203.0.113.2")).status_code == 200
+
+
+def test_github_callback_rate_limited(client: TestClient, caplog) -> None:
+    """POST /auth/github/callback が、既定より厳しい 5/分の上限超で 429 を返す。
 
     state Cookie を送らずに 401 で終わらせ、GitHub へは通信せずに rate limit だけを観測する。
     """
-    limiter.reset()
-    try:
-        statuses = [
-            client.post(
-                "/auth/github/callback", json={"code": "dummy", "state": "dummy"}
-            ).status_code
+    with caplog.at_level(logging.WARNING):
+        responses = [
+            client.post("/auth/github/callback", json={"code": "dummy", "state": "dummy"})
             for _ in range(6)
         ]
-    finally:
-        # 失敗時もグローバルな limiter 状態を後続テストへ漏らさない
-        limiter.reset()
 
-    assert statuses == [401] * 5 + [429]
+    assert [r.status_code for r in responses] == [401] * 5 + [429]
+    _assert_rate_limited(responses[-1], caplog)

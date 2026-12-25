@@ -6,10 +6,9 @@ from ..settings import get_admin_token
 from .constant_time import constant_time_equals
 from .request_origin import resolve_client_ip
 
-# 既定の IP 単位レート制限。1 IP から 1 万リクエスト級の攻撃が来た場合、
-# 5 秒で 429 を返すよう 300/min を上限に設定する。個別エンドポイントは
-# @limiter.limit デコレータでさらに厳しい値に上書きできる。
-limiter = Limiter(key_func=resolve_client_ip, default_limits=["300/minute"])
+# エンドポイント個別のレート制限（@limiter.limit）に使う。
+# 全体の既定値は middleware/rate_limit.py が別にかける。default_limits は指定しても効かない。
+limiter = Limiter(key_func=resolve_client_ip)
 
 
 def verify_admin_token(

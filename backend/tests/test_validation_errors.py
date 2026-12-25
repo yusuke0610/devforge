@@ -56,7 +56,7 @@ def test_validation_error_tells_which_field_and_why(
 def test_validation_error_log_has_field_and_type_without_input(client: TestClient, caplog) -> None:
     """ログには項目名とエラーの種類だけを残し、入力値（個人情報）は残さないこと。"""
     secret = "秘密の経歴" * 500
-    with caplog.at_level(logging.WARNING, logger="app.main"):
+    with caplog.at_level(logging.WARNING, logger="app.core.errors"):
         _post(client, self_pr=secret, experiences=_with_experience(company=""))
 
     record = next(r for r in caplog.records if r.getMessage() == "リクエストバリデーションエラー")

@@ -2,8 +2,9 @@
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
+from starlette.responses import Response
 
+from ..core.errors import forbidden_response
 from ..core.messages import get_error
 from ..core.security.request_origin import has_internal_secret
 
@@ -29,9 +30,6 @@ class InternalSecretMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         if not has_internal_secret(request, self._secret):
-            return JSONResponse(
-                status_code=403,
-                content={"detail": get_error("server.direct_access_forbidden")},
-            )
+            return forbidden_response(get_error("server.direct_access_forbidden"))
 
         return await call_next(request)

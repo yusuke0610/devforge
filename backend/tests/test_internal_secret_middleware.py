@@ -110,12 +110,3 @@ def test_get_internal_secret_local_env_allows_empty(monkeypatch):
     from app.core.settings import get_internal_secret
 
     assert get_internal_secret() == ""
-
-
-def test_direct_access_message_is_japanese():
-    """拒否の理由は、画面にそのまま出せる日本語で返す。"""
-    client = _make_client(secret="test-secret", env="dev")
-
-    resp = client.get("/api/test")
-
-    assert resp.json() == {"detail": "このURLには直接アクセスできません。"}

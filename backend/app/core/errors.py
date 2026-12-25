@@ -1,10 +1,14 @@
 import logging
+from collections.abc import Mapping
 from enum import Enum
 from typing import Any, NoReturn
 from uuid import uuid4
 
 from fastapi import HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
+
+from .messages import get_error
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +74,56 @@ def build_app_error_response(
     )
 
 
+def error_response(
+    status_code: int,
+    payload: AppErrorResponse,
+    *,
+    log_message: str = "HTTPエラー応答",
+    reason: str | None = None,
+    exc: Exception | None = None,
+    headers: Mapping[str, str] | None = None,
+) -> JSONResponse:
+    """エラー応答を作り、同じ error_id でログに残す。
+
+    エラーを返す場所（例外ハンドラー・ミドルウェア）はすべてこれを使い、応答とログの形を揃える。
+    """
+    payload = payload.model_copy(update={"error_id": payload.error_id or generate_error_id()})
+    extra: dict[str, Any] = {
+        "http_status": status_code,
+        "error_id": payload.error_id,
+        "status": "failed",
+    }
+    if reason:
+        extra["reason"] = reason
+    level = logging.ERROR if status_code >= 500 else logging.WARNING
+    logger.log(level, log_message, exc_info=exc, extra=extra)
+    return JSONResponse(
+        status_code=status_code,
+        content=payload.model_dump(exclude_none=True),
+        headers=headers,
+    )
+
+
+def forbidden_response(message: str) -> JSONResponse:
+    """ミドルウェアがリクエストを拒否するときの 403。例外ハンドラーの外側なので raise は使えない。"""
+    return error_response(
+        403, build_app_error_response(code=infer_error_code(403), message=message)
+    )
+
+
+def rate_limited_response() -> JSONResponse:
+    """レート制限を超えたときの 429。ログの文言はアラートの集計対象（rate_limits.tf）。"""
+    return error_response(
+        429,
+        build_app_error_response(
+            code=ErrorCode.RATE_LIMITED,
+            message=get_error("server.rate_limited"),
+            action="しばらく待ってから再試行してください",
+        ),
+        log_message="rate_limit_exceeded",
+    )
+
+
 def raise_app_error(
     *,
     status_code: int,
@@ -103,7 +157,7 @@ def infer_error_code(status_code: int, detail: Any = None) -> ErrorCode:
         return ErrorCode.AUTH_REQUIRED
     if status_code == 429:
         return ErrorCode.RATE_LIMITED
-    if status_code in (400, 404, 409, 422):
+    if status_code in (400, 403, 404, 405, 409, 422):
         return ErrorCode.VALIDATION_ERROR
     return ErrorCode.INTERNAL_ERROR
 
@@ -112,14 +166,12 @@ def normalize_http_exception_detail(
     *,
     status_code: int,
     detail: Any,
-    error_id: str,
 ) -> AppErrorResponse:
     """FastAPI の既存 HTTPException を AppErrorResponse に正規化する。"""
     if isinstance(detail, dict) and isinstance(detail.get("code"), str) and isinstance(
         detail.get("message"), str
     ):
-        payload = {**detail, "error_id": detail.get("error_id") or error_id}
-        return AppErrorResponse.model_validate(payload)
+        return AppErrorResponse.model_validate(detail)
 
     if isinstance(detail, str):
         message = detail
@@ -131,6 +183,5 @@ def normalize_http_exception_detail(
     return build_app_error_response(
         code=infer_error_code(status_code, detail),
         message=message,
-        error_id=error_id,
     )
 

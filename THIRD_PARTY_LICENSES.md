@@ -66,6 +66,7 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | [dnspython](https://www.dnspython.org) | 2.9.2 | ISC |
 | [fastapi](https://github.com/fastapi/fastapi) | 0.141.1 | MIT |
 | [httpx](https://github.com/encode/httpx) | 0.28.1 | BSD License |
+| [limits](https://limits.readthedocs.org) | 5.8.0 | MIT |
 | [markdown](https://Python-Markdown.github.io/) | 3.10.3 | BSD-3-Clause |
 | [pillow](https://python-pillow.org) | 13.0.0 | MIT-CMU |
 | [pydantic](https://github.com/pydantic/pydantic) | 2.14.4 | MIT |
