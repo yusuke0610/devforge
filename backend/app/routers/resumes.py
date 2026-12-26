@@ -1,10 +1,11 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
 from ..core.messages import get_error, get_success
 from ..core.security.auth import get_current_user
+from ..core.security.dependencies import limiter
 from ..db import get_db
 from ..models import Resume, User
 from ..repositories import DocumentAlreadyExistsError, ResumeRepository
@@ -115,7 +116,9 @@ def delete_resume(
 
 
 @router.get("/{resume_id}/pdf")
+@limiter.limit("10/minute")
 def download_resume_pdf(
+    request: Request,
     resume_id: uuid.UUID,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),

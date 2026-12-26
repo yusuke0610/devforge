@@ -6,11 +6,16 @@
 
 import logging
 import time
+import uuid
 
 import pytest
 from app.main import limiter
 from fastapi.testclient import TestClient
 from httpx import Response
+
+from conftest import auth_header
+
+from ._helpers import create_resume
 
 # 個別の制限を付けていないエンドポイント
 _UNDECORATED_PATH = "/api/master-data/qualification"
@@ -89,3 +94,24 @@ def test_github_callback_rate_limited(client: TestClient, caplog) -> None:
 
     assert [r.status_code for r in responses] == [401] * 5 + [429]
     _assert_rate_limited(responses[-1], caplog)
+
+
+def test_resume_pdf_rate_limited_even_if_url_varies(client: TestClient, caplog) -> None:
+    """負荷の高い PDF 生成は 10/分に制限し、URL の ID を変えても回避できないこと。
+
+    同じ経歴書の ID も、大文字やハイフンなしなど複数の表記で受け付けるため、URL ごとに数えると回避される。
+    """
+    headers = auth_header(client, "pdf-limit-user")
+    resume_id = uuid.UUID(create_resume(client, headers))
+    spellings = [str(resume_id), str(resume_id).upper(), resume_id.hex, f"{{{resume_id}}}"]
+
+    with caplog.at_level(logging.WARNING):
+        responses = [
+            client.get(f"/api/resumes/{spellings[i % len(spellings)]}/pdf", headers=headers)
+            for i in range(11)
+        ]
+
+    assert [r.status_code for r in responses] == [200] * 10 + [429]
+    _assert_rate_limited(responses[-1], caplog)
+    # PDF の上限に達しても、ほかの操作は続けられる
+    assert client.get(f"/api/resumes/{resume_id}/markdown", headers=headers).status_code == 200

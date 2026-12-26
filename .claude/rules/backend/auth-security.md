@@ -23,7 +23,7 @@ paths:
 
 ## セキュリティ
 
-- 外部 API 呼び出しのような**高コスト endpoint**には `@limiter.limit`（`slowapi`）で個別の rate limit を付けること。全体の既定値（IP ごと 300/分）は `middleware/rate_limit.py` がかける
+- 外部 API 呼び出しや PDF 生成のような**高コスト endpoint**には `@limiter.limit`（`slowapi`）で個別の rate limit を付けること。全体の既定値（IP ごと 300/分）は `middleware/rate_limit.py` がかける
 - **リクエスト元の IP は `core/security/request_origin.py` の `resolve_client_ip()` で取る**: 接続元アドレスは本番ではプロキシのもので、`X-Forwarded-For` の先頭は送信者が書き換えられる。転送の処理（`web/functions/_proxy.ts`）を変えたら、この関数も見直すこと
 - OAuth 開始 URL は backend で発行し、許可された `CORS_ORIGINS` のみをリダイレクト先に使うこと
 - Cookie 認証を使う変更では `Secure` / `SameSite` / CORS の整合を必ず確認すること
