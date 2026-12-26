@@ -1,5 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// devshell は WeasyPrint 用に Nix のライブラリを LD_LIBRARY_PATH へ入れる。ブラウザは Nix の外にあり、
+// OS の glibc が Nix より古いと、それを読み込んで起動できないため、ブラウザには渡さない。
+const browserEnv = { ...process.env };
+delete browserEnv.LD_LIBRARY_PATH;
+
 /**
  * Playwright E2E テスト設定。
  * バックエンドは page.route() でモックするため起動不要。
@@ -20,6 +25,7 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:5173",
     trace: "on-first-retry",
+    launchOptions: { env: browserEnv },
   },
 
   projects: [
