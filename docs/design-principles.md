@@ -63,7 +63,7 @@
 ### 根拠となった判断
 
 - [ADR-0007](./adr/0007-openapi-typescript-codegen.md): Pydantic スキーマを正本に TS 型を自動生成。codegen-drift CI が乖離で fail する
-- [ADR-0012](./adr/0012-agent-model-switching-and-prepaid-billing.md) / [ADR-0013](./adr/0013-multi-provider-llm-selection.md): 実モデル ID・料金・プロバイダはサーバー側 `model_catalog.py` が正本。クライアントはエイリアスのみ知る
+- [ADR-0012](./adr/0012-agent-model-switching-and-prepaid-billing.md) / [ADR-0013](./adr/0013-multi-provider-llm-selection.md): 実モデル ID・料金・プロバイダはサーバー側の一覧を正本とし、クライアントにはエイリアスだけを見せた（LLM の利用ごと [ADR-0029](./adr/0029-remove-ai-resume-import.md) で撤去）
 - [ADR-0017](./adr/0017-mutation-testing-and-slack-notifications.md): 行カバレッジでは測れないテストの検出力を週次ミューテーションテストで計測
 - ADR ではないが同系統: `scripts/lint-env-keys.sh`（env 名・エラーコードの drift 検知）、`scripts/lint-adr-index.sh`（ADR 索引の drift 検知）、`.claude/rules/` の scoped rules
 

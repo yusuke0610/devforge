@@ -102,7 +102,7 @@ describe("useDocumentForm", () => {
       await result.current.save();
     });
 
-    expect(result.current.error).toBe("サーバーエラーが発生しました");
+    expect(result.current.error?.message).toBe("サーバーエラーが発生しました");
     expect(result.current.success).toBeNull();
   });
 
@@ -142,7 +142,7 @@ describe("useDocumentForm", () => {
       await result.current.save();
     });
 
-    expect(result.current.error).toBe("認証が必要です");
+    expect(result.current.error?.message).toBe("認証が必要です");
     expect(result.current.success).toBeNull();
   });
 
@@ -203,6 +203,21 @@ describe("useDocumentForm", () => {
     expect(result.current.success).toBe("保存しました");
   });
 
+  it("API のエラーでは、対処方法とエラー ID も返す", async () => {
+    mockLoadLatest.mockRejectedValue(notFound);
+    mockCreateDocument.mockRejectedValueOnce(
+      new ApiError({ status: 500, message: "失敗", action: "連絡してください", errorId: "err-1" }),
+    );
+    const { result } = setup();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(result.current.error).toMatchObject({ action: "連絡してください", errorId: "err-1" });
+  });
+
   /** save() 失敗時は false を返すこと（呼び出し側がドラフト破棄を判断するため）。 */
   it("save() 失敗時は false を返す", async () => {
     mockLoadLatest.mockRejectedValue(notFound);
@@ -219,7 +234,7 @@ describe("useDocumentForm", () => {
     });
 
     expect(returned).toBe(false);
-    expect(result.current.error).toBe("失敗");
+    expect(result.current.error?.message).toBe("失敗");
   });
 
   describe("保存の応答を待っている間の入力", () => {
@@ -340,7 +355,7 @@ describe("useDocumentForm", () => {
       });
 
       expect(result.current.form).toEqual({ title: "ドラフトに追記" });
-      expect(result.current.error).toBe("失敗");
+      expect(result.current.error?.message).toBe("失敗");
     });
   });
 
@@ -460,7 +475,7 @@ describe("useDocumentForm", () => {
         form: { title: "保存済み" },
         baseline: { title: "保存済み" },
         documentId: "doc-1",
-        error: "削除できませんでした",
+        error: { message: "削除できませんでした" },
       });
     });
   });
@@ -477,7 +492,7 @@ describe("useDocumentForm", () => {
       const { result, store } = setup({ cacheKey: "career" });
       await waitFor(() => expect(result.current.loading).toBe(false));
 
-      expect(result.current.loadError).toBe(message);
+      expect(result.current.loadError?.message).toBe(message);
       expect(result.current.baseline).toBeNull();
       // キャッシュに残すと、画面を開き直しても再読み込みされなくなる
       expect(store.getState().formCache.career).toBeUndefined();
@@ -494,7 +509,7 @@ describe("useDocumentForm", () => {
       });
 
       expect(saved).toBe(false);
-      expect(result.current.error).toBe(serverError.message);
+      expect(result.current.error?.message).toBe(serverError.message);
       expect(mockCreateDocument).not.toHaveBeenCalled();
     });
 

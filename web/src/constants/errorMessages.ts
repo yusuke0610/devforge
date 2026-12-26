@@ -2,7 +2,7 @@ import type { ErrorCodeKey } from "./errorCodes";
 
 type RecoveryAction = {
   label: string;
-  fn: (() => void) | null;
+  fn: () => void;
 };
 
 /**
@@ -29,7 +29,7 @@ export const ERROR_CONFIG: Record<
   },
   RATE_LIMITED: {
     message: "リクエストが集中しています",
-    recovery: { label: "少し待って再試行", fn: null },
+    recovery: null,
   },
   VALIDATION_ERROR: {
     message: "入力内容を確認してください",
@@ -37,6 +37,7 @@ export const ERROR_CONFIG: Record<
   },
   INTERNAL_ERROR: {
     message: "予期しないエラーが発生しました",
-    recovery: { label: "ページを再読み込み", fn: () => window.location.reload() },
+    // 再読み込みのボタンは出さない。保存に失敗した直後に押すと、未保存の入力が消えるため。
+    recovery: null,
   },
 };

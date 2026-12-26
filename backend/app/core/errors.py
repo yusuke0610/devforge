@@ -118,7 +118,6 @@ def rate_limited_response() -> JSONResponse:
         build_app_error_response(
             code=ErrorCode.RATE_LIMITED,
             message=get_error("server.rate_limited"),
-            action="しばらく待ってから再試行してください",
         ),
         log_message="rate_limit_exceeded",
     )

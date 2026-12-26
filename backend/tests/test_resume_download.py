@@ -52,6 +52,18 @@ def test_download_markdown(client: TestClient, saved_resume: tuple[str, dict]) -
 
 
 @pytest.mark.parametrize("format_path", ["pdf", "markdown"])
+def test_download_has_content_length(
+    client: TestClient, saved_resume: tuple[str, dict], format_path: str
+) -> None:
+    """全体を作り終えてから返すので、サイズを伝え、細切れに送らない。"""
+    resume_id, headers = saved_resume
+
+    response = client.get(f"/api/resumes/{resume_id}/{format_path}", headers=headers)
+
+    assert response.headers["content-length"] == str(len(response.content))
+
+
+@pytest.mark.parametrize("format_path", ["pdf", "markdown"])
 def test_download_missing_resume_returns_404(client: TestClient, format_path: str) -> None:
     """存在しない経歴書は 404 になる。"""
     headers = auth_header(client, "downloadmissing")

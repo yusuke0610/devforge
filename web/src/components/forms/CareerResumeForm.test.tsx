@@ -108,7 +108,9 @@ describe("CareerResumeForm（読み込みの失敗）", () => {
     };
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(json(500, { code: "INTERNAL_ERROR", message: "障害が発生しています。" }))
+      .mockResolvedValueOnce(
+        json(500, { code: "INTERNAL_ERROR", message: "障害が発生しています。", error_id: "err-1" }),
+      )
       .mockResolvedValueOnce(json(200, resume));
     vi.stubGlobal("fetch", fetchMock);
     // ログイン前に入力した内容。読み込みに失敗した時点で新規保存に使ってはいけない。
@@ -117,6 +119,7 @@ describe("CareerResumeForm（読み込みの失敗）", () => {
     renderForm({ isAuthenticated: true });
 
     expect(await screen.findByRole("alert")).toHaveTextContent("障害が発生しています。");
+    expect(screen.getByRole("alert")).toHaveTextContent("err-1");
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: UI_MESSAGES.FORM_SAVE })).not.toBeInTheDocument();
     expect(loadCareerDraft()?.full_name).toBe("ログイン前の入力");

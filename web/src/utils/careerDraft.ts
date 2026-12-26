@@ -11,8 +11,8 @@ import { logger } from "./logger";
  * 管理（GitHubCallbackPage）で実証済みのため、これに合わせてドラフトを橋渡しする。
  *
  * ## ライフサイクル
- * - 保存ボタン押下時（未ログイン）に `saveCareerDraft` で退避し、ログイン促進モーダルを開く。
- * - ログイン完了後に `loadCareerDraft` で読み出し、フォームへ復元したら `clearCareerDraft` で消す。
+ * - 未ログインの間は、入力のたびに退避し続ける（`useCareerDraftAutosave`）。
+ * - ログイン完了後に読み出し、フォームへ復元したら消す（`useCareerDraftRestore`）。
  * - タブを閉じれば自然に消える（PII をディスクへ残さない）。
  */
 const CAREER_DRAFT_KEY = "career_draft";

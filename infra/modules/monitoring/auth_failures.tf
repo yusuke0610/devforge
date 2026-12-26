@@ -68,7 +68,7 @@ resource "google_monitoring_alert_policy" "auth_failed_alert" {
       1. Cloud Logging で `jsonPayload.message="auth_failed"` をフィルタ
       2. `jsonPayload.client_ip` でグルーピングし攻撃元 IP を特定
       3. `jsonPayload.path` / `jsonPayload.reason` から狙われている経路を特定
-      4. 必要なら Cloud Run の ingress 制限・GCP Armor で IP ブロック
+      4. 影響が続くなら runbook の「攻撃を止める手段」に進む
 
       runbook: docs/runbooks/alert-policies.md
     EOT

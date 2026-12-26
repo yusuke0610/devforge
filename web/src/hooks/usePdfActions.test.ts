@@ -1,5 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { ApiError } from "../utils/appError";
 import { usePdfActions } from "./usePdfActions";
 
 describe("usePdfActions", () => {
@@ -84,4 +85,22 @@ describe("usePdfActions", () => {
 
     revokeObjectURLSpy.mockRestore();
   });
+
+  it.each(["onDownloadPdf", "onDownloadMarkdown", "onPreviewPdf"] as const)(
+    "%s が失敗したら、理由とエラー ID を返す",
+    async (action) => {
+      const fail = () => Promise.reject(new ApiError({ status: 500, message: "失敗", errorId: "err-1" }));
+      const { result } = renderHook(() =>
+        usePdfActions({ downloadPdf: fail, downloadMarkdown: fail, getPdfBlobUrl: fail }),
+      );
+
+      await act(() => result.current[action]("doc-1", "成功"));
+
+      expect(result.current).toMatchObject({
+        error: { message: "失敗", errorId: "err-1" },
+        success: null,
+        downloading: false,
+      });
+    },
+  );
 });

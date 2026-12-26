@@ -30,9 +30,7 @@ export function ToastItem({ toast, onDismiss }: Props) {
 
   // 構造化エラー（code あり）のときだけ回復アクションを解決する。
   // 文字列エラー（frontend 完結メッセージ）には回復ボタンを出さない。
-  const recovery = code
-    ? (isErrorCode(code) ? ERROR_CONFIG[code] : ERROR_CONFIG.INTERNAL_ERROR).recovery
-    : null;
+  const recovery = code && isErrorCode(code) ? ERROR_CONFIG[code].recovery : null;
 
   return (
     <div
@@ -44,12 +42,7 @@ export function ToastItem({ toast, onDismiss }: Props) {
         {(recovery || action) && (
           <div className={styles.actions}>
             {recovery && (
-              <button
-                type="button"
-                className={styles.actionButton}
-                onClick={recovery.fn ?? undefined}
-                disabled={!recovery.fn}
-              >
+              <button type="button" className={styles.actionButton} onClick={recovery.fn}>
                 {recovery.label}
               </button>
             )}

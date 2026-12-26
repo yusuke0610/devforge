@@ -42,8 +42,13 @@ test("セッションが切れただけなら、編集中の内容が残る", as
 
   await page.getByRole("button", { name: "更新する" }).click();
 
-  await expect(page.getByRole("button", { name: "ログイン" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ログイン", exact: true })).toBeVisible();
   await expect(fullName(page)).toHaveValue("山田 次郎");
+  expect(await savedDraft(page)).toContain("山田 次郎");
+
+  // エラーの通知からログインし直しても、編集中の内容を持ち越す
+  await page.getByRole("alert").getByRole("button", { name: "ログインし直す" }).click();
+  await expect(page).toHaveURL(/\/login$/);
   expect(await savedDraft(page)).toContain("山田 次郎");
 });
 

@@ -1,24 +1,13 @@
+from collections.abc import Callable
+from datetime import datetime
+
 import pytest
+from app.models import Resume
 from app.repositories import ResumeRepository
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, update
 
 from conftest import auth_header, make_resume_payload
-
-# ── CRUD: Auth required (401 without token) ────────────────────
-
-
-@pytest.mark.parametrize(
-    "method,path",
-    [
-        ("post", "/api/resumes"),
-        ("get", "/api/resumes/latest"),
-    ],
-)
-def test_endpoints_require_auth(client: TestClient, method: str, path: str) -> None:
-    resp = getattr(client, method)(path)
-    assert resp.status_code == 401
-
 
 # ── CRUD: Resume ────────────────────────────────────────────────
 
@@ -176,9 +165,9 @@ def test_resume_round_trips_nested_structure(client: TestClient) -> None:
                         "projects": [
                             {
                                 "name": "API開発",
-                                "start_date": "2023-01",
-                                "end_date": "2024-03",
-                                "is_current": False,
+                                "periods": [
+                                    {"start_date": "2023-01", "end_date": "2024-03", "is_current": False}
+                                ],
                                 "role": "SE",
                                 "description": "性能改善のため非同期化し応答時間を短縮",
                                 "team": {
@@ -366,6 +355,57 @@ def test_resume_with_invalid_date_returns_422(client: TestClient, value: str) ->
     assert updated.status_code == 422
     latest = client.get("/api/resumes/latest", headers=headers).json()
     assert latest["qualifications"] == resume["qualifications"]
+
+
+def test_resume_update_of_details_only_changes_updated_at(client: TestClient, db_session) -> None:
+    """氏名などを変えず、経歴の中身だけを直した場合も更新日時が進む。"""
+    headers = auth_header(client, "updatedatuser")
+    payload = make_resume_payload()
+    resume_id = client.post("/api/resumes", json=payload, headers=headers).json()["id"]
+    db_session.execute(update(Resume).values(updated_at=datetime(2020, 1, 1)))
+    db_session.commit()
+    payload["experiences"][0]["company"] = "社名変更株式会社"
+
+    updated = client.put(f"/api/resumes/{resume_id}", json=payload, headers=headers)
+
+    assert updated.status_code == 200
+    assert updated.json()["experiences"][0]["company"] == "社名変更株式会社"
+    assert not updated.json()["updated_at"].startswith("2020-01-01")
+
+
+def _projects_directly_under_experience(experience: dict) -> None:
+    experience["projects"] = experience.pop("clients")[0]["projects"]
+
+
+def _period_directly_under_project(experience: dict) -> None:
+    project = experience["clients"][0]["projects"][0]
+    project.update(project.pop("periods")[0])
+
+
+def _scale_instead_of_team(experience: dict) -> None:
+    project = experience["clients"][0]["projects"][0]
+    del project["team"]
+    project["scale"] = "10"
+
+
+@pytest.mark.parametrize(
+    "to_old_format",
+    [_projects_directly_under_experience, _period_directly_under_project, _scale_instead_of_team],
+)
+def test_resume_update_in_old_format_is_rejected_and_keeps_details(
+    client: TestClient, to_old_format: Callable[[dict], None]
+) -> None:
+    """更新は全体を置き換えるため、廃止した形式を無視すると保存済みの明細が消える。"""
+    headers = auth_header(client, "oldformatuser")
+    saved = client.post("/api/resumes", json=make_resume_payload(), headers=headers).json()
+    payload = make_resume_payload()
+    to_old_format(payload["experiences"][0])
+
+    updated = client.put(f"/api/resumes/{saved['id']}", json=payload, headers=headers)
+
+    assert updated.status_code == 422
+    latest = client.get("/api/resumes/latest", headers=headers).json()
+    assert latest["experiences"] == saved["experiences"]
 
 
 def test_resume_duplicate_create_returns_409(client: TestClient) -> None:

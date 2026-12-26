@@ -10,7 +10,7 @@ import {
   setCache,
   type FormCacheKey,
 } from "../store/formCacheSlice";
-import { isApiError } from "../utils/appError";
+import { isApiError, toAppError, type AppErrorState } from "../utils/appError";
 
 export type UseDocumentFormOptions<FormState, Payload, Response extends { id: string }> = {
   createInitialForm: () => FormState;
@@ -67,11 +67,11 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   /** 読み込みに失敗した理由。既存データの有無が分からないため、この間は編集・保存させない。 */
-  const [loadFailure, setLoadFailure] = useState<string | null>(null);
+  const [loadFailure, setLoadFailure] = useState<AppErrorState | null>(null);
   // 読み込み中にセッションが切れると匿名モードに切り替わる。匿名モードは読み込みを必要としない。
   const loadError = skipLoad ? null : loadFailure;
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppErrorState | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   /** キャッシュキーを ref で保持（dispatch 時の最新値参照用） */
@@ -168,7 +168,7 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
       } catch (e) {
         if (!active) return;
         if (!isApiError(e) || e.status !== 404) {
-          setLoadFailure(e instanceof Error ? e.message : FALLBACK_MESSAGES.LOAD);
+          setLoadFailure(toAppError(e, FALLBACK_MESSAGES.LOAD));
           return;
         }
         // DB に未登録（404）のユーザー向け: 初期空フォームを baseline として確定する。
@@ -241,11 +241,7 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
       setSuccess(successMessage);
       return true;
     } catch (submitError) {
-      const message =
-        submitError instanceof Error
-          ? submitError.message
-          : FALLBACK_MESSAGES.SAVE;
-      setError(message);
+      setError(toAppError(submitError, FALLBACK_MESSAGES.SAVE));
       return false;
     } finally {
       setSaving(false);
@@ -270,11 +266,7 @@ export function useDocumentForm<FormState, Payload, Response extends { id: strin
       commitBaseline(initial);
       setSuccess(result.message);
     } catch (deleteError) {
-      const message =
-        deleteError instanceof Error
-          ? deleteError.message
-          : FALLBACK_MESSAGES.DELETE;
-      setError(message);
+      setError(toAppError(deleteError, FALLBACK_MESSAGES.DELETE));
     } finally {
       setDeleting(false);
     }

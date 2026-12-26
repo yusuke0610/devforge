@@ -58,7 +58,7 @@ resource "google_monitoring_alert_policy" "rate_limit_exceeded_alert" {
       初動:
       1. Cloud Logging で `jsonPayload.message="rate_limit_exceeded"` をフィルタ
       2. `jsonPayload.client_ip` で超過している IP を特定
-      3. 攻撃と判断でき、必要なら GCP Armor で恒久ブロック
+      3. 攻撃と判断でき、影響が続くなら runbook の「攻撃を止める手段」に進む
 
       runbook: docs/runbooks/alert-policies.md
     EOT

@@ -2,7 +2,6 @@ import { isErrorCode } from "../constants/errorCodes";
 import { ERROR_CONFIG } from "../constants/errorMessages";
 import { NETWORK_MESSAGES } from "../constants/messages";
 import { ApiError } from "../utils/appError";
-import { generateErrorId } from "../utils/errorId";
 import { PATHS } from "./paths";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
@@ -84,7 +83,6 @@ type ErrorResponseBody = {
   code?: string;
   message?: string;
   action?: string | null;
-  retry_after?: number | null;
   error_id?: string | null;
 };
 
@@ -106,7 +104,6 @@ function buildUnauthorizedError(): ApiError {
     status: 401,
     code: "AUTH_REQUIRED",
     message: NETWORK_MESSAGES.AUTH_REQUIRED,
-    action: "ログインし直してください",
   });
 }
 
@@ -130,12 +127,7 @@ function buildApiError(response: Response, body: ErrorResponseBody | null, fallb
     code,
     message,
     action: body?.action ?? null,
-    retryAfter:
-      typeof body?.retry_after === "number" ? body.retry_after : null,
-    errorId:
-      typeof body?.error_id === "string" && body.error_id
-        ? body.error_id
-        : generateErrorId(),
+    errorId: body?.error_id ?? null,
   });
 }
 

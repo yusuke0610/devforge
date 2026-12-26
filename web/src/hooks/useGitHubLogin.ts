@@ -3,7 +3,7 @@ import { useState } from "react";
 import { initiateGitHubLogin } from "../api";
 import { useToast } from "../components/ui/toast";
 import { FALLBACK_MESSAGES } from "../constants/messages";
-import { isApiError } from "../utils/appError";
+import { isApiError, toAppError } from "../utils/appError";
 import { logger } from "../utils/logger";
 
 /**
@@ -21,7 +21,7 @@ export function useGitHubLogin() {
       await initiateGitHubLogin(window.location.origin);
     } catch (error) {
       logger.warn("GitHub ログインを開始できませんでした", error);
-      showError(isApiError(error) ? error.message : FALLBACK_MESSAGES.GITHUB_LOGIN_START);
+      showError(isApiError(error) ? toAppError(error, error.message) : FALLBACK_MESSAGES.GITHUB_LOGIN_START);
       setRedirecting(false);
     }
   };

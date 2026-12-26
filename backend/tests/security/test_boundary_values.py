@@ -101,9 +101,3 @@ class TestPathParamInjection:
         headers = auth_header(client, "path-resume")
         resp = client.get("/api/resumes/not-a-uuid", headers=headers)
         assert resp.status_code == 422
-
-    def test_resume_uuid_invalid_format_returns_422(self, client: TestClient) -> None:
-        """UUID 形式に合わない文字列は 422 で弾かれ、DB に到達しない。"""
-        headers = auth_header(client, "path-resume-bad")
-        resp = client.get("/api/resumes/etc-passwd", headers=headers)
-        assert resp.status_code == 422

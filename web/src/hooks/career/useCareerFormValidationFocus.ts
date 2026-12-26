@@ -22,7 +22,7 @@ type UseCareerFormValidationFocusParams = {
   requestLogin: () => void;
   /**
    * ログイン往復の直前に現在のフォームを同期的に退避する。
-   * 通常は CareerResumeForm の effect が入力のたびに退避するが、最後の入力直後に
+   * 通常は useCareerDraftAutosave が入力のたびに退避するが、最後の入力直後に
    * 送信されると effect が未反映のままログイン遷移して入力を失う恐れがあるため、
    * ここで同期保存して取りこぼしを防ぐ。
    */

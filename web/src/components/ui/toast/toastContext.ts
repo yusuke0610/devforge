@@ -14,11 +14,11 @@ export type ToastData = {
    * 構造化エラー（{@link AppErrorState}）由来の場合のみ設定される。
    * ERROR_CONFIG の回復アクション解決に使う。
    */
-  code?: string;
+  code?: string | null;
   /** API が返した補足アクション文言（AppErrorState 由来）。 */
   action?: string | null;
   /** エラー追跡用の ID（AppErrorState 由来）。 */
-  errorId?: string;
+  errorId?: string | null;
 };
 
 /** {@link useToast} が返すトースト操作 API。 */

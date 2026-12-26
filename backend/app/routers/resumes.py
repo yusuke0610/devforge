@@ -1,7 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from ..core.messages import get_error, get_success
@@ -21,7 +20,7 @@ from ..services.pdf.generators.resume_generator import (
     build_resume_pdf,
 )
 from ..services.shared.resume_order import sort_resume_payload
-from .download_utils import stream_markdown, stream_pdf
+from .download_utils import markdown_response, pdf_response
 
 router = APIRouter(prefix="/api/resumes", tags=["resumes"])
 
@@ -120,11 +119,11 @@ def download_resume_pdf(
     resume_id: uuid.UUID,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> StreamingResponse:
+) -> Response:
     repository = ResumeRepository(db, current_user.id)
     resume = _get_resume_or_404(repository, resume_id)
     pdf_bytes = build_resume_pdf(_resume_to_payload(resume))
-    return stream_pdf(pdf_bytes, f"career-resume-{resume.id}.pdf")
+    return pdf_response(pdf_bytes, f"career-resume-{resume.id}.pdf")
 
 
 @router.get("/{resume_id}/markdown")
@@ -132,8 +131,8 @@ def download_resume_markdown(
     resume_id: uuid.UUID,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> StreamingResponse:
+) -> Response:
     repository = ResumeRepository(db, current_user.id)
     resume = _get_resume_or_404(repository, resume_id)
     md_text = build_resume_markdown(_resume_to_payload(resume))
-    return stream_markdown(md_text, f"career-resume-{resume.id}.md")
+    return markdown_response(md_text, f"career-resume-{resume.id}.md")
