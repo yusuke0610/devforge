@@ -14,7 +14,6 @@ PDF（HTML 経由）と Markdown の両ジェネレータで重複していた
 - HTML エスケープと Markdown エスケープも別物のためここでは扱わない。
 - ここに置くのは「表示形式に依存しない処理」だけ。ラベル付けや HTML/Markdown 組み立ては
   各ジェネレータ側に残す（同じ処理を両者で別々に持つと片方だけ乖離する事故を防ぐ）。
-- 旧スキーマ（scale / 取引先の無い projects）の変換は、入力を受け取る schemas/resume.py が行う。
 """
 
 from collections.abc import Iterable

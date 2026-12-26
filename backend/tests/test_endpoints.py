@@ -176,9 +176,9 @@ def test_resume_round_trips_nested_structure(client: TestClient) -> None:
                         "projects": [
                             {
                                 "name": "API開発",
-                                "start_date": "2023-01",
-                                "end_date": "2024-03",
-                                "is_current": False,
+                                "periods": [
+                                    {"start_date": "2023-01", "end_date": "2024-03", "is_current": False}
+                                ],
                                 "role": "SE",
                                 "description": "性能改善のため非同期化し応答時間を短縮",
                                 "team": {

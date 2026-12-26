@@ -153,9 +153,9 @@ def make_resume_payload(**overrides) -> dict:
                         "projects": [
                             {
                                 "name": "プロジェクトA",
-                                "start_date": "2021-04",
-                                "end_date": "2022-03",
-                                "is_current": False,
+                                "periods": [
+                                    {"start_date": "2021-04", "end_date": "2022-03", "is_current": False}
+                                ],
                                 "role": "SE",
                                 "description": "",
                                 "team": {"total": "5", "members": []},

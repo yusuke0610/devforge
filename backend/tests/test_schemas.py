@@ -26,9 +26,9 @@ def experience_payload() -> dict:
                 "projects": [
                     {
                         "name": "API開発",
-                        "start_date": "2021-04",
-                        "end_date": "2024-03",
-                        "is_current": False,
+                        "periods": [
+                            {"start_date": "2021-04", "end_date": "2024-03", "is_current": False}
+                        ],
                         "role": "メンバー",
                         "description": "課題・行動・成果をまとめた詳細",
                         "team": {
@@ -136,21 +136,6 @@ def test_resume_allows_empty_github_url() -> None:
     assert resume.github_url == ""
 
 
-def test_project_migrates_scale_to_team() -> None:
-    """旧形式 scale → team に自動変換されることを検証する。"""
-    proj = Project(
-        **{
-            "name": "テスト",
-            "start_date": "2021-04",
-            "end_date": "2024-03",
-            "scale": "10",
-            "technology_stacks": [],
-        }
-    )
-    assert proj.team.total == "10"
-    assert proj.team.members == []
-
-
 def test_project_requires_start_date() -> None:
     """プロジェクト: 案件名があっても開始年月が空なら 422（日本語メッセージ）。
 
@@ -160,9 +145,7 @@ def test_project_requires_start_date() -> None:
         Project.model_validate(
             {
                 "name": "API開発",
-                "start_date": "",
-                "end_date": "2024-03",
-                "is_current": False,
+                "periods": [{"start_date": "", "end_date": "2024-03", "is_current": False}],
                 "technology_stacks": [],
             }
         )
@@ -174,9 +157,7 @@ def test_project_requires_end_date_when_not_current() -> None:
         Project.model_validate(
             {
                 "name": "API開発",
-                "start_date": "2021-04",
-                "end_date": "",
-                "is_current": False,
+                "periods": [{"start_date": "2021-04", "end_date": "", "is_current": False}],
                 "technology_stacks": [],
             }
         )
@@ -229,13 +210,13 @@ def _build_experience_period(
 def _build_project_period(
     start_date: str, end_date: str | None, is_current: bool
 ) -> ProjectPeriod:
-    """プロジェクトの期間を検証する（フラット日付 → periods[0] 移行経路を通す）。"""
+    """プロジェクトの期間を検証する（期間フィールドは periods の各要素が持つ）。"""
     proj = Project.model_validate(
         {
             "name": "テスト",
-            "start_date": start_date,
-            "end_date": end_date,
-            "is_current": is_current,
+            "periods": [
+                {"start_date": start_date, "end_date": end_date, "is_current": is_current}
+            ],
             "technology_stacks": [],
         }
     )

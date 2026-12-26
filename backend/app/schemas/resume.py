@@ -122,27 +122,6 @@ class Project(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-    @model_validator(mode="before")
-    @classmethod
-    def _migrate_legacy_fields(cls, data: dict) -> dict:
-        """旧形式の後方互換処理。
-        - scale → team
-        - start_date/end_date/is_current（フラット）→ periods[0]
-        """
-        if not isinstance(data, dict):
-            return data
-        if "scale" in data and "team" not in data:
-            scale = data.pop("scale")
-            data["team"] = {"total": str(scale) if scale else "", "members": []}
-        if "start_date" in data and "periods" not in data:
-            data["periods"] = [
-                {
-                    "start_date": data.pop("start_date", ""),
-                    "end_date": data.pop("end_date", ""),
-                    "is_current": data.pop("is_current", False),
-                }
-            ]
-        return data
 
 class Client(BaseModel):
     """ユーザ（常駐先/クライアント企業）。
@@ -194,15 +173,6 @@ class Experience(BaseModel):
     clients: list[Client] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
-
-    @model_validator(mode="before")
-    @classmethod
-    def _migrate_projects_to_clients(cls, data: dict) -> dict:
-        """旧形式（projects直下）を clients にラップする後方互換処理。"""
-        if isinstance(data, dict) and "projects" in data and "clients" not in data:
-            projects = data.pop("projects")
-            data["clients"] = [{"name": "", "projects": projects}]
-        return data
 
     @model_validator(mode="after")
     def validate_dates(self) -> "Experience":
