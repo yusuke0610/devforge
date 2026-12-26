@@ -9,6 +9,7 @@
 - /auth/github/callback のトークン交換と Cookie 発行
 """
 
+import asyncio
 import json
 import logging
 import os
@@ -26,7 +27,7 @@ from app.routers.auth.oauth_flow import (
 )
 from app.routers.auth.token_manager import GITHUB_OAUTH_STATE_COOKIE
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from conftest import _test_public_key
 
@@ -261,6 +262,27 @@ def test_github_callback_post_succeeds_with_matching_state(client, github) -> No
     assert "/auth/github/callback" not in github.token_request["redirect_uri"]
     # ユーザー情報は、交換で得たアクセストークンで取得すること
     assert github.requests[1].headers["authorization"] == "Bearer github-access-token"
+
+
+def test_github_callback_does_not_run_sql_on_event_loop(client, db_session, github) -> None:
+    """DB の処理は別スレッドで行う。イベントループ上だと、待つ間ほかの要求がすべて止まる。"""
+    ran_on_event_loop: list[bool] = []
+
+    def record(*_args) -> None:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            ran_on_event_loop.append(False)
+        else:
+            ran_on_event_loop.append(True)
+
+    event.listen(db_session.get_bind(), "before_cursor_execute", record)
+    _seed_oauth_state(client, "matching-state")
+
+    assert _post_callback(client).status_code == 200
+
+    assert ran_on_event_loop
+    assert not any(ran_on_event_loop)
 
 
 def test_github_callback_post_uses_frontend_origin_when_callback_base_url_unset(

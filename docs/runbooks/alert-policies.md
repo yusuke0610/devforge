@@ -106,11 +106,9 @@ Notification Channel (Email)
 4. **失敗理由の傾向を確認**
    - `jsonPayload.reason` で集計。
      - `jwt_decode_error` 多発 → 改ざんトークンによる総当たり
-     - `user_not_found` 多発 → ユーザー名の列挙試行
+     - `user_not_found` 多発 → 署名は正しいが、対応するユーザーが DB に無い。削除済みのユーザーの Cookie か、DB の接続先の誤り・データの消失を疑う（攻撃の可能性は低い）
      - `missing_cookie` 多発 → スキャナによるクローリング
-5. **必要に応じて遮断**
-   - 同一 IP からの攻撃が継続する場合、GCP Armor の IP ブロックルールまたは Cloud Run の ingress 制限を検討する。
-   - 短期遮断: `gcloud compute security-policies rules create` で該当 IP を deny。
+5. **必要に応じて止める** — 「攻撃を止める手段」を参照。
 6. **インシデント記録**
    - 攻撃時間帯・IP・件数・対応内容を `docs/incidents/` に記録（必要な場合）。
 
@@ -121,7 +119,22 @@ Notification Channel (Email)
 3. 攻撃かどうかを判断する。同じ IP の `jsonPayload.path` と、ほかのログ（`auth_failed`、`HTTPエラー応答`）を見る。
    - ログイン関連のパスや存在しないパスへの連続試行 → 攻撃の可能性が高い
    - 通常の画面操作で使うパスだけ → 共有 IP の利用者や画面の不具合を疑う。遮断せず、上限（`middleware/rate_limit.py`）の見直しか不具合の修正を検討する
-4. 攻撃と判断でき、長時間継続するなら GCP Armor で恒久ブロック。
+4. 攻撃と判断でき、影響が続くなら「攻撃を止める手段」へ進む。
+
+### 攻撃を止める手段
+
+IP ごとの上限（全 API の合計で 300 回/分、認証系はさらに厳しい）は常に効いている。ほかの利用者や費用に影響が出ていなければ、何もせず見守ってよい。
+
+**特定の IP だけを遮断する設定は、今の構成には無い。** Cloud Armor にはロードバランサーが、Cloudflare の WAF には独自ドメイン（ゾーン）が必要で、どちらも使っていない。影響が続くときは、次のどちらかを選ぶ。
+
+- **IP を拒否するコードをデプロイする**: `web/functions/_proxy.ts` で `CF-Connecting-IP` を見て 403 を返す。利用者への影響は無いが、デプロイが要る。
+- **API を一時的に止める**: Pages からの転送も届かなくなり、全利用者が使えなくなる。最後の手段。
+  ```bash
+  gcloud run services update devforge-<env> --region <region> --ingress internal   # 停止
+  gcloud run services update devforge-<env> --region <region> --ingress all        # 再開
+  ```
+
+同じ攻撃が繰り返されるなら、独自ドメインを導入して Cloudflare の WAF で遮断することを検討する。
 
 ### API Down / Pages API Down を受信した場合
 

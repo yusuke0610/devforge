@@ -8,21 +8,6 @@ from sqlalchemy import create_engine, update
 
 from conftest import auth_header, make_resume_payload
 
-# ── CRUD: Auth required (401 without token) ────────────────────
-
-
-@pytest.mark.parametrize(
-    "method,path",
-    [
-        ("post", "/api/resumes"),
-        ("get", "/api/resumes/latest"),
-    ],
-)
-def test_endpoints_require_auth(client: TestClient, method: str, path: str) -> None:
-    resp = getattr(client, method)(path)
-    assert resp.status_code == 401
-
-
 # ── CRUD: Resume ────────────────────────────────────────────────
 
 

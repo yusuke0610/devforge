@@ -1,4 +1,4 @@
-import { CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { CSSProperties, useCallback, useRef, useState } from "react";
 
 import { useCareerFormModals } from "../../hooks/career/useCareerFormModals";
 
@@ -15,11 +15,12 @@ import {
 } from "../../constants/messages";
 import { createInitialCareerForm, mapCareerResumeToForm } from "../../formMappers";
 import { useCareerDirty } from "../../hooks/career/useCareerDirty";
+import { useCareerDraftAutosave } from "../../hooks/career/useCareerDraftAutosave";
 import { useCareerDraftRestore } from "../../hooks/career/useCareerDraftRestore";
 import { useImportPanelLayout } from "../../hooks/career/useImportPanelLayout";
 import { useResumeImportAssist } from "../../hooks/career/useResumeImportAssist";
 import { useDocumentForm } from "../../hooks/useDocumentForm";
-import { clearCareerDraft, loadCareerDraft, saveCareerDraft } from "../../utils/careerDraft";
+import { loadCareerDraft, saveCareerDraft } from "../../utils/careerDraft";
 import { buildCareerPayload } from "../../payloadBuilders";
 import { TEXT_LIMITS } from "../../validation/textLimits";
 import { useCareerFormValidationFocus } from "../../hooks/career/useCareerFormValidationFocus";
@@ -52,7 +53,7 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
 
   /**
    * 初期フォーム。未ログインのお試し入力では、退避ドラフトがあればそれを初期値にする
-   * （リロードやログイン往復後も入力を失わない。ドラフトは下の effect で常に最新化する）。
+   * （リロードやログイン往復後も入力を失わない。ドラフトは useCareerDraftAutosave が常に最新化する）。
    * 認証済みでは空フォーム（サーバ最新は useDocumentForm の loadLatest が反映する）。
    */
   const createInitialForm = useCallback(
@@ -100,46 +101,21 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
   // ログイン後（往復から復帰）に退避ドラフトを復元する情報トースト用メッセージ。
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
 
+  // 読み込みに失敗した間は既存の経歴書の有無が分からないため、復元も新規保存も待つ。
+  const loadPending = loading || loadError !== null;
+
   // 未ログイン入力 → ログイン往復してきたユーザーの退避ドラフトをフォームへ橋渡しする。
   useCareerDraftRestore({
     isAuthenticated,
-    // 読み込みに失敗した間は既存の経歴書の有無が分からないため、復元も新規保存も待つ。
-    loading: loading || loadError !== null,
+    loading: loadPending,
     documentId: resumeId,
     setForm,
     save,
     notifyRestored: () => setRestoreMessage(AUTH_PROMPT_MESSAGES.DRAFT_RESTORED),
   });
 
-  /**
-   * 未ログイン時は入力内容を常に sessionStorage に退避し続ける。
-   * これによりプレビュー/ダウンロード/連携メニューなど任意のログイン導線を踏んでも
-   * 入力が失われず、ログイン往復後に復元できる。氏名が空のうちは意味のあるドラフトでないため退避しない
-   * （空ドラフトでログイン後に自動保存が空振りするのを防ぐ）。
-   *
-   * 経歴書を読み込めないままセッションが切れると、ドラフトはまだフォームへ渡っていない。
-   * 空のフォームを見て消してしまわないよう、先にドラフトをフォームへ戻す。
-   */
-  const draftPendingRef = useRef(false);
-  useEffect(() => {
-    if (isAuthenticated) {
-      draftPendingRef.current = loading || loadError !== null;
-      return;
-    }
-    if (draftPendingRef.current) {
-      draftPendingRef.current = false;
-      const draft = loadCareerDraft();
-      if (draft) {
-        setForm(draft);
-        return;
-      }
-    }
-    if (form.full_name.trim()) {
-      saveCareerDraft(form);
-    } else {
-      clearCareerDraft();
-    }
-  }, [isAuthenticated, loading, loadError, form, setForm]);
+  // 未ログインの間は入力内容を退避し続け、ログイン往復で失われないようにする。
+  useCareerDraftAutosave({ isAuthenticated, loadPending, form, setForm });
 
   const { items: techStackOptions, loading: techLoading } = useTechnologyStacks();
   const { items: qualificationOptions, loading: qualLoading } = useQualifications();

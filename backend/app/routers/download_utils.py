@@ -1,11 +1,9 @@
-import io
-
-from fastapi.responses import StreamingResponse
+from fastapi import Response
 
 
-def stream_pdf(data: bytes, filename: str) -> StreamingResponse:
-    return StreamingResponse(
-        io.BytesIO(data),
+def pdf_response(data: bytes, filename: str) -> Response:
+    return Response(
+        data,
         media_type="application/pdf",
         headers={
             "Content-Disposition": f'attachment; filename="{filename}"',
@@ -13,9 +11,9 @@ def stream_pdf(data: bytes, filename: str) -> StreamingResponse:
     )
 
 
-def stream_markdown(text: str, filename: str) -> StreamingResponse:
-    return StreamingResponse(
-        io.BytesIO(text.encode("utf-8")),
+def markdown_response(text: str, filename: str) -> Response:
+    return Response(
+        text,
         media_type="text/markdown; charset=utf-8",
         headers={
             "Content-Disposition": f'attachment; filename="{filename}"',

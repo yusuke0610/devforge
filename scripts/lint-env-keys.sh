@@ -27,7 +27,6 @@
 #       ずれを防ぐ。
 #
 # 対象外（意図的）:
-#   - .github/workflows/ci.yml: 実 API を CI から呼ばないため
 #   - docs/api.md の環境変数表: 手動同期のまま（doc drift は実害が小さい）
 #
 # 正本:

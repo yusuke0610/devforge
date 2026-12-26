@@ -8,6 +8,7 @@ import logging
 from typing import NoReturn
 
 from fastapi import status
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from ...core.errors import ErrorCode, raise_app_error
@@ -80,4 +81,5 @@ async def authenticate_github_user(db: Session, code: str, redirect_uri: str) ->
     except GitHubOAuthError as exc:
         _raise_oauth_failure(exc)
 
-    return resolve_github_account(db, github_user)
+    # DB の処理は同期なので、イベントループを止めないよう別スレッドで行う。
+    return await run_in_threadpool(resolve_github_account, db, github_user)

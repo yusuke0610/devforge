@@ -1,28 +1,25 @@
 """環境変数名の SSoT 定義モジュール。
 
-本モジュールは backend / infra / CI / docker-compose を跨いで使われる
+本モジュールは backend / infra / docker-compose を跨いで使われる
 環境変数名（文字列リテラル）を Python 定数として集約する。
 
 ## SSoT 違反の背景
 
-同じ環境変数名（例: `TURSO_DATABASE_URL`）が以下 4 箇所にリテラルとして
+同じ環境変数名（例: `TURSO_DATABASE_URL`）が以下の箇所にリテラルとして
 独立に書かれており、rename 時に同期忘れの事故が起きやすい状態だった:
 
 - `backend/app/core/**` の `os.getenv("XXX", ...)`
 - `infra/modules/cloud_run/main.tf` の env block
-- `.github/workflows/ci.yml` の env / with ブロック
 - `docker-compose.yml` の environment ブロック
 
 ## 運用ルール
 
 - backend 内では本モジュールの定数を参照する（`os.getenv("XXX")` ではなく `os.getenv(env_keys.XXX)`）
-- 新規環境変数を追加する場合は、まず本モジュールに定数を追加する
-- 環境変数名を rename する場合:
-  1. 本モジュールの定数値を更新
-  2. `infra/modules/cloud_run/main.tf` の env block を追従
-  3. `.github/workflows/ci.yml` の env / secrets 参照を追従
-  4. `docker-compose.yml` の environment ブロックを追従
-  5. `docs/api.md` の環境変数表を更新
+- 環境変数を追加・rename する場合は、次の 4 箇所を同期する:
+  1. 本モジュールの定数
+  2. `infra/modules/cloud_run/main.tf` の env block
+  3. `docker-compose.yml` の environment ブロック
+  4. `docs/api.md` の環境変数表
 
 ## drift 検知（自動）
 
@@ -37,7 +34,6 @@
 - backend/app が `os.getenv("XXX")` 等の文字列リテラルで env を参照していないか
   （本モジュールの定数経由を機械強制する）。
 
-`.github/workflows/ci.yml` は検証対象外（実 API を CI から呼ばないため）。
 `docs/api.md` の環境変数表は手動同期のまま。
 
 ## 関連ドキュメント

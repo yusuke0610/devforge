@@ -7,6 +7,7 @@
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from ...core.errors import ErrorCode, raise_app_error
@@ -161,7 +162,7 @@ async def github_callback(
 
     frontend_url = resolve_frontend_url_from_request(request)
     user = await authenticate_github_user(db, payload.code, build_github_redirect_uri(frontend_url))
-    set_auth_cookies(response, user, db)
+    await run_in_threadpool(set_auth_cookies, response, user, db)
     # 照合済みの state Cookie を破棄（使い捨て・リプレイ防止）
     delete_oauth_state_cookie(response)
     return _to_token_response(user)
