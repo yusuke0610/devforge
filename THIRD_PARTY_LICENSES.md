@@ -39,8 +39,8 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | [@types/react](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react) | 19.2.17 | MIT |
 | [@types/react-dom](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom) | 19.2.3 | MIT |
 | [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#readme) | 6.0.4 | MIT |
-| [@vitest/coverage-v8](https://vitest.dev/guide/coverage) | 4.1.10 | MIT |
-| [eslint](https://eslint.org) | 10.8.0 | MIT |
+| [@vitest/coverage-v8](https://vitest.dev/guide/coverage) | 4.1.12 | MIT |
+| [eslint](https://eslint.org) | 10.17.0 | MIT |
 | [eslint-config-prettier](https://github.com/prettier/eslint-config-prettier#readme) | 10.1.8 | MIT |
 | [eslint-plugin-react-hooks](https://react.dev/) | 7.1.1 | MIT |
 | [eslint-plugin-react-refresh](https://github.com/ArnaudBarre/eslint-plugin-react-refresh) | 0.5.3 | MIT |
@@ -50,9 +50,9 @@ DevForge は多くのオープンソースソフトウェア（OSS）に支え�
 | [playwright](https://playwright.dev) | 1.62.0 | Apache-2.0 |
 | [prettier](https://prettier.io) | 3.9.6 | MIT |
 | [typescript](https://www.typescriptlang.org/) | 5.9.3 | Apache-2.0 |
-| [typescript-eslint](https://typescript-eslint.io/packages/typescript-eslint) | 8.65.0 | MIT |
+| [typescript-eslint](https://typescript-eslint.io/packages/typescript-eslint/) | 8.77.0 | MIT |
 | [vite](https://vite.dev) | 8.1.7 | MIT |
-| [vitest](https://vitest.dev) | 4.1.10 | MIT |
+| [vitest](https://vitest.dev) | 4.1.12 | MIT |
 | [wrangler](https://github.com/cloudflare/workers-sdk#readme) | 4.114.0 | MIT OR Apache-2.0 |
 
 ## Backend（ランタイム）
