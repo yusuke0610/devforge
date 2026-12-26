@@ -19,6 +19,9 @@ const GITHUB_URL_PREFIX = "https://github.com/";
 /** 年月の形式（backend の YearMonth）。 */
 const YEAR_MONTH_PATTERN = /^[1-9]\d{3}-(0[1-9]|1[0-2])$/;
 
+/** 体制の人数は、これ未満だけを受け付ける。これ以上は保存しても読み出せない。 */
+const TEAM_MEMBER_COUNT_LIMIT = 2 ** 63;
+
 /** プロジェクトのどの入力欄か。`ProjectModal` がフォーカスと赤枠に使う。 */
 export type CareerProjectField =
   | { field: "name" | "role" | "description" }
@@ -134,8 +137,7 @@ function findTeamMemberError(
       return { message, memberIndex, input: hasRole ? "count" : "role" };
     }
     const value = Number(count);
-    // 上限（正確に扱える最大の整数）も backend と同じ
-    if (hasCount && !(Number.isSafeInteger(value) && value >= 0)) {
+    if (hasCount && !(Number.isInteger(value) && value >= 0 && value < TEAM_MEMBER_COUNT_LIMIT)) {
       return { message: VALIDATION_MESSAGES.TEAM_MEMBER_COUNT_INVALID, memberIndex, input: "count" };
     }
   }

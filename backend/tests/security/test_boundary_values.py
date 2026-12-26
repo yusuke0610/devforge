@@ -42,11 +42,11 @@ class TestBoundaryValues:
         )
         assert resp.status_code == 422
 
-    @pytest.mark.parametrize("count", [-1, 2**53])
+    @pytest.mark.parametrize("count", [-1, 2**63])
     def test_resume_team_member_count_out_of_range_returns_422(
         self, client: TestClient, count: int
     ) -> None:
-        """team.members[].count が負数、または DB に正確に保存できない大きさなら 422。"""
+        """team.members[].count が負数、または保存すると読み出せなくなる大きさなら 422。"""
         headers = auth_header(client, "bound-resume-team-count")
         payload = {
             **RESUME_PAYLOAD,

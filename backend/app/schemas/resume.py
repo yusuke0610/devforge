@@ -28,9 +28,10 @@ from ..core.date_utils import to_jst
 from ..core.messages import get_error
 from .shared import TechnologyStackCategory
 
-# libSQL のドライバと web（JavaScript）が正確に扱える最大の整数。
-# 大きすぎる値は小数として保存され、応答の検証で落ちて経歴書を開けなくなる。
-_MAX_SAFE_INTEGER = 2**53 - 1
+# libSQL に保存しても整数のまま読み出せる最大値。
+# これを超えると小数として保存され、応答の検証で落ちて経歴書を開けなくなる。
+# この制約は応答にも効くため、下げると保存済みの経歴書を開けなくなる。
+_MAX_READABLE_INTEGER = 2**63 - 513
 
 # 年は 4 桁に限る（1000 年未満は DB から戻すときに 4 桁にならず、応答の検証で落ちる）。
 _YEAR_MONTH_PATTERN = re.compile(r"[1-9][0-9]{3}-(0[1-9]|1[0-2])")
@@ -79,7 +80,7 @@ class TeamMember(BaseModel):
     """体制の役割ごとの人数。"""
 
     role: str = Field(max_length=60)
-    count: int = Field(ge=0, le=_MAX_SAFE_INTEGER)
+    count: int = Field(ge=0, le=_MAX_READABLE_INTEGER)
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -46,8 +46,8 @@
   "team_member_count": [
     { "value": 0, "valid": true },
     { "value": 5, "valid": true },
-    { "value": 9007199254740991, "valid": true },
-    { "value": 9007199254740992, "valid": false },
+    { "value": 9223372036854774784, "valid": true },
+    { "value": 9223372036854775808, "valid": false },
     { "value": 1e21, "valid": false },
     { "value": 1.5, "valid": false },
     { "value": -1, "valid": false }
