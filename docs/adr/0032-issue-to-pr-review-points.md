@@ -15,7 +15,7 @@ issue を渡してから PR ができるまで、Claude は stage・commit・pr 
 確認を外すには、次の 2 つに備える必要がある。
 
 - リポジトリは公開で、issue もコメントも誰でも書ける
-- main を守るルールセットは、管理者なら迂回できる。Claude は手元でユーザーの認証を使うため、必須の check が通っていなくても main に届きうる
+- main を守るルールセットは、管理者なら迂回できる。Claude は手元でユーザーの認証を使うため、必須の check が通っていなくても main に届きうる。`.githooks/pre-push` は main・stg・dev への直接の push を止めるが、`make install-hooks` を実行した環境でだけ働き、GitHub 上のマージには効かない
 
 ## 決定内容
 
@@ -49,7 +49,7 @@ issue を渡してから PR ができるまで、Claude は stage・commit・pr 
 - **`deny` は歯止めで、壁ではない**。規則は文字列に当てるだけなので、書き方を変えると当たらない。Claude Code 2.1.358 で測ったところ、次が残る
   - `git -C . push --force`、`sh -c '…'`、後ろにオプションを足した main への push、`gh api` での ref の直接更新、本文をファイルで渡す GraphQL は `deny` に当たらない。許可もしていないので、確認か auto モードの安全検査に回る
   - `nix develop --command bash -c "…"` の引用符の中は 1 つの文字列として扱われる。テストの後ろに別のコマンドをつなぐと、許可されたまま通る
-  - main にいるときの `git push -u origin HEAD` は、許可した形と同じなので通る。スキルでは push の前にブランチを確かめる
+  - main・stg・dev にいるときの `git push -u origin HEAD` は、許可した形と同じなので確認なしで通る。スキルでは push の前にブランチを確かめる。それ以外のセッションで止めるのは `.githooks/pre-push` で、有効にしていない環境では働かない
 - **通しではまだ動かしていない**。手元で最初の issue を渡したときに確認する
 
 ## 将来の移行条件
