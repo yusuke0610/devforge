@@ -25,6 +25,7 @@
 | [ADR-0029](./0029-remove-ai-resume-import.md) | PDF の AI 自動入力の撤去と LLM 依存の全廃 | プロダクト / 機能整理 | 最後の LLM 機能だった PDF の自動入力と、専用の基盤（Vertex AI の権限・日次上限・Ollama）を撤去。原本ビューからの流し込み（AI 不使用）は存続 |
 | [ADR-0030](./0030-user-id-as-auth-subject.md) | ログインの識別子を内部 ID にする | 基盤 | JWT の `sub` を GitHub のユーザー名から `users.id` に変え、改名や名前の再利用があっても本人のアカウントに結びつける |
 | [ADR-0031](./0031-workload-identity-for-deploy.md) | デプロイの認証に Workload Identity 連携を使う | 基盤 | GitHub Actions から GCP への認証を、期限の無い鍵から実行ごとの短命なトークンに変え、受け付けるリポジトリとブランチを限定する |
+| [ADR-0032](./0032-issue-to-pr-review-points.md) | issue から PR まで任せるときは、人の確認を issue と PR に置く | 開発プロセス / 品質 | `/issue-to-pr` の途中の承認を外し、代わりに入口を狭める。許可はコマンドの形ごとに絞り、force push とマージは拒否する |
 
 ## 全 ADR 一覧
 
@@ -64,6 +65,7 @@
 | [ADR-0029](./0029-remove-ai-resume-import.md) | PDF の AI 自動入力の撤去と LLM 依存の全廃 | Accepted | プロダクト / 機能整理 | Supersedes: 0024・0023。関連: 0027（撤去の条件を実行）、0010（再導入時に守る不変条件）、0015（Vertex 認証）。手本: 0008・0022 | P1・P2・P5・P6 |
 | [ADR-0030](./0030-user-id-as-auth-subject.md) | ログインの識別子を内部 ID にする | Accepted | 基盤 | 改訂: 0002（`sub` の中身。方式は不変） | P2・P3 |
 | [ADR-0031](./0031-workload-identity-for-deploy.md) | デプロイの認証に Workload Identity 連携を使う | Accepted | 基盤 | 関連: 0014（サプライチェーン対策）、0005（デプロイ先） | P7・P3・P6 |
+| [ADR-0032](./0032-issue-to-pr-review-points.md) | issue から PR まで任せるときは、人の確認を issue と PR に置く | Accepted | 開発プロセス / 品質 | 関連: 0019（AI が進める手順の歯止めを機械ゲートに置く） | P3・P6 |
 
 ## テーマ別の決定系統
 
@@ -141,6 +143,7 @@ graph LR
     D0014 -.->|"依存固定運用を継承"| D0021
     D0017 -.->|"uv 非管理前提を更新"| D0021
     D0021 -.->|"devshell 集約を拡張"| D0028["0028<br/>Docker 実行環境の Nix 提供"]
+    D0019 -.->|"歯止めを機械に置く"| D0032["0032<br/>issue から PR まで任せる"]
 ```
 
 「正本を 1 つに定め、複製との乖離は機械で検知する」（0007）、「依存は固定し、追従は自動化する」（0014）、「テストの検出力自体を計測する」（0017）、「テストを先に書くプロセスを機械ゲートで支える」（0019。0017 の事後計測と対になる事前プロセス）という、**プロダクト機能ではなく開発体験そのものへの投資**の系統。`docs/metrics/ai-friendliness.md` はこの系統の効果を月次で観測するダッシュボード。0021 は 0014 の依存固定運用を継承しつつ、backend の Python 環境を Nix でフルマネージド化して `.venv` を廃止した（devshell / CI / 本番 Dockerfile の 3 経路を flake + uv.lock に一元化。0017 の「uv 非管理・requirements.txt が lockfile」前提も更新済み）。
