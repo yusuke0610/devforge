@@ -35,6 +35,10 @@
     schedule: ["on monday"],
   },
 
+  // nix manager は既定で無効なので、明示して有効にする。flake.lock は本番イメージの C ライブラリの版も決めるが、
+  // その脆弱性は Dependabot にも pip-audit にも出ないため、定期更新で追従する
+  nix: { enabled: true },
+
   // 脆弱性アラートは優先度を上げて即時起票（pip-audit の後追いを先回りで補強）。
   // GitHub の Dependabot alerts を情報源にするため、リポジトリの設定で有効にしておく必要がある
   vulnerabilityAlerts: {
@@ -61,7 +65,7 @@
       // pyproject.toml の requires-python は "==3.13.*" のまま維持する（pin しない）。
       // 上の rangeStrategy: "pin" が requires-python にも効くと "==3.13.15" のような
       // patch 固定になるが、uv2nix は uv.lock の requires-python と nixpkgs が提供する
-      // Python の実バージョン（現状 3.13.12）の一致を assert するため、
+      // Python の実バージョンの一致を assert するため、
       // 一致しない patch を指定した瞬間に backend の Nix build 自体が失敗する（PR #595）。
       // Python 本体の版上げは nixpkgs（flake.lock）の更新に従うのが正で、
       // requires-python 側から動かす経路は塞いでおく。
@@ -93,7 +97,6 @@
     },
     {
       // Nix: flake.lock の locked input（nixpkgs unstable / flake-utils）を追従。
-      // Mend hosted app では nix manager が動作する。
       matchManagers: ["nix"],
       groupName: "nix flake.lock",
     },
