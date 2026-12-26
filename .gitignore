@@ -49,6 +49,9 @@ backend/.env
 # 重複検知（make dupe-check）などのレポート出力
 report/
 
+# /issue-to-pr の記録（ADR-0032）
+/tmp/
+
 # Mutation testing の生成物（ADR-0017）
 backend/mutants/
 web/reports/

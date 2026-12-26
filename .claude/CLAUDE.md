@@ -61,6 +61,7 @@ sandbox が有効だと `~/.cache/nix/fetcher-locks/*.lock: Operation not permit
 ## コミット / PR の合言葉
 
 各段で必ず止まる。diff 全文は会話に出さない。「PR まで」のように言われたら、コミットメッセージの承認だけ挟んで続けてよい。
+`/issue-to-pr` の間は、合言葉ごとの停止とコミット文の承認を省く。
 
 | 合言葉 | やること |
 |---|---|
