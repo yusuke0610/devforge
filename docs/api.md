@@ -20,7 +20,7 @@ REST API エンドポイント一覧と、バックエンド／フロントエ�
 - `DELETE /api/resumes`: 削除
 - `GET /api/resumes/latest`: 現在データ取得
 - `GET /api/resumes/{id}`: 取得
-- `GET /api/resumes/{id}/pdf`: PDFダウンロード
+- `GET /api/resumes/{id}/pdf`: PDFダウンロード（IP ごとに 10 回/分まで。プレビューも 1 回に数える）
 - `GET /api/resumes/{id}/markdown`: Markdownダウンロード
 
 ### マスタデータ管理

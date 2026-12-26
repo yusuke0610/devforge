@@ -8,7 +8,8 @@ from .request_origin import resolve_client_ip
 
 # エンドポイント個別のレート制限（@limiter.limit）に使う。
 # 全体の既定値は middleware/rate_limit.py が別にかける。default_limits は指定しても効かない。
-limiter = Limiter(key_func=resolve_client_ip)
+# 既定は URL ごとに数えるため、パスに ID が入るエンドポイントでは URL を変えて回避できる。関数ごとに数える。
+limiter = Limiter(key_func=resolve_client_ip, key_style="endpoint")
 
 
 def verify_admin_token(
