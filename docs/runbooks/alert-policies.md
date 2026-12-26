@@ -127,11 +127,11 @@ IP ごとの上限（全 API の合計で 300 回/分、認証系はさらに厳
 
 **特定の IP だけを遮断する設定は、今の構成には無い。** Cloud Armor にはロードバランサーが、Cloudflare の WAF には独自ドメイン（ゾーン）が必要で、どちらも使っていない。影響が続くときは、次のどちらかを選ぶ。
 
-- **IP を拒否するコードをデプロイする**: `web/functions/_proxy.ts` で `CF-Connecting-IP` を見て 403 を返す。利用者への影響は無いが、デプロイが要る。
-- **API を一時的に止める**: Pages からの転送も届かなくなり、全利用者が使えなくなる。最後の手段。
+- **IP を拒否するコードをデプロイする**: `web/functions/_proxy.ts` で `CF-Connecting-IP` を見て 403 を返す。同じ IP を共有する正規の利用者も使えなくなるため、通常の画面操作のログ（`jsonPayload.path`）が混ざっていない IP だけを対象にする。誤って遮断したら、そのコミットを revert してデプロイし、対象の IP のログが戻ることを確認する。
+- **API を一時的に止める**: Pages からの転送も届かなくなり、全利用者が使えなくなる。最後の手段。環境ごとにプロジェクトが違うため、`--project` を必ず付ける（値は `infra/environments/<env>/terraform.tfvars` の `project_id`）。
   ```bash
-  gcloud run services update devforge-<env> --region <region> --ingress internal   # 停止
-  gcloud run services update devforge-<env> --region <region> --ingress all        # 再開
+  gcloud run services update devforge-<env> --project <project_id> --region <region> --ingress internal   # 停止
+  gcloud run services update devforge-<env> --project <project_id> --region <region> --ingress all        # 再開
   ```
 
 同じ攻撃が繰り返されるなら、独自ドメインを導入して Cloudflare の WAF で遮断することを検討する。
