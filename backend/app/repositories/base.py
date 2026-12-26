@@ -55,6 +55,8 @@ class SingleUserDocumentRepository:
 
     def update(self, entity: Any, payload: dict[str, Any]) -> Any:
         self._apply_payload(entity, payload)
+        # 子テーブルだけの変更では onupdate が働かないため、明示的に進める。
+        entity.updated_at = func.now()
         self.db.commit()
         return self.get_by_id(entity.id)
 
