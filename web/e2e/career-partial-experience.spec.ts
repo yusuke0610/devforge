@@ -63,3 +63,29 @@ test("体制の役割だけを選んで保存すると、モーダルを開い�
   await modal.getByLabel("1 件目の人数").fill("2");
   await expect(error).toBeHidden();
 });
+
+test("プロジェクトの開始年月が空のまま保存すると、モーダルの中で理由を示す", async ({ page }) => {
+  await setupAuth(page);
+  await mockResumeApi(page, buildResume());
+
+  await page.goto("/career");
+  await waitForAuthenticatedLayout(page);
+  await page.getByLabel("会社名").fill("株式会社テスト");
+  await page.getByLabel("事業内容").fill("受託開発");
+  await page.getByLabel("開始").fill("2020-04");
+  await page.getByLabel("在職の有無").selectOption("current");
+  await page.getByRole("button", { name: "プロジェクトを追加" }).click();
+  const modal = page.getByRole("dialog");
+  await modal.getByLabel("プロジェクト名").fill("基幹システム刷新");
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
+
+  await page.getByRole("button", { name: "更新する" }).click();
+
+  const error = modal.getByText("プロジェクトの開始年月を入力してください。");
+  await expect(modal.getByLabel("開始")).toBeFocused();
+  await expect(error).toBeVisible();
+
+  await modal.getByLabel("開始").fill("2020-04");
+  await expect(error).toBeHidden();
+});

@@ -6,7 +6,6 @@ import {
   phaseOptions,
   teamRoleOptions,
 } from "../../constants";
-import { VALIDATION_MESSAGES } from "../../constants/messages";
 import type {
   CareerProjectForm,
   CareerProjectPeriodFieldKey,
@@ -44,6 +43,8 @@ type ProjectModalProps = {
    * `CareerExperienceSection` が保存エラー検出時にモーダルを開いて渡す。
    */
   autoFocus?: CareerProjectField;
+  /** autoFocus の欄が保存できない理由。フォーム上部のエラーはモーダルの裏に隠れるため、ここにも出す。 */
+  errorMessage?: string | null;
 };
 
 /** プロジェクト期間 1 行分の入力。期間は可変長のため別コンポーネントにして focus hook を使う。 */
@@ -52,6 +53,8 @@ type ProjectPeriodRowProps = {
   periodIndex: number;
   canRemove: boolean;
   autoFocus?: CareerProjectField;
+  /** エラー本文の要素 id。エラーのある欄だけに結び付ける。 */
+  errorId: string;
   onUpdate: (
     periodIndex: number,
     key: CareerProjectPeriodFieldKey,
@@ -65,6 +68,7 @@ function ProjectPeriodRow({
   periodIndex,
   canRemove,
   autoFocus,
+  errorId,
   onUpdate,
   onRemove,
 }: ProjectPeriodRowProps) {
@@ -86,6 +90,7 @@ function ProjectPeriodRow({
           value={period.start_date}
           onChange={(e) => onUpdate(periodIndex, "start_date", e.target.value)}
           aria-invalid={startInvalid || undefined}
+          aria-describedby={startInvalid ? errorId : undefined}
         />
       </label>
       <label>
@@ -110,6 +115,7 @@ function ProjectPeriodRow({
             value={period.end_date}
             onChange={(e) => onUpdate(periodIndex, "end_date", e.target.value)}
             aria-invalid={endInvalid || undefined}
+            aria-describedby={endInvalid ? errorId : undefined}
           />
         </label>
       )}
@@ -134,6 +140,7 @@ export function ProjectModal({
   techStackNamesByCategory,
   assist,
   autoFocus,
+  errorMessage,
 }: ProjectModalProps) {
   const {
     local,
@@ -159,6 +166,9 @@ export function ProjectModal({
   const invalidStackRef = useFocusOnMatch<HTMLInputElement>(invalidStackIndex !== undefined);
   const invalidMember = autoFocus?.field === "team_member" ? autoFocus : undefined;
   const memberErrorId = useId();
+  const periodErrorId = useId();
+  const periodInvalid = autoFocus?.field === "start_date" || autoFocus?.field === "end_date";
+  const periodError = periodInvalid ? errorMessage : dateError;
   const invalidMemberRoleRef = useFocusOnMatch<HTMLSelectElement>(invalidMember?.input === "role");
   const invalidMemberCountRef = useFocusOnMatch<HTMLInputElement>(invalidMember?.input === "count");
 
@@ -201,6 +211,7 @@ export function ProjectModal({
             periodIndex={periodIndex}
             canRemove={local.periods.length > 1}
             autoFocus={autoFocus}
+            errorId={periodErrorId}
             onUpdate={updatePeriodField}
             onRemove={removePeriod}
           />
@@ -209,8 +220,10 @@ export function ProjectModal({
           + 期間を追加
         </button>
       </div>
-      {dateError && (
-        <p style={{ margin: 0, color: "var(--error)", fontSize: "0.85rem" }}>{dateError}</p>
+      {periodError && (
+        <p id={periodErrorId} className={shared.error} style={{ fontSize: "0.85rem" }}>
+          {periodError}
+        </p>
       )}
 
       <label>
@@ -296,10 +309,9 @@ export function ProjectModal({
             );
           })}
         </div>
-        {/* フォーム上部のエラーはモーダルの裏に隠れるため、ここにも理由を出す */}
-        {invalidMember && (
+        {invalidMember && errorMessage && (
           <p id={memberErrorId} className={shared.error} style={{ fontSize: "0.85rem" }}>
-            {VALIDATION_MESSAGES.TEAM_MEMBER_REQUIRED_FIELDS}
+            {errorMessage}
           </p>
         )}
       </div>

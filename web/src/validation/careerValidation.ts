@@ -19,6 +19,9 @@ const GITHUB_URL_PREFIX = "https://github.com/";
 /** 年月の形式（backend の YearMonth）。 */
 const YEAR_MONTH_PATTERN = /^[1-9]\d{3}-(0[1-9]|1[0-2])$/;
 
+/** 体制の人数は、これ未満だけを受け付ける。これ以上は保存しても読み出せない。 */
+const TEAM_MEMBER_COUNT_LIMIT = 2 ** 63;
+
 /** プロジェクトのどの入力欄か。`ProjectModal` がフォーカスと赤枠に使う。 */
 export type CareerProjectField =
   | { field: "name" | "role" | "description" }
@@ -122,14 +125,20 @@ function validatePeriodFields(
   return rangeError ? { field: "end_date", message: rangeError } : null;
 }
 
-/** 体制の行で、役割と人数の片方だけが空なら、最初に見つかった空欄の位置を返す。 */
-function findIncompleteTeamMember(
+/** 体制の行を順に調べ、最初に見つかったエラーを位置付きで返す。何も入力していない行は対象外。 */
+function findTeamMemberError(
   members: TeamMemberForm[],
-): { memberIndex: number; input: keyof TeamMemberForm } | null {
+): { message: string; memberIndex: number; input: keyof TeamMemberForm } | null {
   for (const [memberIndex, { role, count }] of members.entries()) {
     const hasRole = hasAnyText([role]);
-    if (hasRole !== hasAnyText([count])) {
-      return { memberIndex, input: hasRole ? "count" : "role" };
+    const hasCount = hasAnyText([count]);
+    if (hasRole !== hasCount) {
+      const message = VALIDATION_MESSAGES.TEAM_MEMBER_REQUIRED_FIELDS;
+      return { message, memberIndex, input: hasRole ? "count" : "role" };
+    }
+    const value = Number(count);
+    if (hasCount && !(Number.isInteger(value) && value >= 0 && value < TEAM_MEMBER_COUNT_LIMIT)) {
+      return { message: VALIDATION_MESSAGES.TEAM_MEMBER_COUNT_INVALID, memberIndex, input: "count" };
     }
   }
   return null;
@@ -298,17 +307,19 @@ export function validateCareerForm(state: CareerFormState): CareerValidationErro
           }
         }
 
-        const incomplete = findIncompleteTeamMember(proj.team.members);
-        if (incomplete) {
+        const memberError = findTeamMemberError(proj.team.members);
+        if (memberError) {
+          const { message, memberIndex, input } = memberError;
           return {
-            message: VALIDATION_MESSAGES.TEAM_MEMBER_REQUIRED_FIELDS,
+            message,
             locator: {
               kind: "project",
               expIndex,
               clientIndex,
               projIndex,
               field: "team_member",
-              ...incomplete,
+              memberIndex,
+              input,
             },
           };
         }

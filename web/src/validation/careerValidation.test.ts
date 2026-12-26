@@ -8,6 +8,7 @@ import {
   blankCareerTechnologyStack,
   blankTeamMember,
 } from "../constants";
+import { VALIDATION_MESSAGES } from "../constants/messages";
 import type {
   CareerClientForm,
   CareerExperienceForm,
@@ -115,6 +116,22 @@ describe("validateCareerForm (体制の役割と人数)", () => {
       message: "体制は役割と人数を両方入力してください。",
       locator: { ...at, memberIndex: 1, input },
     });
+  });
+
+  // 使える人数の範囲は backend と同じ入力例で確かめる
+  it.each(cases.team_member_count)("人数 %j", ({ value, valid }) => {
+    const state = withMembers([
+      { role: "SE", count: "2" },
+      { role: "PM", count: String(value) },
+    ]);
+    expect(validateCareerForm(state)).toEqual(
+      valid
+        ? null
+        : {
+            message: VALIDATION_MESSAGES.TEAM_MEMBER_COUNT_INVALID,
+            locator: { ...at, memberIndex: 1, input: "count" },
+          },
+    );
   });
 
   it("両方入力した行（0 名を含む）と、何も入力していない行はエラーにしない", () => {

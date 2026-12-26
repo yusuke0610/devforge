@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 from conftest import auth_header
@@ -41,9 +42,12 @@ class TestBoundaryValues:
         )
         assert resp.status_code == 422
 
-    def test_resume_team_member_count_negative_returns_422(self, client: TestClient) -> None:
-        """team.members[].count は ge=0 制約。負数は 422。"""
-        headers = auth_header(client, "bound-resume-team-neg")
+    @pytest.mark.parametrize("count", [-1, 2**63])
+    def test_resume_team_member_count_out_of_range_returns_422(
+        self, client: TestClient, count: int
+    ) -> None:
+        """team.members[].count が負数、または保存すると読み出せなくなる大きさなら 422。"""
+        headers = auth_header(client, "bound-resume-team-count")
         payload = {
             **RESUME_PAYLOAD,
             "experiences": [
@@ -61,7 +65,7 @@ class TestBoundaryValues:
                                     "name": "p",
                                     "team": {
                                         "total": "5",
-                                        "members": [{"role": "SE", "count": -1}],
+                                        "members": [{"role": "SE", "count": count}],
                                     },
                                 }
                             ],

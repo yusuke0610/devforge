@@ -290,6 +290,7 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
                     sectionDirty={dirty.experiencesAny}
                     assist={assist}
                     focusLocator={focusLocator}
+                    validationError={validationError}
                     focusNonce={focusNonce}
                   />
                 )}
