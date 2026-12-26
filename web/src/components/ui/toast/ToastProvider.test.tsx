@@ -83,7 +83,6 @@ describe("ToastProvider / useToast", () => {
       code: "AUTH_EXPIRED",
       message: "セッションが切れました",
       action: "再度ログインしてください",
-      retryAfter: null,
       errorId: "err-auth-1",
     };
     render(
@@ -164,67 +163,46 @@ function AppErrorBridgeHarness({ error }: { error: AppErrorState | null }) {
 }
 
 describe("useAppErrorToast", () => {
-  const makeError = (errorId: string): AppErrorState => ({
+  const makeError = (): AppErrorState => ({
     code: "INTERNAL_ERROR",
     message: "連携に失敗しました",
     action: null,
-    retryAfter: null,
-    errorId,
+    errorId: null,
   });
+  const ui = (error: AppErrorState | null) => (
+    <ToastProvider>
+      <AppErrorBridgeHarness error={error} />
+    </ToastProvider>
+  );
 
-  it("errorId が変わった時だけ表示し、同一エラーの重複表示を防ぐ", () => {
-    const { rerender } = render(
-      <ToastProvider>
-        <AppErrorBridgeHarness error={null} />
-      </ToastProvider>,
-    );
+  it("失敗するたびに 1 回だけ表示する（同じ失敗のまま再描画しても増えない）", () => {
+    const { rerender } = render(ui(null));
     expect(screen.queryByText("連携に失敗しました")).not.toBeInTheDocument();
 
-    const first = makeError("e1");
-    rerender(
-      <ToastProvider>
-        <AppErrorBridgeHarness error={first} />
-      </ToastProvider>,
-    );
+    const first = makeError();
+    rerender(ui(first));
+    rerender(ui(first));
     expect(screen.getAllByText("連携に失敗しました")).toHaveLength(1);
 
-    // 同一 errorId の参照変更では増えない。
-    rerender(
-      <ToastProvider>
-        <AppErrorBridgeHarness error={{ ...first }} />
-      </ToastProvider>,
-    );
-    expect(screen.getAllByText("連携に失敗しました")).toHaveLength(1);
-
-    // 新しい errorId では新規表示。
-    rerender(
-      <ToastProvider>
-        <AppErrorBridgeHarness error={makeError("e2")} />
-      </ToastProvider>,
-    );
+    // 同じ文言でも、別の失敗なら知らせる。
+    rerender(ui(makeError()));
     expect(screen.getAllByText("連携に失敗しました")).toHaveLength(2);
   });
 
-  it("errorId が空の場合は重複判定せず毎回表示する", () => {
-    const { rerender } = render(
-      <ToastProvider>
-        <AppErrorBridgeHarness error={null} />
-      </ToastProvider>,
-    );
+  it("サーバー障害では、入力を失う再読み込みのボタンを出さない", () => {
+    render(ui({ ...makeError(), action: "連絡してください", errorId: "err-1" }));
 
-    // 空 errorId のエラーは重複判定の基準にできないため、別インスタンスごとに表示される。
-    rerender(
-      <ToastProvider>
-        <AppErrorBridgeHarness error={makeError("")} />
-      </ToastProvider>,
-    );
-    expect(screen.getAllByText("連携に失敗しました")).toHaveLength(1);
+    const toast = screen.getByRole("alert");
+    expect(toast).toHaveTextContent("連絡してください");
+    expect(toast).toHaveTextContent("err-1");
+    expect(screen.getAllByRole("button")).toEqual([
+      screen.getByRole("button", { name: UI_MESSAGES.TOAST_DISMISS }),
+    ]);
+  });
 
-    rerender(
-      <ToastProvider>
-        <AppErrorBridgeHarness error={makeError("")} />
-      </ToastProvider>,
-    );
-    expect(screen.getAllByText("連携に失敗しました")).toHaveLength(2);
+  it("エラー ID が無ければ、見出しも出さない", () => {
+    render(ui(makeError()));
+
+    expect(screen.getByRole("alert")).not.toHaveTextContent(UI_MESSAGES.TOAST_ERROR_ID_LABEL);
   });
 });

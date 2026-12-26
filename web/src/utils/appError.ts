@@ -1,20 +1,8 @@
-import { ERROR_CONFIG } from "../constants/errorMessages";
-import { generateErrorId } from "./errorId";
-
-export type AppErrorState = {
-  code: string;
-  message: string;
-  action: string | null;
-  retryAfter: number | null;
-  errorId: string;
-};
-
 type ApiErrorInit = {
   status?: number | null;
   code?: string;
   message: string;
   action?: string | null;
-  retryAfter?: number | null;
   errorId?: string | null;
 };
 
@@ -23,17 +11,16 @@ export class ApiError extends Error {
   status: number | null;
   code: string;
   action: string | null;
-  retryAfter: number | null;
-  errorId: string;
+  /** サーバーのログと突き合わせる ID。サーバーが返さなかった場合は null。 */
+  errorId: string | null;
 
-  constructor({ status = null, code = "INTERNAL_ERROR", message, action = null, retryAfter = null, errorId }: ApiErrorInit) {
+  constructor({ status = null, code = "INTERNAL_ERROR", message, action = null, errorId = null }: ApiErrorInit) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.action = action;
-    this.retryAfter = retryAfter;
-    this.errorId = errorId ?? generateErrorId();
+    this.errorId = errorId;
   }
 }
 
@@ -41,35 +28,20 @@ export function isApiError(error: unknown): error is ApiError {
   return error instanceof ApiError;
 }
 
-export function toAppError(
-  error: unknown,
-  fallbackMessage = ERROR_CONFIG.INTERNAL_ERROR.message,
-): AppErrorState {
+/** 利用者に見せるエラー。API 以外のエラー（入力チェックなど）は message だけを持つ。 */
+export type AppErrorState = {
+  code: string | null;
+  message: string;
+  action: string | null;
+  errorId: string | null;
+};
+
+/** catch した値を、利用者に見せる形にする。文言が無いときは fallbackMessage を使う。 */
+export function toAppError(error: unknown, fallbackMessage: string): AppErrorState {
   if (isApiError(error)) {
-    return {
-      code: error.code,
-      message: error.message,
-      action: error.action,
-      retryAfter: error.retryAfter,
-      errorId: error.errorId,
-    };
+    const { code, message, action, errorId } = error;
+    return { code, message, action, errorId };
   }
-
-  if (error instanceof Error) {
-    return {
-      code: "INTERNAL_ERROR",
-      message: error.message || fallbackMessage,
-      action: null,
-      retryAfter: null,
-      errorId: generateErrorId(),
-    };
-  }
-
-  return {
-    code: "INTERNAL_ERROR",
-    message: fallbackMessage,
-    action: null,
-    retryAfter: null,
-    errorId: generateErrorId(),
-  };
+  const message = (error instanceof Error && error.message) || fallbackMessage;
+  return { code: null, message, action: null, errorId: null };
 }

@@ -36,7 +36,6 @@ async def _handle_validation_error(_request: Request, exc: RequestValidationErro
         build_app_error_response(
             code=ErrorCode.VALIDATION_ERROR,
             message=validation_error_message(errors),
-            action="入力内容を見直して再試行してください",
         ),
         log_message="リクエストバリデーションエラー",
         reason=validation_error_reason(errors),
@@ -62,7 +61,6 @@ async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResp
             build_app_error_response(
                 code=ErrorCode.INTERNAL_ERROR,
                 message=get_error("server.internal_error"),
-                action="ページを再読み込みして、解消しない場合は時間を置いて再試行してください",
             ),
             log_message="未処理例外",
             exc=exc,

@@ -25,7 +25,7 @@ import { TEXT_LIMITS } from "../../validation/textLimits";
 import { useCareerFormValidationFocus } from "../../hooks/career/useCareerFormValidationFocus";
 import { useQualifications, useTechnologyStacks } from "../../hooks/useMasterData";
 import { useCareerExportActions } from "../../hooks/career/useCareerExportActions";
-import { useMessageToast } from "../ui/toast";
+import { useAppErrorToast, useMessageToast } from "../ui/toast";
 import shared from "../../styles/shared.module.css";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { useLoginPrompt } from "../auth/loginPromptContext";
@@ -169,9 +169,9 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
   });
 
   useMessageToast(formSuccess, "success");
-  useMessageToast(formError, "error");
+  useAppErrorToast(formError);
   useMessageToast(pdfSuccess, "success");
-  useMessageToast(pdfError, "error");
+  useAppErrorToast(pdfError);
   // ログイン後のドラフト復元（既存経歴書あり）を通知する情報トースト。
   useMessageToast(restoreMessage, "success");
 
@@ -197,7 +197,7 @@ export function CareerResumeForm({ isAuthenticated }: { isAuthenticated: boolean
     openMarkdownField: setEditingField,
   });
 
-  if (loadError) return <CareerLoadError message={loadError} onReload={reload} />;
+  if (loadError) return <CareerLoadError error={loadError} onReload={reload} />;
 
   return (
     <>

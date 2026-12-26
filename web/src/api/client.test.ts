@@ -162,6 +162,12 @@ describe("api/client request", () => {
     } satisfies Partial<ApiError>);
   });
 
+  it("サーバーがエラー ID を返さなければ null にする（ログに無い ID を見せない）", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(makeResponse(500)));
+
+    await expect(request("/api/test")).rejects.toMatchObject({ errorId: null });
+  });
+
   /** 呼び出し側が 404（未登録）とそれ以外の失敗を区別できるよう、HTTP ステータスを保持すること */
   it.each([404, 401])("%i の応答で ApiError に HTTP ステータスを保持する", async (status) => {
     // 401 では /auth/refresh も同じ応答で失敗し、元の 401 がエラーになる

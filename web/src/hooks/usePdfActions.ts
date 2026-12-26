@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { FALLBACK_MESSAGES } from "../constants/messages";
+import { toAppError, type AppErrorState } from "../utils/appError";
 
 /**
  * PDF・Markdown のダウンロードおよびプレビュー操作を提供するカスタムフック。
@@ -17,7 +18,7 @@ export function usePdfActions({
 }) {
   const [downloading, setDownloading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppErrorState | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   /** プレビューを閉じ、Blob URL を解放する。 */
@@ -41,7 +42,7 @@ export function usePdfActions({
       await downloadPdf(id);
       setSuccess(successMessage);
     } catch (e) {
-      setError(e instanceof Error ? e.message : FALLBACK_MESSAGES.PDF_DOWNLOAD);
+      setError(toAppError(e, FALLBACK_MESSAGES.PDF_DOWNLOAD));
     } finally {
       setDownloading(false);
     }
@@ -56,7 +57,7 @@ export function usePdfActions({
     try {
       await downloadMarkdown(id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : FALLBACK_MESSAGES.MARKDOWN_DOWNLOAD);
+      setError(toAppError(e, FALLBACK_MESSAGES.MARKDOWN_DOWNLOAD));
     }
   };
 
@@ -70,7 +71,7 @@ export function usePdfActions({
       const url = await getPdfBlobUrl(id);
       setPreviewUrl(url);
     } catch (e) {
-      setError(e instanceof Error ? e.message : FALLBACK_MESSAGES.PREVIEW);
+      setError(toAppError(e, FALLBACK_MESSAGES.PREVIEW));
     }
   };
 

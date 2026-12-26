@@ -43,4 +43,13 @@ describe("useGitHubLogin", () => {
     await act(() => result.current.login());
     expect(screen.getAllByRole("alert")).toHaveLength(2);
   });
+
+  it("サーバーのエラーでは、問い合わせに使うエラー ID も表示する", async () => {
+    initiateGitHubLogin.mockRejectedValue(new ApiError({ message: "失敗しました。", errorId: "err-1" }));
+    const { result } = setup();
+
+    await act(() => result.current.login());
+
+    expect(screen.getByRole("alert")).toHaveTextContent("err-1");
+  });
 });
