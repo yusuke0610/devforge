@@ -120,7 +120,8 @@ class Project(BaseModel):
     technology_stacks: list[TechnologyStackItem] = Field(default_factory=list)
     phases: list[str] = Field(default_factory=list)
 
-    model_config = ConfigDict(from_attributes=True)
+    # 廃止した形式の項目を無視すると、更新で保存済みの明細が消えるため、知らない項目は拒否する。
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
 
 
 class Client(BaseModel):
@@ -172,7 +173,8 @@ class Experience(BaseModel):
     description: str = Field(max_length=4500, default="")
     clients: list[Client] = Field(default_factory=list)
 
-    model_config = ConfigDict(from_attributes=True)
+    # 廃止した形式の項目を無視すると、更新で保存済みの明細が消えるため、知らない項目は拒否する。
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
 
     @model_validator(mode="after")
     def validate_dates(self) -> "Experience":
