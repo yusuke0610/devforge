@@ -39,7 +39,7 @@ RUN mkdir -p /out/nix/store \
 # ============================================================================
 # Final stage: ランタイム closure とアプリコードのみを含む軽量イメージ
 # ============================================================================
-FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
