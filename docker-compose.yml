@@ -34,7 +34,7 @@ services:
   # libSQL (Turso) サーバー。ローカル開発で sqld を別途インストールせずに利用するため。
   # 永続化は libsql_data ボリュームに保存。本番は Turso Cloud を直接参照する想定
   libsql:
-    image: ghcr.io/tursodatabase/libsql-server:latest@sha256:6dd3eb276d9d3604e4a48ac4a999a2e267814732d57d7e94c04ba71482333a67
+    image: ghcr.io/tursodatabase/libsql-server:latest@sha256:3b0bca083ed804b0c916a26b0b07651432851bbe1a2deeb4a0efc15639f686c7
     container_name: devforge-libsql
     restart: unless-stopped
     environment:
